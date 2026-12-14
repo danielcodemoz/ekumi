@@ -22,8 +22,40 @@ server.listen(0,'127.0.0.1',async()=>{
  await p.goto('http://127.0.0.1:'+server.address().port+'/')
  await p.waitForSelector('[data-act=new]');await snap('title')
  await click('lang');await click('new');await click('model1');await snap('avatar');await click('model0');await click('begin');await snap('pier')
+ assert(await p.isVisible('#radar'))
+ const tick=await p.evaluate(()=>tide.value)
+ await click('map');await click('mark4');await click('orient')
+ assert.deepEqual(await p.evaluate(()=>[destination(),locationIndex()]),[4,0])
+ await key('m');await click('mark0');await click('orient')
+ assert(await p.evaluate(()=>tide.value>0 && waypoint===-1))
+ assert.notEqual(await p.evaluate(()=>tide.value),tick)
+ assert.deepEqual(await p.evaluate(()=>[[0,22.8],[0,13],[-4,13]].map(([x,z])=>surface(x,z))),['wood','stone','sand'])
+ assert(await p.evaluate(()=>['wood','stone','sand'].every(f=>footClip(f,1).getChannelData(0).some(x=>Math.abs(x)>.05))))
+ await p.evaluate(()=>{game.yaw=0})
  await go(16.5);await key('e');await click('accept')
  await key('i');await click('map');await snap('map');await key('Escape')
+ assert.equal((await state()).game.request,true)
+ await go(24);await key('e');await click('sail');await snap('crossing');await click('skip')
+ assert(await p.evaluate(()=>inland()))
+ await key('m');await snap('bay');await key('Escape')
+ const follow=async id=>p.evaluate(id=>{
+   const path=findRoute(id)
+   for(let [x,z] of path){
+    for(let j=0;j<320;j++){
+     const d=Math.hypot(x-game.x,z-game.z)
+     if(d<.03)break
+     game.yaw=Math.atan2(x-game.x,game.z-z)
+     keys.add('KeyW');advance(Math.min(.05,d/3.7));keys.clear()
+    }
+   }
+   return [nearest(),game.x,game.z]
+ },id)
+ const reach=async id=>{let a=await follow(id);console.log('route',id,a);assert.equal(a[0],id);await key('e')}
+ await reach(0);await click('harvest');await reach(0);await reach(0)
+ assert((await state()).game.cargo)
+ await reach(5);await click('sail');await click('skip')
+ await key('v');await p.waitForTimeout(450);assert(await p.evaluate(()=>game.first&&!hero.root.visible))
+ await snap('eyes');await key('v')
  await go(6.4);await snap('mkt');await key('e');assert.equal((await state()).game.coins,650);await click('play')
  await go(-8);await key('e');await click('buy');assert.equal((await state()).game.coins,50)
  await go(-18.4);await key('b');await click('put');await key('z');await key('r')
@@ -36,13 +68,18 @@ server.listen(0,'127.0.0.1',async()=>{
  await p.reload();await click('continue');assert((await state()).game.entered)
  await key('Escape');await click('settings');await click('pt');await click('back');await click('leave');await click('slots')
  const upload=p.waitForEvent('filechooser');await click('import2');await (await upload).setFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(output))});await click('resume2')
- assert.equal((await state()).game.parts,6);await key('Escape');await click('reset');await go(-16.8)
+ assert.equal((await state()).game.parts,6);
+ assert(await p.evaluate(()=>{
+  const path=findRoute(4)
+  return path.length>=2 && path.every(([x,z],i)=>!i||Array.from({length:100},(_,n)=>free(x+(path[i-1][0]-x)*n/100,z+(path[i-1][1]-z)*n/100)).every(Boolean))
+ }))
+ await key('Escape');await click('reset');await go(-16.8)
  await p.evaluate(()=>{keys.add('KeyA');for(let j=0;j<21;j++)advance(.05);keys.clear()})
  await go(-29.5)
  await p.evaluate(()=>{keys.add('KeyD');for(let j=0;j<21;j++)advance(.05);keys.clear()})
  await go(-43);await key('e');assert((await state()).game.blue)
  await snap('fort');console.log(await state());assert.deepEqual(errors,[])
- console.log('PASS: offline reload, PT/EN, cargo, house, wallet, save, export/import, fort')
+ console.log('PASS: radar, routing, ocean, steps, offline reload, PT/EN, cargo, house, wallet, save, export/import, fort')
  }catch(e){console.error(e.message);process.exitCode=1}
  finally{if(b)await b.close();server.close()}
 })

@@ -1,4 +1,4 @@
-const VERSION='ekumi-445121d3b3a8',FILES=["./","./big.png","./game.js","./icon.png","./ilha.webp","./index.html","./manifest.webmanifest","./style.css","./THREE-LICENSE.txt","./three.min.js"];
+const VERSION='ekumi-65efe14234f0',FILES=["./","./big.png","./game.js","./icon.png","./ilha.webp","./index.html","./manifest.webmanifest","./style.css","./THREE-LICENSE.txt","./three.min.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n.startsWith('ekumi-')&&n!==VERSION).map(n=>caches.delete(n)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{

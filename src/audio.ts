@@ -75,8 +75,9 @@ let ctx,score,water,effects,musicVol=.56,ambientVol=.66,effectsVol=.77,footTimer
 try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(a&&a.length===3&&a.every(n=>n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
 function setMix(){
  if(!ctx)return
+ if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
  const level=sound&&!document.hidden?1:0,now=ctx.currentTime
- for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop'].includes(mode)?.22:.39)],[water,ambientVol*.32],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
+ for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*.32],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
 }
 function initSound(){
  if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
@@ -97,7 +98,7 @@ function initSound(){
   }
   loop(sea,water);setMix()
   setTimeout(()=>{const track=renderMusic(),buf=ctx.createBuffer(2,track.L.length,sr)
-   buf.copyToChannel(track.L,0);buf.copyToChannel(track.R,1);loop(buf,score);setMix()},180)
+   buf.copyToChannel(track.L,0);buf.copyToChannel(track.R,1);loop(buf,score);setMix();setTimeout(makeCrowd,650)},180)
  }catch{ctx=null}
 }
 function noiseHit(dur,level,hz){
@@ -119,13 +120,86 @@ function chime(success=false){
  if(success)[293.66,440,587.33,739.99].forEach((h,i)=>tone(h,.57,.112,.086*i))
  else {noiseHit(.044,.065,2400);tone(385,.069,.068,0,.6)}
 }
-function stepSound(x,z){
- const pier=z>18.95
- if(pier){tone(135+Math.random()*17,.14,.094,0,.65);tone(278,.09,.043)}
- noiseHit(pier?.09:.19,.125,pier?1260:1750+Math.random()*740)
+// Build short, reusable heel/toe contacts with surface-specific transients.
+const footBank=new Map()
+function footClip(floor,take){
+ const key=floor+take
+ if(footBank.has(key))return footBank.get(key)
+ const timber=floor==='wood',grit=floor==='sand'
+ const sr=24000,clip=ctx.createBuffer(1,sr*.34,sr),data=clip.getChannelData(0)
+ const random=()=>Math.random()*2-1
+ let low=0,mid=0,bass=0,grain=0,vel=0
+ const shift=1+random()*.085,heel=timber?116:grit?82:146,toe=.061+random()*.015
+ for(let i=0;i<data.length;i++){
+  const t=i/sr,n=random()
+  mid+=.48*(n-mid);low+=.12*(mid-low);bass+=.055*(low-bass)
+  const u=Math.max(0,t-toe),hit=(1-Math.exp(-840*t))*Math.exp(-(grit?34:55)*t)
+  const pad=(1-Math.exp(-200*u))*Math.exp(-(grit?20:38)*u)
+  const f=2*pi*heel*shift*(t+.0022*(1-Math.exp(-72*t)))
+  const tap=(timber?.36*sin(f)+.185*sin(2.41*f)+.13*sin(f*4.37):.18*sin(f))*(hit+pad*.36)
+  if(Math.random()<(grit?.083:.012))vel+=random()
+  vel=vel*.64-grain*.34;grain+=vel
+  const rub=(grit?.62:.21)*grain*(t/.065)*Math.exp(-17*t)
+  const body=(bass*2.35+(low-bass)*1.55)*(hit+pad*.82)
+  const scuff=(mid-low)*(grit?.38:timber?.19:.49)*(hit+.62*pad)
+  data[i]=Math.tanh(body+scuff+tap+rub)*.66*Math.min(1,(data.length-i)/550)
+ }
+ footBank.set(key,clip);return clip
+}
+let lastFoot=-1
+function stepSound(x,z,landing=false){
+ if(!ctx||!sound||!effects||mode!=='play')return
+ const floor=surface(x,z),take=(lastFoot+1+Math.floor(Math.random()*4))%5
+ lastFoot=take
+ let src=ctx.createBufferSource(),gain=ctx.createGain()
+ src.buffer=footClip(floor,take)
+ src.playbackRate.value=.93+Math.random()*.12+.07*speedBlend
+ gain.gain.value=(landing?.57:.29+.095*speedBlend)*(.89+Math.random()*.16)
+ if(ctx.createStereoPanner){
+  const pan=ctx.createStereoPanner();pan.pan.value=footTimer%2?.086:-.086
+  src.connect(gain).connect(pan).connect(effects)
+ }else src.connect(gain).connect(effects)
+ src.start()
 }
 function hammer(){noiseHit(.145,.21,1800);tone(183,.2,.158,0,.65);tone(470,.135,.05,.042,.73)}
 document.addEventListener('visibilitychange',setMix)
 addEventListener('pointerdown',initSound)
 addEventListener('keydown',initSound)
 
+
+// Distant, nonverbal crowd bed. Short overlapping vowel formants, no speech recordings.
+let voices,lastAmbience=0
+function makeCrowd(){
+ const rate=16000,len=rate*15,buf=ctx.createBuffer(2,len,rate)
+ for(let j=0;j<9;j++){
+  const tone=95+Math.random()*132,side=Math.random()*.68+.16
+  let start=Math.random()
+  while(start<14.6){
+   const dur=.094+Math.random()*.23,base=tone*(.82+.32*Math.random())
+   const f1=[350,520,690,420,600][Math.floor(Math.random()*5)],f2=900+Math.random()*830
+   const slope=Math.random()*.26-.13
+   for(let n=1;n<=13;n++){
+    let f=base*n,a=.021*(.55/n+Math.exp(-(((f-f1)/115)**2))+.41*Math.exp(-(((f-f2)/210)**2)))/Math.sqrt(n)
+    if(a<.0008)continue
+    let l=buf.getChannelData(0),r=buf.getChannelData(1)
+    for(let k=0;k<dur*rate;k++){
+     const t=k/rate,u=t/dur,i=Math.floor(start*rate)+k
+     const v=a*sin(2*pi*f*t*(1+slope*u))*sin(pi*u)
+     l[i]+=v*side;r[i]+=v*(1-side)
+    }
+   }
+   start+=dur+.01+(Math.random()<.24?Math.random()*1.24:0)
+  }
+ }
+ const src=ctx.createBufferSource()
+ voices=ctx.createGain();voices.gain.value=0;src.buffer=buf;src.loop=true
+ src.connect(voices).connect(ctx.destination);src.start()
+}
+function marketSound(dt){
+ if(!voices)return
+ lastAmbience+=dt
+ if(lastAmbience<.21)return
+ lastAmbience=0
+ const d=Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
+ voices.gain.setTargetAtTime(sound&&!document.hidden?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
+}
