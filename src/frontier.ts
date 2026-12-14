@@ -67,7 +67,7 @@ function activityPage(next){
  const part=storyPage(next);if(part)return part
  const tripText=inland()?L('Regressar à Ilha','Return to the island'):L('Ir ao continente','Go to the mainland')
  if(next==='sailing')return '<div class="hud task">'+tripText+'</div>'+btn('skip',L('Saltar viagem','Skip trip'),'hint gold')
- if(next==='fishing')return panel(L('Pesca à linha','Handline fishing'),'<p>'+L('Puxa quando a bóia estiver na faixa verde. A banca paga 60 MT por peixe.','Pull while the float is in the green zone. The stall pays 60 MT per fish.')+'</p><div class="waterline"><i id="float"></i></div>'+row(btn('play',L('Sair','Leave')),btn('pull',L('Puxar','Pull'),'gold')))
+ if(next==='fishing')return fishHud()
  if(next==='safina')return panel('Safina · '+label(0),speech(game.request?L('A Amina mandou-te? Deixei um cesto debaixo de cada mangueira marcada. Começa pela que fica junto à casa azul.','Amina sent you? There’s a basket under each marked tree. Start by the blue house.'):L('Estas mangas vão para o mercado da Ilha. A Amina trata das encomendas no cais.','The mangoes go to the island market. Amina takes orders at the pier.'))+btn(game.request?'harvest':'play',L('Entendi','Got it'),'full gold'),'dialog')
  if(next==='guide')return panel('Mussa',speech(L('Os molhos de madeira com fitas claras valem 25 MT. Vai à praia, apanha um e a oficina paga-te logo. Se preferes pescar, procura a lagoa.','Bundles of timber with white straps fetch 25 MT each. The workshop pays on collection. Try the lagoon if you prefer fishing.'))+btn('play',L('Obrigado','Thanks'),'full gold'),'dialog')
  return ''
@@ -84,15 +84,11 @@ function localAction(i){
  if(game.harvest===3){game.cargo=true;game.request=false;game.harvest=0}
  chime(true);save();show('play');note(game.cargo?L('Dois cestos. Regressa à Ilha.','Two baskets. Return to the island.'):L('Um cesto. Falta mais um.','One basket. One more to go.'))
 }
-function pullLine(){
- const hit=Math.abs(sin(cast))<.26
- if(hit){game.catchCount++;game.coins+=60;save();chime(true)}
- show('play');note(hit?L('Peixe vendido · +60 MT','Fish sold · +60 MT'):L('Escapou! Tenta outra vez.','It got away! Try again.'))
-}
+
 
 // Player blocks stay separate from scenery. Only player blocks can be removed.
-const palette=[0xc17b45,0xf5d59b,0x0b9a95,0xcd4530,0xffad1f,0x477d42]
-const materialName=i=>[L('Madeira','Wood'),L('Pedra','Stone'),L('Turquesa','Turquoise'),L('Barro','Clay'),L('Ocre','Ochre'),L('Folha','Leaf')][i]
+const palette=[0xc17b45,0xf5d59b,0x0b9a95,0xcd4530,0xffad1f,0x477d42,0xcd7257,0xffead6,0x204b56,0x98552c,0x7ac9d2,0x774127,0xffda55,0x138878,0xd38242,0x9f3462,0x6d993b,0x2663a5]
+const materialName=i=>[L('Madeira','Wood'),L('Pedra','Stone'),L('Turquesa','Turquoise'),L('Barro','Clay'),L('Ocre','Ochre'),L('Folha','Leaf'),L('Tijolo','Brick'),L('Cal','Lime'),L('Basalto','Basalt'),L('Porta','Door'),L('Janela','Window'),L('Mesa','Table'),L('Lanterna','Lantern'),L('Cadeira','Chair'),L('Estante','Shelf'),L('Tapete','Rug'),L('Vaso','Planter'),L('Cama','Bed')][i]
 let building=false,materialIndex=0,placed,blockVersion=0,aimCell=null,hitIndex=-1,previousAim=''
 const builds=group(),busy=new Set(),castRay=new T.Raycaster(),floorPlane=new T.Plane(new T.Vector3(0,1,0),0)
 const outline=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}))
@@ -115,11 +111,10 @@ function occupied(x,z){
 }
 function rebuildBlocks(){
  clearGroup(builds);busy.clear();blockVersion++
- for(const [x,y,z,t] of game.blocks){
-  b(x,y+.5,z,.993,.993,.993,palette[t])
-  if(y<2)busy.add(x*256+z)
- }
- placed=flush(builds);renderer.shadowMap.needsUpdate=true
+ for(const [x,y,z,t] of game.blocks)b(x,y+.5,z,.997,.997,.997,palette[t])
+ placed=flush(builds);if(placed)placed.visible=false
+ for(const [x,y,z,t] of game.blocks)furnish(x,y,z,t)
+ flush(builds);renderer.shadowMap.needsUpdate=true
 }
 function blockAim(){
  if(!building||mode!=='play')return
@@ -133,28 +128,15 @@ function blockAim(){
   const valid=goodBlock([x,y,z,materialIndex])&&!(y<2&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)
     &&!game.blocks.some(p=>p[0]===x&&p[1]===y&&p[2]===z)
     &&!blockers.some(o=>Math.abs(x-o.x)<o.w/2+.49&&Math.abs(z-o.z)<o.d/2+.49)
-  if(valid)aimCell=[x,y,z,materialIndex]
+  if(valid&&(!tallDoor(materialIndex)||y===0&&doorFits(x,z)))aimCell=[x,y,z,materialIndex]
   outline.position.set(x,y+.5,z);outline.visible=true
-  outline.material.color.set(valid?0x72ffbe:0xff603e)
+  outline.material.color.set(aimCell?0x72ffbe:0xff603e)
  }
  const txt=aimCell?materialName(materialIndex)+' · '+game.blocks.length+'/1000':hit?L('Remover bloco','Remove block'):L('Aponta para o terreno verde no mapa','Aim at a green plot on the map')
  if(by('aimText')&&txt!==previousAim){by('aimText').textContent=txt;previousAim=txt}
 }
-function changeBlock(remove=false){
- if(!building)return
- blockAim()
- if(remove&&hitIndex!==-1)game.blocks.splice(hitIndex,1)
- else if(!remove&&aimCell&&game.blocks.length<1000)game.blocks.push(aimCell)
- else return note(L('Escolhe outro ponto.','Choose another spot.'))
- hammer();rebuildBlocks();save();blockAim()
-}
-function buildBar(){
- return '<div class="cross">+</div><div class="blockbar"><strong id="aimText"></strong><div>'+
- palette.map((c,i)=>'<button aria-label="'+materialName(i)+'" data-act="paint'+i+'" class="swatch '+(materialIndex===i?'selected':'')+'" style="background:#'+c.toString(16).padStart(6,'0')+'">'+(i+1)+'</button>').join('')+'</div><div>'+
- btn('addCube','+ '+L('Colocar','Place'),'gold')+btn('delCube','− '+L('Retirar','Remove'))+btn('freebuild',L('Sair','Exit'))+'</div></div>'
-}
 function toggleBuilding(){
  if(swimming())return note(L('Volta à terra para construir.','Return to land to build.'))
- park();building=!building;tilt=building?.55:.29;previousAim='';show('play')
+ by('note').className='';dismount();building=!building;materialIndex=game.belt*9;chip=null;tilt=building?.55:.29;previousAim='';show('play')
 }
 

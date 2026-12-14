@@ -63,7 +63,7 @@ function book(){
 function departures(){return travelDesk()}
 function travel(area){
  if(area===game.area||!Number.isInteger(area)||area<0||area>15)return
- park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
+ resetLocal();park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
  else{game.x=0;game.z=24}

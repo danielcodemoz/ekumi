@@ -61,3 +61,7 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 - M20 concluída. As duas formas de recolher a informação de Paula têm continuidade na conversa com Bento. A decisão de convidar Dário fica guardada para M21.
 - Maquete, carruagem visitável, oficina da escola e campo. O jogador pode disputar séries de penáltis sem iniciar a história. S31 e S32 ficam disponíveis no diário.
 - Próxima etapa prevista na Beira. A gravação pública e a interrupção da energia põem à prova a decisão de quem vai acompanhar o repórter.
+
+## 0.16 · Antes da Beira
+
+As fases 0.10–0.16 foram reunidas numa edição. Mantêm-se M01–M20, 14 histórias locais e 16 zonas. Inclui sobrevivência e regresso ao hospital, peças fabricadas, fauna e pesca, aluguer e estacionamento, doze espaços comerciais e serviços, fachadas e paisagem sonora. As representações arquitectónicas são interpretações voxel. Os espaços comerciais usam interiores compactos acessíveis por O. Os transportes interurbanos mantêm o jogador como passageiro. Validar proporções e desempenho com jogadores locais antes de abrir a etapa seguinte.

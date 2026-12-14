@@ -1,6 +1,6 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.9 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.16 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
 
 ## Às 05h17
 
@@ -14,7 +14,7 @@ Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se j
 
 ## Actualizar uma partida
 
-Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.9 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
+Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.16 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
 
 ## Jogar
 
@@ -24,7 +24,7 @@ WASD ou setas para andar, Shift para correr, espaço para saltar, arrastar para 
 
 H oculta ou mostra o painel. V alterna entre primeira e terceira pessoa. No mapa escolhe o destino e confirma a rota. A mochila permite ocultar a missão. Os botões do cais permitem viajar ou pescar sem aceitar uma encomenda. A pesca paga 60 MT por captura e cada molho de madeira recolhido vale 25 MT.
 
-Com G entras no modo de construção livre. Nos terrenos verdes do mapa escolhe um material com 1 a 6, arrasta para apontar e coloca com um clique ou E. Usa R ou o botão direito para retirar um bloco teu. O limite por partida é 1000 blocos e a altura máxima é 15. Os edifícios históricos e os caminhos públicos estão protegidos. O talhão da casa usa a construção por etapas com B.
+Com G entras no modo de construção livre. Nos terrenos verdes do mapa escolhe um material com 1 a 9, arrasta para apontar e coloca com um clique ou E. Repete R ou o botão direito até a barra de remoção encher. K abre a bancada, Z troca entre os blocos e as peças fabricadas. O limite por partida é 1000 blocos e a altura máxima é 15. Os edifícios históricos e os caminhos públicos estão protegidos. O talhão da casa usa a construção por etapas com B.
 
 Fala com Amina, regressa ao barco e atravessa para a Baía do Pomar. Fala com Safina e procura os dois cestos nas mangueiras marcadas. Volta de barco e entrega a encomenda à Celina, sob o toldo amarelo. A oficina da Lina vende as peças da casa. Entra pela porta quando estiver pronta e procura o azul da fortaleza. A baía é fictícia. As distâncias são encurtadas para o jogo.
 
@@ -75,3 +75,13 @@ A história vai até M20. Há 16 zonas, 20 missões principais, 14 trabalhos loc
 - A carta com uma nota musical é independente da sequência dos 14 selos originais.
 
 `node tests/dondo.cjs` verifica os interiores, a retoma de pistas, os penáltis e a camisola em Chromium. `node tests/story.cjs` cobre ainda as duas escolhas da M20, as 36 paragens de S03–S10 e S29–S32 e a migração a partir da 0.8.
+
+## 0.16 · Vida nas 16 zonas
+
+- Q mostra saúde, energia, alimento e ar. C mergulha e volta à superfície nas quatro zonas de mar. Sem ar, a saúde desce. No hospital regressas com o progresso e as posses.
+- O abre a rua comercial. Escolhe uma porta, anda até ao balcão e usa E. Há doze destinos, incluindo o banco e as lojas de roupa e materiais.
+- Y permite usar os veículos estacionados no terminal. T chama um veículo ou permite sair. A bicicleta é grátis. A mota e o carro têm aluguer local ou compra, combustível e manutenção partilhados.
+- U recolhe utensílios e trabalha nas marcas. Aproxima-te dos materiais largados. Há manutenção gratuita no menu dos utensílios. As nove receitas usam os materiais da mochila.
+- Na lagoa do pomar, espera pelo lançamento e usa E na faixa verde. O peixe sobe até à cana e a venda rende 60 MT.
+
+O teste de navegador `node tests/everyday.cjs` usa Playwright e CHROME_EXE. Com `SNAPS=1`, grava capturas na pasta de trabalho acima do projecto. A campanha termina na M20.

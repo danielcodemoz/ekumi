@@ -30,7 +30,7 @@ function buildRide(car){
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
  riding=false;motor=throttle=banking=chase=0
- bicycle.visible=scooter.visible=auto.visible=false
+ bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
 function clearRide(x,z,yaw,id){
  if(!free(x,z)||seaAt(game.area,x,z))return false
@@ -42,17 +42,18 @@ function clearRide(x,z,yaw,id){
  return true
 }
 function rideSelect(i){
- if(!i){park();return show('play')}
+ if(!i){dismount();return keep('play')}
  if(building||swimming()||i!==1&&!clearRide(game.x,game.z,game.yaw,i))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
- if(!owns(i)){
+ if(!owns(i)&&!hired(i)){
   if(game.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
   game.garage|=1<<(i-2);game.coins-=price[i]
  }
- park();riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
+ park();fleetArea=-1;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
  return keep('play',vehicleName(i))
 }
 function drive(dt,f,r){
  const g=game,car=motor===3
+ if(!g.fuel||!g.condition)f=throttle=0
  const delta=clamp(f,-1,1)*(f<0?4:car?12:10)-throttle
  throttle+=clamp(delta,-dt*14,dt*(f?8:12))
  const y=g.yaw+clamp(r,-1,1)*dt*(car?1.95:2.4)*(throttle<-.2?-1:1)

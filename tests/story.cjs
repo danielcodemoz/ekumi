@@ -175,6 +175,24 @@ assert(neighbours());click('l-conduct');click('m-chat');assert.equal(mode,'stree
 game.wood=2;click('l-conduct');click('l-give');assert.equal(trustScore(),43)
 assert(valid(game));assert(!valid({...game,kit:16}))
 console.log('PASS tools, 10 resources, hands, trust')
+const pre16=structuredClone(game)
+for(const k in dailyDefaults())delete pre16[k]
+assert(valid(pre16));assert.equal(pre16.air,100);assert.equal(pre16.wear[2],100)
+assert(!valid({...game,hp:101}));assert(!valid({...game,stock:[-1]}))
+for(let a=0;a<16;a++){
+ if(game.area!==a)travel(a)
+ fleetArea=-1;advance(.01)
+ assert(roadside.slice(1).every(o=>o.visible),'fleet '+a)
+ assert(valid(game),'area '+a)
+}
+console.log('PASS 0.9 migration, 16 fleets, malformed vital signs')
+game=fresh();travel(3);game.kit=1;game.x=57;game.z=-70;advance(.01);fieldUse()
+assert.equal(game.wear[0],95);assert.equal(game.loot.length,1)
+workTick(.6);assert.equal(game.wood,4);assert.equal(game.loot.length,0)
+game.seconds+=101;workTick(.1);assert.equal(game.harvested,0)
+show('equipment');workAct('service');assert.equal(game.wear[0],100)
+show('play');wildTick(.01);game.x=bushPig.o.position.x;game.z=bushPig.o.position.z;wildTick(.01);assert(game.hp<100)
+assert(valid(game));console.log('PASS drops, regrowth, wear, wildlife')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')
