@@ -12,6 +12,9 @@ function fit(){
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
+ if(building&&mode==='play'&&(e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)builderAction(e.shiftKey||e.code==='KeyY'?'redo':'undo');return
+ }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
  if(mode==='fainted'){if(k==='Enter')act('z-revive');return}
@@ -21,10 +24,11 @@ addEventListener('keydown',e=>{
   e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
  }
  if(k==='Escape'){
+  if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
   if(mode==='sailing')return arrive()
   if(mode==='legacy')return act('stay')
-  if(mode==='play'&&building)return toggleBuilding()
+  if(mode==='play'&&building)return originCell?builderAction('drop'):toggleBuilding()
   if(mode==='play')act('pause')
   else if(mode==='build')editBuild('exitbuild')
   else if(['settings','bag','map','slots','create','credits'].includes(mode))act('back')
@@ -34,6 +38,10 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(building){
+   const tool={KeyQ:'tools',KeyT:'turn',KeyU:'undo',KeyY:'redo',KeyX:'drop',KeyC:'copy'}[k]
+   if(tool)return builderAction(tool)
+  }
   if(k==='KeyO'&&!building)return shopAct('open')
   if(k==='KeyQ'&&!building)return dailyAct('pack')
   if(k==='KeyK')return workAct('craft')
@@ -71,13 +79,14 @@ addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',()=>{keys.clear();drag=null;stickId=null;joyX=joyY=0;if(['play','build'].includes(mode))save()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&['play','build'].includes(mode))save()})
 setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
-addEventListener('wheel',e=>{if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
+addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
 addEventListener('pointerdown',e=>{
  if(e.target.closest('button,section'))return
  if(mode==='play'&&envelope.visible&&nearPaper()&&e.target===renderer.domElement){
   const ndc=v.copy(envelope.position).project(camera)
   if(ndc.z<1&&Math.hypot(e.clientX-(ndc.x+1)*innerWidth/2,e.clientY-(1-ndc.y)*innerHeight/2)<Math.max(44,innerHeight*.11))return act('l-pick')
  }
+ if(building&&mode==='play'&&e.button===1){e.preventDefault();return builderAction('copy')}
  if(building&&mode==='play'&&e.button===2){changeBlock(true);return}
  if(e.target.closest('#stick')){stickId=e.pointerId;return}
  if(mode==='build'&&e.target===renderer.domElement&&e.button===0){
@@ -162,7 +171,8 @@ function advance(dt){
  }
  stomp=Math.max(0,stomp-dt)
  if(!swimming()&&shoreMix===0&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
- hero.root.position.set(g.x,0,g.z)
+ const deck=deckLevel(g.x,g.z)
+ hero.root.position.set(g.x,deck,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
@@ -177,12 +187,12 @@ function advance(dt){
      occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
  }
  hero.root.visible=len>1.95&&motor!==3
- camera.position.set(g.x+ax*len,1.43+len*Math.tan(tilt),g.z+az*len)
- camera.lookAt(g.x-ax*(1.9+chase),1.16,g.z-az*(1.9+chase))
+ camera.position.set(g.x+ax*len,deck+1.43+len*Math.tan(tilt),g.z+az*len)
+ camera.lookAt(g.x-ax*(1.9+chase),deck+1.16,g.z-az*(1.9+chase))
  if(motor===3&&len<1.9)auto.visible=false
  if(g.first||building){
   hero.root.visible=false
-  const eye=(motor===3?1.46:1.78)+jump+(riding?0:.023*walkMix*sin(step*2))
+  const eye=deck+(motor===3?1.46:1.78)+jump+(riding?0:.023*walkMix*sin(step*2))
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
@@ -211,7 +221,7 @@ function frame(ms){
  }
  if(mode==='penalties')pitchFrame(dt)
  if(mode==='fishing'){castFrame(dt);return}
- if(mode==='arcade'){arcadeFrame(dt);return}
+ if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{
@@ -248,7 +258,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
- streetFrame(ms*.001,dt);footTraffic(dt)
+ streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt)
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }

@@ -71,3 +71,9 @@ As fases 0.10–0.16 foram reunidas numa edição. Mantêm-se M01–M20, 14 hist
 A entrada de Tete prolonga-se pela ponte até ao centro. Mocuba tem acesso pela segunda margem. Há arruamentos comerciais, portas interactivas, peões e placas bilingues. A rota passa pelas ruas e o jogador pode optar por uma viagem directa através de O. A Baía do Pomar conserva o traçado rural. Confirmar os acessos no mapa e no terreno ao editar qualquer bairro.
 
 A pista em F explica a relação entre a descoberta anterior e o objectivo actual nas 20 missões. O desfecho de M20 permanece disponível no diário. O percurso até à Beira continua planeado. A condução é local e as viagens entre regiões continuam nos terminais.
+
+## 0.18 · Construção e vida dos bairros
+
+Seis terrenos repartidos pela Ilha, Baía do Pomar e Entreáguas. O modo G mantém os blocos antigos e permite compor linhas, pisos e paredes, escolher formas, pintar e copiar. A lista de operações pode ser desfeita durante a sessão. A grelha tem 15 níveis e o limite é de 1 000 peças por partida.
+
+As 16 visitas e os respectivos postais são opcionais. Os moradores têm quatro períodos de actividade e o trânsito circula em percursos locais. As ligações interurbanas continuam nos terminais. Antes de expandir o mapa, manter os testes de circulação, a recuperação das partidas e a paridade entre português e inglês.

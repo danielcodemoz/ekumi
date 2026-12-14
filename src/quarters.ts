@@ -22,7 +22,7 @@ function streetBlocked(x,z){
 }
 function streetDoor(near=nearest()){
  if(riding||building||swimming())return -1
- if(near>=0&&near<6)return -1
+ if(near===hallIndex()||near>=0&&near<6)return -1
  for(const [x,z,id] of entrances)if(Math.hypot(game.x-x,game.z-z)<1.76)return id
  return -1
 }
@@ -88,6 +88,7 @@ function dressStreets(){
    part(k*w*.103,2.55,d/2+.62,w*.104,.13,1.32,k%2?tone:cream)
    part(k*w*.103,2.44,d/2+1.2,w*.104,.22,.09,k%2?tone:cream)
   }
+  dressFront(part,a,w,h,d,tone)
   const wsign=Math.min(4.36,w*.84)
   streetLabel(x-rz*(d/2+.17),3.11,z+rx*(d/2+.17),wsign,()=>businessNames()[i],front)
   entrances.push([x-rz*(d/2+1.1),z+rx*(d/2+1.1),i])
@@ -183,7 +184,7 @@ function dressStreets(){
   ground(-55,10.48,2.21,36,.035,0xffdb95,'#ffe9a8')
   for(const z of [12,21.5])lampPost(-69.9,z)
  }
- flush(streetShell);refreshWords();layWalks(a);fleetArea=-1
+ hallExterior(a);flush(streetShell);refreshWords();layWalks(a);fleetArea=-1;planTraffic(a)
 }
 
 // Keep a small pool of rigs and pick clear pavement runs only when changing region.
@@ -231,6 +232,9 @@ function layWalks(a){
   const n=cityPeople.length
   const p=avatar({skin:(n*5+2)%6,hair:(n*3+1)%4,shirt:(n+2)%4,model:n%2,outfit:n%3?0:n%4+1},'visitor')
   p.root.scale.setScalar(.89+.038*(n%5));p.root.visible=p.shade.visible=false
+  const parcel=group(p.root,0,1.04,.49)
+  b(0,0,0,.65,.42,.51,wood);b(0,.08,0,.69,.08,.54,gold);b(0,.23,0,.22,.12,.25,teal)
+  flush(parcel,mat,false);p.package=parcel;parcel.visible=false
   cityPeople.push(p)
  }
  footTraffic(0)
@@ -251,14 +255,16 @@ function footTraffic(dt){
   p.root.visible=p.shade.visible=false
   if(!active||!w||submerged||quality===0&&i%3===1)continue
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
-  const t=g.seconds*(.95+.1*(i%4))+i*2.7+k*1.52,s=((t%(2*len+3))+2*len+3)%(2*len+3)
-  const dir=s>len+1.5?-1:1,d=clamp(dir===1?s:2*len+1.5-s,0,len)
+  const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   if(dist>(quality===0?14:26)||dist<.86||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
-  p.pose(t*4,d>0&&d<len?.89:0,0,0,g.seconds+i)
+  p.pose(t*4,rest?0:.89,0,0,g.seconds+i)
+  p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
+  if(p.package.visible)for(const arm of p.arms)arm.rotation.x=-1.04
+  if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
   if(near||p===speaker)p.arms[1].rotation.z=.86+.14*sin(t*5)
   if(flinch&&p===rebuff)p.body.rotation.x=-.45*sin(flinch*4)
   groundShadow(p)

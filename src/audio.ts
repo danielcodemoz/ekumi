@@ -74,6 +74,7 @@ function renderMusic(){
 let ctx,score,water,effects,musicVol=.56,ambientVol=.66,effectsVol=.77,footTimer=0
 try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(a&&a.length===3&&a.every(n=>n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
 function setMix(){
+ if(mode!=='play'||!sound||document.hidden)muteStreet()
  if(mode!=='play'||!sound||document.hidden)hushRide()
  if(!ctx)return
  if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
