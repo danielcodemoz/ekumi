@@ -4,7 +4,7 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===21?(z<68.6?'grass':z<76.6&&Math.abs(x)>3?'wood':'stone'):game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
@@ -93,6 +93,13 @@ function makeAtlas(){
   rect(ax,az,4,dock?20:39,'#ffe5aa')
   if([5,6,17].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
   if([11,13].includes(game.area)){rect(ax,az-3,33,6,'#159aa1');rect(ax,az-3,5,6,'#945334')}
+  if(game.area===21){
+   rect(0,64,34,9.5,'#97b356');rect(0,72.6,36,8,'#268886')
+   rect(0,82,5.5,37,'#776558');rect(0,72.6,5.3,8,'#efd39f')
+   for(const x of [-10,10])rect(x,72.6,2.1,8,'#c67e42')
+   rect(-9,80,11,4.8,'#ca5c2c');rect(9,80,11,4.8,'#237673')
+   rect(-9,90,10.3,4,'#915946');rect(9,90,10.3,4,'#e4912c')
+  }
   if(game.area===20){
    rect(0,64,34,8,'#adc472');rect(0,71.5,36,10.1,'#328b89')
    rect(0,82,5.5,37,'#67656a');rect(0,71.5,4.83,10.1,'#e6bc70')
@@ -184,7 +191,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=game.area===20?[-30,26,-21,-31,-51,66,-33,70,23,52,-25,-31,-32][j]:game.area===19?[-32,35,-19,44,-32,70,-33,70,-88,28,23,-36][j]:game.area===18?[36,5,-4,-17,-25,57,-33,70,-25,27][j]:game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=game.area===21?[-29,20,-28,25,-28,64,-33,65,-66,10,18,-35,39,0,-25][j]:game.area===20?[-30,26,-21,-31,-51,66,-33,70,23,52,-25,-31,-32][j]:game.area===19?[-32,35,-19,44,-32,70,-33,70,-88,28,23,-36][j]:game.area===18?[36,5,-4,-17,-25,57,-33,70,-25,27][j]:game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
    const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()

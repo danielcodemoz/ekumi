@@ -96,6 +96,15 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .xx-slip{color:#183c42;background:#fff3d0;border-left:6px solid #df6d38;padding:12px 14px;margin:10px 0 12px;line-height:1.45;font-size:15px}
 .xx-slip b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;color:#994722}
 
+.ckSlots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}
+.ckSlots b{text-align:center;color:#064741;background:#ffecb9;font-size:20px;padding:8px 1px}
+.ckSlots b:nth-child(n+4){background:#9bdcc6}
+.ckBag{width:min(76%,236px);margin:14px auto;padding:13px;text-align:center;color:#174139;background:#fff5db;border:solid #d4ae66;border-width:5px 1px;border-radius:4px 4px 14px 14px;box-shadow:inset 0 3px #ffefc4,inset 0 -3px #f5d598;font-weight:900;font-size:13px}
+.ckBag strong,.ckBag small{display:block}.ckBag strong{background:#13624f;color:#fff9dc;margin:0 -12px 9px;padding:12px 0;font-size:clamp(18px,5vw,26px);letter-spacing:.04em}.ckBag.indigo strong{background:#273c79}
+.ckBag small{color:#704226;margin-top:5px}
+.pierShow.ckDash{bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:94vw}.pierShow.ckDash button{width:auto;min-width:88px;white-space:nowrap}.pierShow.ckDash b{flex-basis:auto;white-space:nowrap}
+@media (max-width:700px){#ui:has(.ckDash) #stick{display:block;bottom:5%}}
+
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 

@@ -17,6 +17,12 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='ckDrive'){
+  if(['KeyF','Escape'].includes(k)&&!e.repeat){e.preventDefault();return ckAct('park')}
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){keys.add(k);e.preventDefault()}
+  return
+ }
+ if(mode==='ckField'&&k==='KeyF'&&!e.repeat){e.preventDefault();return ckAct('drive')}
  if(Object.values(roomModes).includes(mode)&&k==='KeyQ'){
   if(!e.repeat)show('quick')
   return
@@ -172,6 +178,7 @@ function useNearby(id=''){
 function vehicleAction(){
  if(mode!=='play'||building)return
  if(riding)return rideSelect(0)
+ if(byTractor())return ckAct("drive")
  if(swimming())return note(L('Regressa a terra.','Return to shore.'))
  if(fleetArea!==game.area)layoutFleet()
  const i=nearestRide()
@@ -198,7 +205,7 @@ function refreshActions(near){
  if(board){
   if(fleetArea!==game.area)layoutFleet()
   const i=riding?motor||1:nearestRide()
-  const text=riding?L('Sair','Get off'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
+  const text=riding?L('Sair','Get off'):byTractor()?L('Tractor','Tractor'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
   board.hidden=swimming()
   if(board.dataset.title!==text){board.dataset.title=text;board.innerHTML=key('F')+text}
  }
@@ -238,7 +245,7 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===18&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===19&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -324,6 +331,7 @@ function frame(ms){
  if(mode==='passage')return passageFrame(dt,ms*.001)
  if(maxixeScene)maxixeFrame(dt,ms*.001)
  if(xaiScene)xaiFrame(dt,ms*.001)
+ if(ckScene)ckFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
@@ -364,6 +372,7 @@ function frame(ms){
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt)
+ if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }
