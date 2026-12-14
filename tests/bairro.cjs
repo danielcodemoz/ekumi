@@ -28,7 +28,7 @@ function hit(i,action,local=false){
 function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' lacks '+name);act(name);assert(valid(game),JSON.stringify(game))}
 
 game=fresh();show('play');park()
-for(let a=0;a<20;a++){
+for(let a=0;a<21;a++){
  if(game.area!==a)travel(a)
  const [x,z]=hallPoint(a)
  const path=findRoute(hallIndex()),last=path.at(-1)
@@ -57,10 +57,10 @@ for(let a=0;a<20;a++){
  }
  act('play')
 }
-assert.equal(collectionCount(),20)
+assert.equal(collectionCount(),21)
 let old=structuredClone(game);delete old.postcards;delete old.exhibitA;delete old.exhibitB;assert(valid(old));assert.equal(old.postcards,0)
 assert(!valid({...old,postcards:1}))
-console.log('PASS 20 venues, collection, old save')
+console.log('PASS 21 venues, collection, old save')
 travel(0);game.x=-3;game.z=14.7;toggleBuilding();advance(.01)
 for(const [style,h] of [[64,.5],[128,.75],[448,.088]]){
  commitEdit([],[[-4,0,11,1,style]])

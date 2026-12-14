@@ -90,6 +90,12 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .pierShow.mxDeck button,.pierShow.mxBand button{width:auto;padding:.68em 1.15em}
 @media(max-width:510px){.mxSeats button{font-size:12px}.mxKeys{padding:.4em}}
 
+.xx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.xx-grid>*{background:#efe1b5;color:#173f41;padding:9px 3px;text-align:center;font-weight:800;border-bottom:4px solid #eda945;overflow-wrap:anywhere}
+.xx-grid small{font-size:11px;display:block;text-transform:uppercase;color:#316059;margin-bottom:6px}
+.xx-slip{color:#183c42;background:#fff3d0;border-left:6px solid #df6d38;padding:12px 14px;margin:10px 0 12px;line-height:1.45;font-size:15px}
+.xx-slip b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;color:#994722}
+
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 

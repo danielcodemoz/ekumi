@@ -114,4 +114,8 @@ A M24, «O que a maré devolveu», termina o Acto III. As três placas podem ser
 
 A M25, «O nome escolhido», abre o Acto IV. A chamada com o Dário fica disponível mesmo depois de mudar de zona ou retomar uma partida. A S39 dá acesso ao ensaio do Félix e a S40 paga 105 MT e desbloqueia a caixa térmica. Os mapas já aceitam pontos de dois algarismos.
 
-A história vai até M25. Há 20 zonas, 25 missões principais, 22 histórias locais e 20 cartas. A próxima etapa prevista é a M26, «Uma dívida antiga», em Xai-Xai.
+## 0.28 · Xai-Xai
+
+A M26, «Uma dívida antiga», leva a Elisa a investigar quatro recibos com o jogador. O percurso passa pela cooperativa, pela biblioteca e pelo condutor. Os totais permanecem no diário sem divulgar nomes. As histórias S41 e S42 abrem o talhão e a biblioteca ambulante. O muro da biblioteca revela um décimo desenho depois da chuva.
+
+Há 21 zonas, 26 missões principais, 24 histórias locais e 21 cartas. A próxima etapa prevista é a M27, «O segundo prato», em Chókwè.
