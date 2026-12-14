@@ -93,3 +93,9 @@ A exploração usa E para a acção indicada, F para veículos e Q para as resta
 ## 0.22 · Vida em casa
 
 O relógio opcional começa ao usar a cama. Avança durante a exploração e acompanha os turnos locais, sem adiantar o tempo de jogo acumulado, a regeneração de recursos ou as missões. A cadeira repõe energia e a mesa permite usar refeições. A reserva de 30 unidades é comum às estantes de cada partida. Copiar, remover ou desfazer uma peça deixa a reserva intacta. As gravações antigas usam os valores iniciais de dayMinute e reserve. A campanha mantém as 20 reportagens até ao Dondo. A Beira continua prevista para M21.
+
+## 0.23 · Beira
+
+A M21 dá seguimento à escolha do Dondo. A sessão pública começa na rádio. O arquivo guarda a sequência dos discos. O farol permite comparar a faixa de Lichinga. A mesa ou a carrinha alimentam os auscultadores. A via escolhida e a forma de encerrar a sessão ficam no diário. Os testes de história cobrem as duas decisões, o pedido de anonimato e a recuperação de partidas anteriores.
+
+A conversa com Sara na M22, a casa elevada e o concerto das janelas permanecem no plano.

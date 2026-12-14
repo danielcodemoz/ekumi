@@ -40,9 +40,9 @@ function surfaceNow(){
 function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
- const nextChapter=id===13&&game.reports>=9
+ const nextChapter=id===13&&game.reports>=9||id===16&&game.invite===1
  if(loadedCity===id&&loadedChapter===nextChapter){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
- pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
+ beiraWeather=null;pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
   people.length=northCast
@@ -61,7 +61,7 @@ function loadRegion(){
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
  if(id>=14){
-  if(id===15)stationYard();else chimoioStreet()
+  if(id===16)beiraStreet();else if(id===15)stationYard();else chimoioStreet()
   for(const obj of scene.children.slice(castStart))obj.userData.north=true
   seed=oldSeed;return
  }
