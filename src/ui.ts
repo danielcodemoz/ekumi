@@ -12,7 +12,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.6 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.7 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -43,8 +43,11 @@ ui.oninput=e=>{
  try{localStorage.setItem('ekumi.levels',JSON.stringify([musicVol,ambientVol,effectsVol]))}catch{}
 }
 function show(next){
+ sleeves.visible=false
+ if(next==='create'||next==='title'||next==='sailing')for(const o of [...kits,...props])o.visible=false
  ui.classList.remove('scenic');outline.visible=false;previousAim=''
  clearInterval(writing);if(next==='map'&&mode!=='map')chosen=destination();lastRadar=-1
+ if(['create','title','sailing'].includes(next))envelope.visible=false
  keys.clear();joyX=joyY=0;drag=null;stickId=null;mode=next
  let html='',s=game
  document.documentElement.lang=en?'en':'pt-MZ'
@@ -52,16 +55,18 @@ function show(next){
  else if(next==='create'){
   rebuildHero(s)
   html=panel(L('Cria a tua personagem','Create your character'),
+   line(L('Nome','Name'),choices('nickname',['Mika','Nélia','Isac','Yasmin']))+
    line(L('Modelo','Model'),choices('model',[L('Rapaz','Male'),L('Rapariga','Female')]))+
    line(L('Tom de pele','Skin tone'),colors('skin',skins))+
    line(L('Penteado','Hair'),choices('hair',[L('Curto','Short'),L('Puff','Puff'),L('Tranças','Braids'),L('Dois puffs','Twin puffs')]))+
    line(L('Camisola','Shirt'),colors('shirt',shirts))+
    row(btn('rotate','↻ '+L('Rodar','Rotate')),back())+btn('begin',playLabel()+' →','gold full'),'right')
  }else if(next==='play'){
-  let title=chapter()
-  html='<button class="hud task trail" data-act="guidebook">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><div class="hud cash">'+money()+'</div><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(s.area>=3&&s.area<=4&&s.startedRide&&!building?btn('q-mount',riding?L('A pé','Walk'):L('Bici','Bike')):'')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
-  if(s.area===5&&submerged)html+=btn('surface',L('Subir','Surface'),'rise gold')
+  let title=s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
+  html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone">'+money()+'<small>'+key('P')+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':btn(riding?'l-ride0':'l-garage',key('T')+(riding?L('Descer','Get off'):L('Viajar','Ride'))))+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
+  if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button>'+(s.tracking?'<button hidden class="jobstop" id="checkin" data-act="l-stop">'+key('X')+L('Registar','Check in')+'</button>':'')+'<button hidden id="readnote" data-act="l-pick">'+key('L')+L('Ler carta','Read letter')+'</button><output id="speedo" hidden></output>'
+  if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button><div class="nearby"><button hidden id="usekit" data-act="l-use"></button><button hidden id="person" data-act="l-conduct">'+key('N')+L('Morador','Resident')+'</button></div>'
   if(building)html+=buildBar()
   if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
  }else if(next==='build'){
@@ -70,14 +75,14 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(next==='sailing'?'':'<div class="dim"></div>')+activityPage(next)
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.6 · '+L('Actos I e II','Acts I and II')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.7 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
-  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD.')+'</p>'+back())
+  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel. J abre o diário, F mostra a pista, X regista paragens, L lê, U usa utensílios, N mostra o respeito, T abre transportes, P abre o celular e C mergulha ou sobe.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD. J opens the journal, F gives hints, X logs stops, L reads, U uses tools, N shows respect, T opens transport, P opens the phone and C dives or surfaces.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
-  if(next==='bag')html+=panel(L('Mochila','Bag'),line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
+  if(next==='bag')html+=panel(L('Mochila','Bag'),btn('l-equipment',key('U')+L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
@@ -86,13 +91,14 @@ function show(next){
   if(next==='home')html+=panel(L('Já tens casa na Ilha!','You have a home on the island!'),'<p>'+L('Este é o teu novo ponto de regresso. Podes continuar a explorar e consultar o diário.','This is your new home base. Keep exploring and check the journal.')+'</p>'+row(btn('play',L('Explorar','Explore'),'gold'),btn('leave',L('Guardar e sair','Save and exit'))))
  }
  ui.innerHTML=html;startLine();setMix();if(next==='map')displayAtlas()
- if(hero)hero.root.visible=next==='sailing'||next!=='build'&&(!building&&!game.first||next==='create')
+ if(hero&&next!=='phone')hero.root.visible=next==='sailing'||next!=='build'&&(!building&&!game.first||next==='create')
  homePreview.visible=next==='build'
  if(next==='create')relight()
  if(next==='play'){luggage.visible=!s.bagFound;refreshWorld();delivery.visible=s.jobs>0;updateHints()}
  fit()
 }
 function start(i){
+ park();surfaceNow()
  waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play');if(game.legacy){advance(0);show('legacy')}
 }
 function interact(){
@@ -137,12 +143,13 @@ function editBuild(action){
 }
 function act(a){
  chime()
+ if(a.startsWith('l-'))return lifeAct(a.slice(2))
  if(['openCase','collect','surface','dive','photoHelp'].includes(a)||a.startsWith('solve'))return northAct(a)
  if(a.startsWith('q-'))return questAction(a.slice(2))
  let s=game,k=parseInt(a.slice(-1)),cmd=a.slice(0,-1)
  if(cmd==='paint'){materialIndex=k;return show('play')}
  if(cmd==='mark'){chosen=k;return show('map')}
- if(['model','hair','shirt','skin'].includes(cmd)){
+ if(['model','hair','shirt','skin','nickname'].includes(cmd)){
   s[cmd]=k;if(cmd==='model'){s.hair=k;s.shirt=k}
   return show('create')
  }
@@ -154,12 +161,12 @@ function act(a){
  if(cmd==='fresh'||a==='new'){
   slot=cmd==='fresh'?k:[1,2,3].find(j=>!slots[j])
   if(!slot){show('slots');return note(L('Escolhe um espaço. Exporta uma cópia antes de recomeçar.','Select a slot. Export a copy before starting over.'))}
-  game=fresh();building=false;rebuildBlocks();createRot=.35;drawHome(game);return show('create')
+  park();surfaceNow();game=fresh();building=false;rebuildBlocks();createRot=.35;drawHome(game);return show('create')
  }
  switch(a){
  case 'continue':return start([1,2,3].sort((a,b)=>(slots[b]?.updated||0)-(slots[a]?.updated||0))[0])
  case 'lang':en=!en;prefs();return show('title')
- case 'en':case 'pt':en=a==='en';prefs();return show('settings')
+ case 'en':case 'pt':en=a==='en';cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
  case 'settings':returnMode=mode;return show(a)
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
@@ -177,18 +184,18 @@ function act(a){
  case 'skip':return arrive()
  case 'harvest':if(s.jobs||!s.request||s.cargo||s.harvest)return show('guidebook');s.harvest=1;waypoint=-1;save();return show('play')
  case 'view':building=false;s.first=!s.first;tilt=s.first?.08:.29;save();return show('play')
- case 'roam':s.roam=!s.roam;waypoint=-1;save();return show('play')
+ case 'roam':s.tracking=false;s.roam=!s.roam;waypoint=-1;save();return show('play')
  case 'freebuild':return toggleBuilding()
  case 'addCube':return changeBlock(false)
  case 'delCube':return changeBlock(true)
  case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'orient':{
-  if(chosen===locationIndex()&&mission()[0]<=16)return followStory()
+  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=18)return followStory()
   waypoint=chosen
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
- case 'reset':surfaceNow();riding=false;if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
+ case 'reset':surfaceNow();park();if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
  case 'save':return save(true)
  case 'leave':save();return show('title')
  case 'put':case 'turn':case 'undo':case 'exitbuild':return editBuild(a)

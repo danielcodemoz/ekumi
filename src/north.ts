@@ -19,8 +19,8 @@ function itinerary(){return localizedTrips[+en]??= [
  L('A caixa tem um carimbo de Cuamba num dia sem comboios. Ernesto guardou o livro de turnos.','The Cuamba postmark dates from a day with no trains. Ernesto saved the duty log.')],
  ['Cuamba','Ernesto',L('Duas horas certas','Two right times'),
  L('Aqui o relógio da rua adianta sete minutos. Compara os bilhetes com o quadro de turnos da estação.','The street clock runs seven minutes fast. Match the tickets to the station duty board.'),
- [[L('Cais','Pier'),L('No talão da travessia, o cais abriu às 05h10.','The crossing slip says the pier opened at 05:10.')],[L('Pensão','Inn'),L('No livro de hóspedes, a troca de turno foi às 05h17.','The guest book records the shift change at 05:17.')],[L('Plataforma','Platform'),L('Na maquete, o comboio das 05h24 ficou na estação. Só os turnos mudaram.','On the model the 05:24 train stayed at the station. Only the shifts changed.')]],
- L('Que ordem respeita os três talões?','Which order matches the three slips?'),[L('Pensão, cais, comboio','Inn, pier, train'),L('Cais, pensão, comboio','Pier, inn, train'),L('Comboio, pensão, cais','Train, inn, pier')],1,
+ [[L('Cais','Pier'),L('No talão da travessia, o cais abriu às 05h10.','The crossing slip says the pier opened at 05:10.')],[L('Posto','Office'),L('No registo do posto, a troca de turno foi às 05h17.','The duty log records the shift change at 05:17.')],[L('Plataforma','Platform'),L('Na maquete, o comboio das 05h24 ficou na estação. Só os turnos mudaram.','On the model the 05:24 train stayed at the station. Only the shifts changed.')]],
+ L('Que ordem respeita os três talões?','Which order matches the three slips?'),[L('Posto, cais, comboio','Office, pier, train'),L('Cais, posto, comboio','Pier, office, train'),L('Comboio, posto, cais','Train, office, pier')],1,
  L('As horas marcavam turnos. Um envelope destinado à Teresa, em Lichinga, traz a palavra «neve».','The times marked shifts. An envelope for Teresa in Lichinga says “snow”.')],
  ['Lichinga','Teresa',L('O lado B da neve','Side B of the static'),
  L('Neve é o nome que dávamos ao ruído da rádio. A capa da cassete rasgou-se. Junta as duas metades e ouve as pausas.','We called radio static snow. The cassette cover tore in half. Put it together and listen for the pauses.'),
@@ -41,14 +41,25 @@ function itinerary(){return localizedTrips[+en]??= [
  L('A Sara enviou-me a gravação. Se a Rosa tinha um comboio de Nacala a Maputo, como passou de uma linha para outra?','Sara sent the tape. If Rosa had a train from Nacala to Maputo, how did it change networks?'),
  [[L('Gráfica','Print shop'),L('05h10 · A primeira ligação atravessava água, sem ponte.','05:10 · The first link crossed water with no bridge.')],[L('Terminal','Terminal'),L('05h17 · A segunda levava quinze passageiros pela estrada.','05:17 · The second carried fifteen passengers by road.')],[L('Oficina','Workshop'),L('05h24 · O último mensageiro pedalou até à estação.','05:24 · The last courier pedalled to the station.')]],
  L('Completa as correspondências por ordem.','Fill in the connections in order.'),[L('Barco, chapa, bicicleta','Boat, minibus, bicycle'),L('Chapa, barco, comboio','Minibus, boat, train'),L('Bicicleta, comboio, chapa','Bicycle, train, minibus')],0,
- L('A Carruagem Zero era uma rede de pessoas. Cada uma guardava um lugar para quem não podia pagar. Em Tete ficou um bilhete por usar.','Carriage Zero was a network of people. Each saved a seat for someone unable to pay. In Tete one ticket went unused.')]
+ L('A Carruagem Zero era uma rede de pessoas. Cada uma guardava um lugar para quem não podia pagar. Em Tete ficou um bilhete por usar.','Carriage Zero was a network of people. Each saved a seat for someone unable to pay. In Tete one ticket went unused.')],
+ ['Tete','Dalila',L('A margem riscada','The erased bank'),
+ L('Doze anos à espera deste bilhete. Atravessa a ponte. Vê até onde a água subiu no mural e pergunta à família quem ficou no cais.','I waited twelve years for this ticket. Cross the bridge. Check the flood line on the mural and ask the family who was left behind.'),
+ [[L('Mural','Mural'),L('A água cobriu o cais novo às 05h10. A seta aponta para o antigo.','Water covered the new pier at 05:10. An arrow points to the old one.')],[L('Cais antigo','Old pier'),L('O registo salta das 05h10 para as 05h24. Alguém raspou uma linha na margem oeste.','The log jumps from 05:10 to 05:24. Someone scraped off a line on the west bank.')],[L('Família','Family'),L('A mãe segurava duas passagens das 05h17. Só uma foi picada.','The mother held two tickets for 05:17. Only one was punched.')]],
+ L('Qual é a viagem que falta no livro?','Which crossing is missing?'),['05h10','05h24','05h17'],2,
+ L('Dalila encaixa o bilhete na página rasgada. «Foi o filho que atravessou. Veio hoje de Moatize, à tua procura.» Encontra Dário no terminal, junto à ponte.','Dalila fits the ticket to the torn page. “The son crossed. He came from Moatize today looking for you.” Meet Dário at the terminal near the bridge.')],
+ ['Tete · Moatize','Dário',L('O lugar de Dário','Dário’s seat'),
+ L('«A Horizonte diz que a Rosa escolheu quem ia no barco. Tens a fita? Há uma voz que não ouvi em doze anos.» Compara a gravação e a fotografia da Celina.','“Horizonte says Rosa picked the passengers. Do you have the tape? I haven’t heard that voice in twelve years.” Compare the recording and Celina’s photo.'),
+ [[L('Fotografia','Photograph'),L('Celina reconheceu o irmão no barco. Na mão dele há um bilhete picado.','Celina recognised her brother aboard. He is holding a punched ticket.')],[L('Gravação','Recording'),L('Na fita uma mulher chama «Dá, agarra bem a mala!». Só a mãe o tratava assim.','On the tape a woman calls “Dá, hold on to that bag!” Only his mother used that name.')],[L('Passagem','Pass'),L('No verso do bilhete inteiro há a assinatura da mãe. O papel nunca passou pelo alicate do cais.','The intact ticket bears the mother’s signature. It was never punched at the pier.')]],
+ L('De quem era o lugar vazio?','Whose seat was empty?'),[L('Da mãe de Dário','Dário’s mother’s'),L('Da Rosa','Rosa’s'),L('Do Dário','Dário’s')],0,
+ L('Dário baixa a pasta da Horizonte. «Passei a vida a pensar que ela me tinha deixado ir sozinho.» Da dobra cai um recibo. A mãe pagou duas refeições em Chimoio no dia seguinte. Para quem era a segunda?','Dário lowers his Horizonte folder. “I thought she sent me away alone.” A receipt falls out. His mother paid for two meals in Chimoio the next day. Who was the other one for?')]
 ]}
-const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane']
-function northDefaults(){return {reports:0,notes:0,legacy:false}}
-function marks(g,id=g.area){return (g.notes>>>((id-5)*4))&15}
+const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete']
+function northDefaults(){return {reports:0,notes:0,tete:0,legacy:false}}
+function caseNumber(g){return g.area===13&&g.reports>=9?9:g.area-5}
+function marks(g,id=caseNumber(g)+5){return id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
 function northMission(g){
- if(g.reports===8)return [17,g.area,5,L('Acto II concluído. Explora os destinos livres.','Act II complete. Explore freely.')]
- const id=g.reports+5,r=itinerary()[g.reports],bits=marks(g,id)
+ if(g.reports===10)return [19,g.area,5,L('O recibo aponta para Chimoio. Continua a explorar.','The receipt points to Chimoio. Keep exploring.')]
+ const id=Math.min(13,g.reports+5),r=itinerary()[g.reports],bits=marks(g,g.reports+5)
  const i=[0,1,2,3].find(i=>!(bits&(1<<i)))||0
  return [9+g.reports,id,i,i?L('Investiga','Inspect')+' · '+r[4][i-1][0]+'  ('+[1,2,3].filter(n=>bits&(1<<n)).length+'/3)':(bits===15?L('Resolver com ','Solve with '):L('Fala com ','Meet '))+r[1]+'.']
 }
@@ -60,11 +71,13 @@ function northHint(){
 function northStops(){
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
- if(game.area===11)p[4]=[0,5]
+ if(game.area===11||game.area===13)p[4]=[0,5]
+ if(game.area===13&&game.reports>=9){p[0]=[5,12];p[1]=[-6,4];p[2]=[7,-9];p[3]=[-7,-9]}
+ if(game.area===6){p[2]=[-8,-3];p[3]=[7,-3]}
  return p.map(([x,z])=>[x,z+82])
 }
 function northLabel(i){
- const data=itinerary()[game.area-5]
+ const data=itinerary()[caseNumber(game)]
  if(i===0)return data[1]
  if(i<4)return data[4][i-1][0]
  if(i===5)return [5,8,9].includes(game.area)?L('Estação','Station'):L('Viagens','Departures')
@@ -86,10 +99,10 @@ function northInteract(i){
  show('evidence')
 }
 function northPage(next){
- const g=game,a=g.area,idx=a-5
+ const g=game,a=g.area,idx=caseNumber(g)
  if(next==='reveal'){
   const n=g.reports-1,entry=itinerary()[n]
-  return panel((n===7?L('Fim do Acto II','End of Act II'):missionCode(n+9)+'  ✓')+' · '+entry[0],'<h2>'+entry[2]+'</h2><blockquote>'+entry[8]+'</blockquote><p>'+ (n===7?L('A viagem a Tete fica para o Acto III. As 13 zonas continuam abertas.','Tete awaits in Act III. All 13 areas remain open.'):taskText())+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar','Continue'),'gold')))
+  return panel((n===7?L('Fim do Acto II','End of Act II'):missionCode(n+9)+'  ✓')+' · '+entry[0],'<h2>'+entry[2]+'</h2><blockquote>'+entry[8]+'</blockquote><p>'+ (n===7?L('Acto III · Vai de chapa a Tete e mostra o bilhete à Dalila.','Act III · Take a minibus to Tete and show Dalila the ticket.'):taskText())+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar','Continue'),'gold')))
  }
  if(idx<0)return ''
  const r=itinerary()[idx],mask=marks(g),start=!!(mask&1)
@@ -105,26 +118,27 @@ function northPage(next){
  return ''
 }
 function northAct(a){
- const g=game,idx=g.area-5
- if(idx<0)return
- if(a==='dive'){g.yaw=Math.atan2(-g.x,g.z-68);submerged=true;riding=false;return show('play')}
+ const g=game,idx=caseNumber(g)
+ if(idx<0&&a!=='surface')return
+ if(a==='dive'){g.yaw=Math.atan2(-g.x,g.z-68);park();submerged=true;return show('play')}
  if(a==='surface'){surfaceNow();return show('play')}
  if(a==='photoHelp'){evidence=1;return show('evidence')}
  if(a==='collect'||a==='openCase'){
   const i=a==='openCase'?0:evidence
-  g.notes=(g.notes|(1<<(idx*4+i)))>>>0
+  if(idx>=8)g.tete|=1<<((idx-8)*4+i)
+  else g.notes=(g.notes|(1<<(idx*4+i)))>>>0
   surfaceNow();chime(true);return keep('play',marks(g)===15?L('Provas reunidas','Evidence ready'):taskText())
  }
  if(a.startsWith('solve')&&g.broadcast&&g.reports===idx&&marks(g)===15){
   if(Number(a.slice(-1))!==itinerary()[idx][7])return note(L('Revê as três provas acima e tenta de novo.','Review the three clues above and try again.'))
-  g.reports++;chime(true);return keep('reveal')
+  g.reports++;waypoint=-1;chime(true);return keep('reveal')
  }
 }
 function travelDesk(){
- const [m,a]=mission(),dest=[2,0,1,3,4,5,6,7,8,9,10,11,12].filter(n=>n!==game.area)
- const active=!game.roam&&m<=16
+ const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13].filter(n=>n!==game.area)
+ const active=!game.roam&&(game.tracking||m<=18)
  if(active)dest.sort((x,y)=>Number(y===a)-Number(x===a))
- return panel(region(),'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Story destination.')+'</p><div class="routes">'+dest.map(j=>{
+ return panel(region(),'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
  const train=['4-5','4-8','5-8','8-9'].includes(pair)

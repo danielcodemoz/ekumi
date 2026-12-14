@@ -6,7 +6,7 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:12,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:13,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
  return g.area>=2?Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23:g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
@@ -33,8 +33,8 @@ function stopName(i){
 }
 function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
- if(game.area===11&&v> -6&&v<0&&Math.abs(u)>2.28)return false
- if(game.area===5&&v< -5.4&&Math.abs(u)>=13.95)return false
+ if([11,13].includes(game.area)&&v> -6&&v<0&&Math.abs(u)>2.28)return false
+ if([5,6].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
  return (Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
   !occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
@@ -42,6 +42,7 @@ function townSpawn(){
  const [a,c]=centre(game.area)
  game.x=a;game.z=c+(game.area===2?15.6:16);game.yaw=0
 }
+const cityPlaques=[]
 function enamel(x,y,z,word,w,ink='#fff5d4',bg='#085251'){
  const cv=document.createElement('canvas');cv.width=512;cv.height=96
  const ct=cv.getContext('2d')
@@ -50,6 +51,10 @@ function enamel(x,y,z,word,w,ink='#fff5d4',bg='#085251'){
  const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace
  const plaque=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map}))
  plaque.position.set(x,y,z);scene.add(plaque)
+ const english={'CENTRO COMUNITÁRIO':'COMMUNITY CENTRE','RÁDIO  •  91.7':'RADIO  •  91.7'}[word]
+ if(english)cityPlaques.push(()=>{
+  ct.fillStyle=bg;ct.fillRect(0,0,512,96);ct.fillStyle=ink;ct.fillText(L(word,english),256,70,484);map.needsUpdate=true
+ })
 }
 function kiosk(x,z,accent){
  wall(x,z,3,1.46,2.6)
@@ -103,7 +108,7 @@ function neighbourhood(id){
   for(let j=0;j<30;j++)b(x,-.18,z+10.17+j*.35,5.35,.36,.34,j%3?wood:0xbe7542)
   for(let j of [-1,1])for(let k=0;k<4;k++)b(x+j*2.57,.04,z+10.3+k*3.2,.26,1.25,.28,dark)
   tower(x,z-10,false);enamel(x,3.28,z-7.75,'ENTREÁGUAS',5.7)
-  kiosk(x+6,z-2.45,gold);kiosk(x-5,z+.54,teal);enamel(x-5,2.51,z+1.76,'PENSÃO  •  BINA',3)
+  kiosk(x+6,z-2.45,gold);kiosk(x-5,z+.54,teal);enamel(x-5,2.51,z+1.76,'CENTRO COMUNITÁRIO',3.9)
   for(let j=0;j<4;j++)b(x-6+j*.41,.022,z-5.5,.4,.024,4.1,0x8fa946)
   for(let j=0;j<4;j++)b(x-5.6,.022,z-4.6+j,5,.026,.55,0x97b65c)
   flush();boat(x-5,z+15,.27);boat(x+9,z+14,-.4)
@@ -145,6 +150,7 @@ resident(57,2,1,1,2,1,'bina',.64);resident(68,-1,2,0,3,0,'music',-.7);resident(5
 resident(57,-73,2,0,1,0,'salimo',.65);resident(-60,-82,3,2,3,1,'sara',.6)
 resident(68,-75,1,3,0,1,'post',-.5);resident(-49,-80,1,0,1,0,'clerk',-.8)
 function relight(){
+ cityPlaques.forEach(update=>update())
  loadRegion()
  const [x,z]=centre(mode==='create'?0:game.area)
  sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
@@ -159,7 +165,7 @@ for(const j of [-1,1]){
 b(0,.76,0,.127,.13,1.15,teal);b(0,1.18,.56,.83,.095,.091,dark);b(0,1,-.17,.23,.115,.42,wood)
 flush(bicycle);bicycle.visible=false
 function cyclePose(){
- bicycle.visible=riding&&!building
+ bicycle.visible=riding&&!motor&&!building
  if(!bicycle.visible)return
  bicycle.position.copy(hero.root.position);bicycle.rotation.y=hero.root.rotation.y
  hero.body.position.y+=.125

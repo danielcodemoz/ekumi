@@ -10,7 +10,7 @@ THREE.WebGLRenderer=class{constructor(){this.shadowMap={};this.domElement=elemen
 const code=fs.readFileSync(path.join(__dirname,'../dist/game.js'),'utf8').split("load().then(")[0]
 const scenarios=()=>{
 sound=false;localFallback=true;act('new');act('begin');click('play')
-function hit(i,action){
+function hit(i,action,local=false){
  let path=findRoute(i)
  for(let [x,z] of path){
   for(let j=0;j<650;j++){
@@ -21,6 +21,7 @@ function hit(i,action){
   }
  }
  assert.equal(nearest(),i,JSON.stringify([game.area,i,game.x,game.z,nearest(),path]))
+ if(local){assert(sideNear());return click('l-stop')}
  act('interact')
  if(action)click(action)
 }
@@ -28,7 +29,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<13;area++){
+ for(let area=0;area<14;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -54,20 +55,20 @@ console.log('PASS 8 + 2')
 const migrated={...game,request:true,cargo:true,harvest:2}
 for(const k in northDefaults())delete migrated[k]
 assert(valid(migrated));assert(!migrated.request&&!migrated.cargo&&!migrated.harvest);assert.equal(migrated.coins,after)
-for(let n=0;n<8;n++){
- journey(5+n);hit(0,'openCase')
+for(let n=0;n<10;n++){
+ if(n<9)journey(5+n);hit(0,'openCase')
  for(let i=1;i<4;i++){
   hit(i)
   if(n===0&&i===1){click('dive');advance(.02);assert(swimming());assert(submerged);act('interact')}
   click('collect');assert(valid(structuredClone(game)))
  }
  hit(0)
- const correct=[1,0,2,1,0,2,1,0][n]
+ const correct=[1,0,2,1,0,2,1,0,2,0][n]
  click('solve'+((correct+1)%3));assert.equal(game.reports,n)
  click('solve'+correct);click('play');checkpoint(10+n)
 }
 assert.equal(game.coins,after);assert.equal(game.notes,4294967295)
-console.log('PASS Act II, evidence, 8 decisions, 13 regions');scout()
+console.log('PASS Act II, evidence, 10 decisions, 14 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
@@ -88,6 +89,63 @@ for(let i=0;i<3;i++)hit(3,'q-gather')
 hit(5,'sail');click('skip');hit(2,'supply');click('q-craft');assert(game.bought&&game.crafted);assert.equal(game.coins,500)
 assert.equal(mission()[0],1)
 console.log('PASS: navigation, migration and no-purchase crafting')
+game=fresh();park();show('play');let total=500
+for(let i=0;i<8;i++){
+ if(game.area!==sideArea(i))travel(sideArea(i))
+ if(i===5){click('l-garage');click('l-ride1');assert(riding)}
+ click('book');click('l-jobs');click('l-job'+i)
+ for(let n=0;n<3;n++){
+  click('l-follow');assert.equal(destination(),circuits[i][n])
+  if(!n){click('book');click('track');assert(!game.tracking);click('book');click('l-jobs');click('l-follow')}
+  hit(circuits[i][n],null,true);assert.equal(game.progress,n+1)
+ }
+ const solution=[0,1,0,1,1,0,1,0][i]
+ click('l-opt'+(1-solution));assert.equal(game.coins,total);click('l-opt'+solution)
+ total+=fees[i];assert.equal(game.coins,total);assert.equal(mission()[0],1)
+}
+assert.equal(game.errands,255);assert.equal(respect(),24)
+console.log('PASS 8 extra jobs / 24 stops / main quest preserved')
+game=fresh();show('play');travel(4)
+click('l-phone');click('l-buy');click('l-bank');click('l-loan');act('l-loan')
+assert.equal(game.coins,680);click('l-pay');assert.equal(game.debt,250)
+click('l-full');assert.equal(game.coins,380)
+click('l-loan');show('play');click('l-garage');click('l-ride2');assert.equal(motor,2);assert.equal(game.coins,460)
+keys.add('KeyW');for(let i=0;i<15;i++)advance(.05);keys.clear();assert(game.z<-69.2)
+click('l-ride0');click('l-garage');click('l-ride3');assert.equal(game.garage,1);assert.equal(game.coins,460)
+game.catchCount++;game.coins+=60;click('l-ride3');assert.equal(motor,3);assert.equal(game.coins,40)
+click('l-ride0');click('l-garage');click('l-ride3');assert.equal(game.coins,40);assert(valid(game))
+assert(!valid({...game,coins:41}));assert(!valid({...game,debt:301}))
+console.log('PASS vehicle and bank ledger')
+park();game=fresh();show('play')
+for(const i of postOrder){
+ if(i!==game.area)travel(i)
+ const [x,z]=mailSpots[i];assert(free(x,z),'paper blocked '+i)
+ game.x=x;game.z=z;advance(.01);click('l-pick')
+ assert(found(i)&&ui.innerHTML.includes(papers()[i][2]))
+ click('l-letters');en=true;show('letters');click('l-read'+i)
+ assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
+}
+assert.equal(game.letters,16383);assert(valid(game));assert(!valid({...game,letters:16384}))
+for(const [i,x,z] of [[0,4,22],[2,66,15],[5,1,73],[6,1,73]]){
+ travel(i);game.x=x;game.z=z;assert(free(x,z)&&swimming());advance(.05)
+ click('l-depth');advance(.05);assert(submerged&&shoal.visible&&valid(game));click('l-depth');assert(!submerged)
+}
+console.log('PASS 14 papers PT/EN and 4 dive spots')
+park();surfaceNow();game=fresh();show('play')
+for(let [i,[a,x,z]] of toolsAt.entries()){
+ if(game.area!==a)travel(a)
+ game.x=x;game.z=z;assert(free(x,z),'kit '+i);advance(.01);click('l-use');assert(game.kit&(1<<i))
+}
+for(let [i,[t,a,x,z]] of resources.entries()){
+ if(game.area!==a)travel(a)
+ game.x=x;game.z=z;assert(free(x,z),'resource '+i);advance(.01)
+ game.wood=game.clay=game.fibre=0;click('l-use');assert(game.harvested&(1<<i))
+}
+travel(0);game.x=-1.45;game.z=16.5;game.first=true;advance(.04);assert(sleeves.visible)
+assert(neighbours());click('l-conduct');click('l-shove');assert.equal(trustScore(),38)
+game.wood=2;click('l-conduct');click('l-give');assert.equal(trustScore(),43)
+assert(valid(game));assert(!valid({...game,kit:16}))
+console.log('PASS tools, 10 resources, hands, trust')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

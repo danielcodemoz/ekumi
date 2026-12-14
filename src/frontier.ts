@@ -46,7 +46,7 @@ function refreshWorld(){
 }
 let trip=0,returning=false,cast=0
 function embark(){
- returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
+ park();surfaceNow();returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
 }
 function arrive(){
  game.area=returning?0:1;relight();game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
@@ -154,5 +154,7 @@ function buildBar(){
  btn('addCube','+ '+L('Colocar','Place'),'gold')+btn('delCube','− '+L('Retirar','Remove'))+btn('freebuild',L('Sair','Exit'))+'</div></div>'
 }
 function toggleBuilding(){
- building=!building;tilt=building?.55:.29;previousAim='';show('play')
+ if(swimming())return note(L('Volta à terra para construir.','Return to land to build.'))
+ park();building=!building;tilt=building?.55:.29;previousAim='';show('play')
 }
+
