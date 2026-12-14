@@ -14,6 +14,9 @@ addEventListener('resize',fit)
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='penalties'&&!e.repeat&&['ArrowLeft','ArrowRight','Space'].includes(k)){
+  e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
+ }
  if(k==='Escape'){
   e.preventDefault()
   if(mode==='sailing')return arrive()
@@ -115,7 +118,7 @@ function updateHints(){
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===11&&waypoint<0||near===i||building||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -128,7 +131,7 @@ function advance(dt){
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
- if(riding&&g.area===14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
+ if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
   if(free(g.x+dx,g.z))g.x+=dx
@@ -152,7 +155,7 @@ function advance(dt){
  cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
  let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
- if(g.area===14&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
+ if(g.area>=14&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
@@ -192,6 +195,7 @@ function frame(ms){
   taxi.position.y=-.32+.075*sin(ms*.00165);taxi.rotation.z=.04*sin(ms*.0018)
   taxi.rotation.y=inland()?0:pi/2
  }
+ if(mode==='penalties')pitchFrame(dt)
  if(mode==='fishing'){cast+=dt*2.8;by('float').style.left=(50+49*sin(cast))+'%'}
  sky.position.copy(camera.position)
  coast(ms*.001)
@@ -212,7 +216,7 @@ function frame(ms){
   if(dist>29){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
-  const speaks=mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
+  const speaks=mode==='bento'&&p.local==='bento'||mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
   const t=ms*.001+i,weight=1-Math.exp(-dt*7)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,speaks||dist<2.3?Math.atan2(delta.x,delta.z):p.base,weight)
   if(p.blend>.1){p.head.rotation.y+=.17*sin(p.pace*1.78);return}

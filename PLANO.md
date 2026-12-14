@@ -55,3 +55,9 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 - Chimoio é o 15.º destino. A praça liga o mercado à cantina da Paula e à sala de desenho da Lídia. As pistas de M19 podem ser guardadas antes de M18. O recibo de Tete permite fechar a reportagem e escolher a fonte a citar.
 - S29 e S30, a carta com estrela e as conversas de rua ficam abertas a todos. O caderno desbloqueia a mudança de luz na cidade. Os identificadores S11–S28 mantêm-se reservados para os trabalhos previstos nas regiões anteriores.
 - Próxima etapa planeada no Dondo, com a maquete e o banco número oito de M20.
+
+## 0.9 · Dondo
+
+- M20 concluída. As duas formas de recolher a informação de Paula têm continuidade na conversa com Bento. A decisão de convidar Dário fica guardada para M21.
+- Maquete, carruagem visitável, oficina da escola e campo. O jogador pode disputar séries de penáltis sem iniciar a história. S31 e S32 ficam disponíveis no diário.
+- Próxima etapa prevista na Beira. A gravação pública e a interrupção da energia põem à prova a decisão de quem vai acompanhar o repórter.

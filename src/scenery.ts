@@ -64,8 +64,8 @@ function waterPose(){
 function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
- if(loadedCity===id)return
- streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
+ if(loadedCity===id){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
+ pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
   people.length=northCast
@@ -83,8 +83,8 @@ function loadRegion(){
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
- if(id===14){
-  chimoioStreet()
+ if(id>=14){
+  if(id===15)stationYard();else chimoioStreet()
   for(const obj of scene.children.slice(castStart))obj.userData.north=true
   seed=oldSeed;return
  }
