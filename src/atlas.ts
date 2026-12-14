@@ -25,7 +25,7 @@ function findRoute(id){
    if(m<d){d=m;first=i}
   }
  }
- const key=fieldKey+'|'+first+'|'+id
+ const key=fieldKey+'|'+first+'|'+id+'|'+tx+'|'+tz
  if(lastPath===key)return route
  lastPath=key
  const prev=new Int16Array(n).fill(-1),queue=new Int16Array(n)
@@ -91,8 +91,13 @@ function makeAtlas(){
   const dock=game.area===2
   for(let i=0;i<=3;i++)rect(ax,az+(dock?-3:0),38-i*2,(dock?32:52)-i*2,['#199197','#29b8b4','#89dfca','#f1c382'][i])
   rect(ax,az,4,dock?20:39,'#ffe5aa')
-  if([5,6].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
+  if([5,6,17].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
   if([11,13].includes(game.area)){rect(ax,az-3,33,6,'#159aa1');rect(ax,az-3,5,6,'#945334')}
+  if(game.area===17){
+   rect(0,88.6,30,24,'#ffdf93');rect(0,90,4.6,21,'#cfac7f')
+   rect(0,78.5,3,4,'#976043');rect(-7,83.5,5,3,'#c97336')
+   rect(8,89,5,3,'#15927b');rect(-9,93,7,3,'#ac6331')
+  }
   if(game.area===16){
    rect(0,83,35,41,'#d8c592');rect(0,83,5,38,'#aaa799')
    rect(-2.5,83,26,3.2,'#13787b');rect(0,83,5,3.5,'#9c5b3a')
@@ -160,7 +165,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
    const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
