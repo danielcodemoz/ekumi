@@ -76,7 +76,7 @@ function planTraffic(a){
   if(!a)road(0,17,0,-1,33,1,true)
   else road(-65,20,1,0,23,1,true)
  }else{
-  road(cx,cz+(a===2?8:17),0,-1,riverPlace(a)?62:a===2?19:a===5||a===6||a===17?21:30,riverPlace(a)?3:1)
+  road(cx,cz+(a===2?8:17),0,-1,riverPlace(a)?62:a===2?19:a===5||a===6||a>=17?21:30,riverPlace(a)?3:1)
   if(!riverPlace(a))road(cx+15.45,cz+streetAxis(a),1,0,19.4,2)
  }
 }

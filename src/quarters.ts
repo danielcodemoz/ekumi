@@ -3,20 +3,20 @@
 const streetShell=group(),streetWalls=[],streetMap=[],entrances=[],streetWords=[]
 const riverPlace=a=>a===11||a===13
 function districtName(){
- return [null,null,L('Rua do cais','Pier Lane'),L('Feira','Fair'),L('Baixa','Downtown'),L('Alfândega','Customs'),L('Marginal','Waterfront'),L('Feira','Fair'),L('Rua da gare','Station Row'),L('Jardim','Gardens'),L('Casa do chá','Tea House'),L('Mercado','Market'),L('Avenida','Avenue'),L('Centro','Centre'),L('Praça','Square'),L('Largo','Square'),L('Baixa','Downtown'),L('Bairro da Praia','Beach Quarter')][game.area]
+ return [null,null,L('Rua do cais','Pier Lane'),L('Feira','Fair'),L('Baixa','Downtown'),L('Alfândega','Customs'),L('Marginal','Waterfront'),L('Feira','Fair'),L('Rua da gare','Station Row'),L('Jardim','Gardens'),L('Casa do chá','Tea House'),L('Mercado','Market'),L('Avenida','Avenue'),L('Centro','Centre'),L('Praça','Square'),L('Largo','Square'),L('Baixa','Downtown'),L('Bairro da Praia','Beach Quarter'),L('Rua das Arcadas','Arcade Street')][game.area]
 }
 function inQuarter(a,x,z){
  if(a<2)return false
  const [cx,cz]=centre(a)
  if(riverPlace(a))return Math.abs(x)<21.3&&z>=36&&z<=66.9||Math.abs(x)<14.8&&z>66.8&&z<=67.2
  const edge=a===2?9.8:17.9
- return x-cx>=14.53&&x-cx<35.5&&z-cz>=((a===5||a===6||a===17)?-5:-14.45)&&z-cz<=edge
+ return x-cx>=14.53&&x-cx<35.5&&z-cz>=((a===5||a===6||a>=17)?-5:-14.45)&&z-cz<=edge
 }
 function districtCentre(){
  const [x,z]=centre(game.area)
  return riverPlace(game.area)?[0,51]:[x+25,z+streetAxis(game.area)]
 }
-function streetAxis(a){return a===2?1:a===15?2:a===14?3:a===5||a===6||a===17?6:5}
+function streetAxis(a){return a===2?1:a===15?2:a===14?3:a===5||a===6||a>=17?6:5}
 function streetBlocked(x,z){
  return streetWalls.some(o=>Math.abs(x-o[0])<o[2]*.5+.26&&Math.abs(z-o[1])<o[3]*.5+.26)
 }
@@ -140,14 +140,14 @@ function dressStreets(){
    b(x,h+2.99,55,4.84,.81,19.4,0x93934b)
   }
  }else if(a>=2){
-  const low=(a===5||a===6||a===17)?-5.37:-14.8,high=a===2?10:18.4,c=(low+high)*.5
+  const low=(a===5||a===6||a>=17)?-5.37:-14.8,high=a===2?10:18.4,c=(low+high)*.5
   b(cx+25.1,-.87,cz+c,21.96,1.7,high-low,sand)
   streetMap.push([cx+25.1,cz+c,22,high-low,'#e6bc7d'])
   const rustic=[2,3,7,10,17].includes(a)
   ground(cx+25,.0+cz+c,4.5,high-low-.42,.042,cream,'#ffedbe')
   for(let v of [16.45,33.9])ground(cx+v,cz+c,2.3,high-low-.39,.046,0xfad695,'#fee6b4')
   for(let z of [low+1.48,high-1.63])ground(cx+25,cz+z,18,2.63,.055,cream,'#ffe8bc')
-  const doorZ=a===2?6:a===15?2:a===14?3:a===5||a===17?15:13.25
+  const doorZ=a===2?6:a===15?2:a===14?3:a===5||a>=17?15:13.25
   ground(cx+9.3,cz+doorZ,18.6,3.32,.058,cream,'#ffebbb')
   ground(cx+16.38,cz+(doorZ+axis)/2,3.08,Math.abs(doorZ-axis)+3.3,.064,cream,'#ffebbb')
   tile(0,25,4.46,20,.079,rustic?0xd9884d:slate,'#a28a78')

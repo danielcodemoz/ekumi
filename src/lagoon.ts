@@ -2,7 +2,7 @@
 function lagoonDefaults(){return {glass:0,photographer:0,guideRescue:false}}
 function validLagoon(g){
  return [0,1,3,7,15].includes(g.glass)&&[0,1,2].includes(g.photographer)&&typeof g.guideRescue==='boolean'&&
- (!g.glass||g.reports>=14)&&(g.glass===15)===(g.reports===15)&&!!g.photographer===(g.glass>=7)&&
+ (!g.glass||g.reports>=14)&&(g.glass===15)===(g.reports>=15)&&!!g.photographer===(g.glass>=7)&&
  (!g.guideRescue||g.glass>=3&&g.photographer!==1)
 }
 const lagoonStops=[[-5,80],[10,69.6],[1,80],[-6,91],[12,80],[0,98]]

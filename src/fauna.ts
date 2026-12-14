@@ -23,7 +23,7 @@ function wildModel(sea){
 }
 const creamWild=0xffebbf,shark=wildModel(true),bushPig=wildModel(false)
 function wildTick(dt){
- const g=game,a=g.area,sea=[0,2,5,6,17].includes(a),jungle=[3,7,10,11].includes(a)
+ const g=game,a=g.area,sea=[0,2,5,6,17,18].includes(a),jungle=[3,7,10,11].includes(a)
  shark.o.visible=bushPig.o.visible=false
  if(!sea&&!jungle)return ''
  const {o,tail,legs}=sea?shark:bushPig
