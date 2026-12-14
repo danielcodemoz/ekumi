@@ -160,31 +160,13 @@ function workTick(dt){
   source.intensity=s&FITTED?6.2:5.2
  }
  lightAt(lamp,first);lightAt(roomLamp,second)
- const lightButton=by('homeSwitch')
- if(lightButton){
-  const nearestLight=houseLight()
-  lightButton.hidden=!nearestLight||riding
-  if(nearestLight){
-   const txt=nearestLight[4]&SWITCHED_OFF?L('R · Acender','R · Light on'):L('R · Apagar','R · Light off')
-   if(lightButton.textContent!==txt)lightButton.textContent=txt
-  }
- }
- const door=by('doorKey')
- if(door){
-  const d=nearDoor()
-  door.hidden=!d||riding||building
-  if(d){
-   const label=g.openDoors.includes(d[0]+','+d[2])?L('E · Fechar porta','E · Close door'):L('E · Abrir porta','E · Open door')
-   if(door.textContent!==label)door.textContent=label
-  }
- }
  const meter=by('chip')
  if(meter)meter.style.width=(chip&&chip.id===hitIndex?100*chip.hits/chip.need:0)+'%'
 }
 function workPage(n){
  if(n!=='craft')return ''
  const g=game
- return panel(L('Bancada de trabalho','Workbench'),'<p>'+mats.map((k,i)=>supplyNames()[i]+' '+g[k]).join(' · ')+'</p><p class="mini">'+L('Usa U nas marcas, aproxima-te do material e fabrica aqui. G abre a construção. Z troca de barra. O martelo acelera a remoção.','Press U at marked resources, approach the drop and craft here. G builds, Z switches bars. A hammer speeds removal.')+'</p>'+
+ return panel(L('Bancada de trabalho','Workbench'),'<p>'+mats.map((k,i)=>supplyNames()[i]+' '+g[k]).join(' · ')+'</p><p class="mini">'+L('Usa E nas marcas, aproxima-te do material e fabrica aqui. G abre a construção. Z troca de barra. O martelo acelera a remoção.','Press E at marked resources, approach the drop and craft here. G builds, Z switches bars. A hammer speeds removal.')+'</p>'+
  recipes.map((recipe,i)=>btn('w-make'+i,materialName(i+9)+' × '+g.stock[i]+'<small>'+recipe.map((n,j)=>n?n+' '+supplyNames()[j]:'').filter(Boolean).join(' · ')+'</small>','full job')).join('')+
  row(closeCard(),btn('l-equipment',L('Utensílios','Tools'))))
 }

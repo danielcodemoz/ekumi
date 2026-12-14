@@ -1,4 +1,4 @@
-// A local hire expires when crossing a region boundary. Private vehicles can be recalled with T.
+// A local hire expires when crossing a region boundary. Private vehicles can be recalled from the garage.
 let fleetArea=-1,carChoice=0
 const hireFees=[0,0,24,45],roadside=[null,bicycle.clone(),scooter.clone(),auto.clone()]
 for(const o of roadside.slice(1)){scene.add(o);o.visible=false}
@@ -8,7 +8,7 @@ function dismount(){
  const g=game,id=motor||1
  g.parked=g.parked.filter(p=>p[0]!==id);g.parked.push([id,g.area,g.x,g.z,g.yaw])
  park();fleetArea=-1
- for(const a of [1,-1]){const x=g.x+a*1.53*cos(g.yaw),z=g.z+a*1.53*sin(g.yaw)
+ for(const a of [1,-1]){const x=g.x+a*1.1*cos(g.yaw),z=g.z+a*1.1*sin(g.yaw)
   if(free(x,z)&&!seaAt(g.area,x,z)){g.x=x;g.z=z;break}}
  noiseHit(.18,.07,500)
 }
@@ -40,7 +40,7 @@ function nearestRide(){
 function fleetPage(n){
  if(n!=='roadside')return ''
  const i=carChoice
- return panel(vehicleName(i)+' · '+money(),'<p class="mini">'+L('Y ou T para sair. A renda termina quando sais da zona ou alugas outro veículo.','Y or T to get out. A rental ends when leaving the area or hiring another vehicle.')+'</p>'+
+ return panel(vehicleName(i)+' · '+money(),'<p class="mini">'+L('F para sair. A renda termina quando sais da zona ou alugas outro veículo.','F to get out. A rental ends when leaving the area or hiring another vehicle.')+'</p>'+
  (owns(i)||hired(i)?btn('car-drive',L('Entrar','Get in'),'gold full'):btn('car-rent',L('Alugar','Hire')+' · '+hireFees[i]+' MT','gold full')+btn('car-buy',L('Comprar','Buy')+' · '+price[i]+' MT','full'))+closeCard())
 }
 function fleetAct(a){
@@ -51,7 +51,9 @@ function fleetAct(a){
   return show('roadside')
  }
  const g=game,i=carChoice
- if(mode!=='roadside'||i!==nearestRide()||!i)return
+ const direct=mode==='play'&&a==='drive'&&!riding&&!building&&!swimming()
+ if((mode!=='roadside'&&!direct)||!i||i!==nearestRide())return
+ if(a==='drive'&&!owns(i)&&!hired(i))return
  const {position:p,rotation:r}=roadside[i],y=pi-r.y
  if(!clearRide(p.x,p.z,y,i))return
  if(a==='rent'&&!owns(i)&&!hired(i)){if(!charge(hireFees[i]))return;g.rental=i;g.leaseArea=g.area}
@@ -72,12 +74,10 @@ function fleetTick(dt){
  const g=game
  if(fleetArea!==g.area)layoutFleet()
  if(riding)roadside[motor||1].visible=false
- const i=riding?motor||1:nearestRide(),e=by('board')
- if(e){e.hidden=!i||swimming();if(i)e.textContent='Y · '+(riding?L('Sair','Exit'):vehicleName(i))}
  if(!motor)return
  const speed=Math.abs(throttle)
  g.fuel=Math.max(0,g.fuel-speed*dt*(motor===3?.048:.028))
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
- if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('T → O · Oficina / combustível','T → O · Service / fuel'))
+ if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
 }

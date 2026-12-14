@@ -14,7 +14,7 @@ function canteenMission(g){
  ][i]]
 }
 function manicaHint(i){
- return [L('A partir do terminal, segue pela avenida. Entra pela porta à esquerda, debaixo do letreiro verde. Desce do veículo com T.','From the terminal, follow the avenue. Walk through the doorway on the left under the green sign. Press T to dismount.'),
+ return [L('A partir do terminal, segue pela avenida. Entra pela porta à esquerda, debaixo do letreiro verde. Desce do veículo com F.','From the terminal, follow the avenue. Walk through the doorway on the left under the green sign. Press F to dismount.'),
  L('A balança está junto das laranjas, debaixo do toldo às riscas.','The scales are by the oranges under the striped awning.'),
  L('Entra na escola à direita. A Lídia guardou o desenho num cavalete.','Walk into the school on the right. Lídia kept the drawing on an easel.'),
  L('Regressa à cantina. Passa pela Paula e olha para o fundo à esquerda.','Back in the canteen, walk past Paula to the far left corner.')][i]

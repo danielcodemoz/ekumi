@@ -1,6 +1,16 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.18 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.21 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.21 · Comandos de exploração
+
+- **E** executa a acção indicada junto da personagem. Serve para falar, abrir e fechar portas, acender e apagar luzes, ler cartas, usar utensílios e registar paragens. Fecha uma carta com E ou Esc.
+- **F** entra e sai da bicicleta, mota ou carro. Se ainda precisares de alugar ou comprar, escolhe a opção com o preço. Longe dos veículos, F abre a garagem.
+- **Q** abre Acções. Aí podes escolher outra interacção próxima, consultar a pista da missão, a saúde ou o diário, abrir a mochila ou ir às lojas. No ecrã táctil, toca no botão principal ou em **+1** para ver as alternativas.
+- **Esc** volta ou pausa. **G** entra e sai da construção. Neste modo, Q mostra as ferramentas, E coloca e R remove.
+- As teclas antigas de exploração L, X, U, N, R, Y e T continuam a funcionar como atalhos. A pista fica em Q → Pista ou no painel da missão.
+
+Com Node e Playwright, define CHROME_EXE e executa `node tests/controls.cjs`. O teste cobre o teclado, os botões, a sobreposição de opções e o regresso a veículos alugados. `node tests/story.cjs` percorre a campanha, os trabalhos, as cartas e os recursos.
 
 ## 0.18 · Construir em primeira pessoa
 
@@ -19,9 +29,9 @@ Depois de `node build.mjs`, corre `node tests/bairro.cjs` e `node tests/story.cj
 
 Em Tete, segue a avenida pela ponte até à passadeira do centro. Em Mocuba também há ruas nas duas margens. Nos outros núcleos urbanos segue as placas da rua comercial. Em M escolhe o bairro e marca a rota. O atalho O permite escolher uma loja directamente ou traçar o caminho para a zona comercial. Usa E junto à entrada com indicação no ecrã. A Ilha mantém os seus arruamentos e o Pomar continua rural.
 
-O losango vazio assinala uma mudança de direcção. F e J recuperam o fio da história depois de um desvio. As pistas de uma visita antecipada ficam guardadas para o capítulo correspondente. Os dois encontros em Tete usam pontos diferentes.
+O losango vazio assinala uma mudança de direcção. Q → Pista e J recuperam o fio da história depois de um desvio. As pistas de uma visita antecipada ficam guardadas para o capítulo correspondente. Os dois encontros em Tete usam pontos diferentes.
 
-C alterna entre mergulho e subida nas zonas de natação. Continua a nadar para terra para subir e sair. T abre a garagem, Y permite usar um veículo próximo. O ruído da corrente, os motores e o contacto com a estrada são gerados em Web Audio e seguem o volume de efeitos.
+C alterna entre mergulho e subida nas zonas de natação. Continua a nadar para terra para subir e sair. T abre a garagem, F permite usar um veículo próximo. O ruído da corrente, os motores e o contacto com a estrada são gerados em Web Audio e seguem o volume de efeitos.
 
 Depois de compilar, executa `node tests/story.cjs` para verificar a progressão, o acesso aos pontos das 16 zonas e as ligações das lojas aos terminais. `node tests/streets.cjs` requer Playwright com Chromium e testa a passagem em Tete, portas, áudio, água e mapa em ecrã estreito.
 
@@ -29,7 +39,7 @@ Depois de compilar, executa `node tests/story.cjs` para verificar a progressão,
 
 O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Escolhe investigar ou explorar primeiro. A Ilha, a Baía do Pomar, Mossuril e Nampula ficam acessíveis a partir dos terminais. As localidades são cenários compactos de ficção. A viagem de barco entre a Ilha e o pomar é animada. As outras ligações são rápidas, gratuitas e reversíveis.
 
-F mostra a próxima pista. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
+Q → Pista mostra o próximo passo. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
 
 A campanha cobre M01–M20. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
@@ -72,17 +82,17 @@ Três partidas por perfil. Gravação automática nas transições e a cada minu
 
 ## 0.7 · Rádio Maré
 
-Escolhe um nome e segue a investigação até Tete. No diário J, alterna entre a campanha e S03–S10, com X em cada paragem. S01 e S02 começam com Bina e o músico. L lê um dos 14 envelopes. As letras dos selos revelam uma gravação. O idioma dos papéis muda junto com o jogo.
+Escolhe um nome e segue a investigação até Tete. No diário J, alterna entre a campanha e S03–S10, com E em cada paragem. S01 e S02 começam com Bina e o músico. E lê um dos 14 envelopes. As letras dos selos revelam uma gravação. O idioma dos papéis muda junto com o jogo.
 
-T escolhe transporte local ou permite descer. Mota 220 MT, carro 480 MT, com compras permanentes por partida. C mergulha e sobe nas zonas de banho de Entreáguas, Ilha, Nacala e Pemba. P abre a loja ou o celular de 120 MT em Nampula, Nacala, Quelimane e Tete. Empréstimo simulado de 300 MT, sem juros. As fotos PNG vão para as transferências. As compras e dívidas só afectam a partida.
+F escolhe transporte local ou permite descer. Mota 220 MT, carro 480 MT, com compras permanentes por partida. C mergulha e sobe nas zonas de banho de Entreáguas, Ilha, Nacala e Pemba. P abre a loja ou o celular de 120 MT em Nampula, Nacala, Quelimane e Tete. Empréstimo simulado de 300 MT, sem juros. As fotos PNG vão para as transferências. As compras e dívidas só afectam a partida.
 
-U encontra utensílios e recolhe recursos marcados. N abre acções junto a moradores. A barra começa em 50/100 e reage a trabalhos, ofertas e agressões. A catana é uma peça de colecção. As mãos acompanham os movimentos em primeira pessoa.
+E encontra utensílios e recolhe recursos marcados. E abre acções junto a moradores. A barra começa em 50/100 e reage a trabalhos, ofertas e agressões. A catana é uma peça de colecção. As mãos acompanham os movimentos em primeira pessoa.
 
 Validação adicional com `node tests/life.cjs` para a câmara, o PNG, a colecção e a persistência.
 
 ## 0.8 · Chimoio
 
-Escolhe Chimoio no terminal. Podes andar pela praça, ler a carta com L e entrar a pé na cantina e na escola. A M19 segue o recibo encontrado em Tete na M18. Guarda as pistas da Paula, da banca, do desenho e do armário. Regressa à Paula para conferir a data e escolher a forma da entrevista. Depois da entrevista, apanha o comboio para o Dondo no terminal.
+Escolhe Chimoio no terminal. Podes andar pela praça, ler a carta com E e entrar a pé na cantina e na escola. A M19 segue o recibo encontrado em Tete na M18. Guarda as pistas da Paula, da banca, do desenho e do armário. Regressa à Paula para conferir a data e escolher a forma da entrevista. Depois da entrevista, apanha o comboio para o Dondo no terminal.
 
 Há 15 zonas, 19 missões principais, 12 trabalhos locais e 15 cartas. A nova carta é independente dos 14 selos originais. Em J → Secundárias, segue S29 ou S30. Usa X em cada paragem. S29 paga 105 MT. S30 entrega o Caderno da Lídia para alternar entre manhã e poente em Chimoio. Usa N para conversar com os moradores. O respeito e as escolhas alteram as respostas.
 
@@ -93,7 +103,7 @@ Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais 
 A história vai até M20. Há 16 zonas, 20 missões principais, 14 trabalhos locais e 16 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
 
 - E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
-- J → Secundárias dá acesso a S31 e S32. X regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.
+- J → Secundárias dá acesso a S31 e S32. E regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.
 - E junto da bola inicia o desafio gratuito de cinco penáltis. Usa as setas esquerda e direita, espaço ou os três botões no ecrã. O recorde fica na partida. Esc permite sair.
 - A carta com uma nota musical é independente da sequência dos 14 selos originais.
 
@@ -101,10 +111,10 @@ A história vai até M20. Há 16 zonas, 20 missões principais, 14 trabalhos loc
 
 ## 0.16 · Vida nas 16 zonas
 
-- Q mostra saúde, energia, alimento e ar. C mergulha e volta à superfície nas quatro zonas de mar. Sem ar, a saúde desce. No hospital regressas com o progresso e as posses.
+- Q → Saúde mostra saúde, energia, alimento e ar. C mergulha e volta à superfície nas quatro zonas de mar. Sem ar, a saúde desce. No hospital regressas com o progresso e as posses.
 - O abre a rua comercial. Escolhe uma porta, anda até ao balcão e usa E. Há doze destinos, incluindo o banco e as lojas de roupa e materiais.
-- Y permite usar os veículos estacionados no terminal. T chama um veículo ou permite sair. A bicicleta é grátis. A mota e o carro têm aluguer local ou compra, combustível e manutenção partilhados.
-- U recolhe utensílios e trabalha nas marcas. Aproxima-te dos materiais largados. Há manutenção gratuita no menu dos utensílios. As nove receitas usam os materiais da mochila.
+- F permite usar os veículos estacionados no terminal. F também abre a garagem à distância e permite sair. A bicicleta é grátis. A mota e o carro têm aluguer local ou compra, combustível e manutenção partilhados.
+- E recolhe utensílios e trabalha nas marcas. Aproxima-te dos materiais largados. Há manutenção gratuita no menu dos utensílios. As nove receitas usam os materiais da mochila.
 - Na lagoa do pomar, espera pelo lançamento e usa E na faixa verde. O peixe sobe até à cana e a venda rende 60 MT.
 
 O teste de navegador `node tests/everyday.cjs` usa Playwright e CHROME_EXE. Com `SNAPS=1`, grava capturas na pasta de trabalho acima do projecto. A campanha termina na M20.
@@ -121,6 +131,6 @@ O teste de navegador `node tests/groups.cjs` cobre a selecção, a rotação, a 
 
 Abre G → Q → Casas. O estúdio ocupa 5 × 5 e a casa com duas divisões ocupa 7 × 6. A planta permite escolher paredes, cobertura, mobiliário e luz. Ir ao Pomar procura uma posição livre sem construir. Posicionar permite escolher o local com a mira. Usa T para rodar, E para confirmar, U para desfazer e Y para refazer.
 
-Sai com G. E abre ou fecha a porta mais próxima. R acende ou apaga a luz mais próxima. Ao construir, R mantém a função de remoção. Os elementos fornecidos com a planta não usam o inventário da bancada. O limite continua a ser 1 000 peças.
+Sai com G. E abre ou fecha a porta mais próxima. E acende ou apaga a luz mais próxima quando indicada, ou usa Q para a escolher. Ao construir, R mantém a função de remoção. Os elementos fornecidos com a planta não usam o inventário da bancada. O limite continua a ser 1 000 peças.
 
 O teste de navegador `node tests/homes.cjs` usa Playwright e CHROME_EXE. Inclui a colocação de duas casas, a passagem por duas portas, as luzes, o inventário e o restauro. As gravações da 0.19 continuam válidas. Usa a 0.20 para reabrir gravações que incluam as novas casas.

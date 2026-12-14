@@ -115,7 +115,7 @@ function openStreet(id){
 }
 function arcadeKey(e){
  if(e.code==='Escape')return show('play')
- if(e.code==='KeyE'||e.code==='Enter')return shopId===12?(e.repeat||visitAct('look')):shopAct('counter')
+ if(e.code==='KeyE'||e.code==='Enter')return e.repeat?undefined:shopId===12?visitAct('look'):shopAct('counter')
  keys.add(e.code)
 }
 function arcadeFrame(dt){

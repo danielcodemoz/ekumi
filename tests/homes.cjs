@@ -84,7 +84,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await walk(x+2,z-2)
  await p.evaluate(()=>{game.yaw=.25;tilt=.57;by('note').className='';advance(.016)})
  await snap('Quarto20')
- await click('light-switch');await check(()=>lamp.intensity===0||game.blocks.filter(p=>p[3]===12&&!(p[4]&SWITCHED_OFF)).length===0)
+ await key('q');await click('near-light-switch');await check(()=>lamp.intensity===0||game.blocks.filter(p=>p[3]===12&&!(p[4]&SWITCHED_OFF)).length===0)
  await p.evaluate(()=>save());await p.reload();await click('continue')
  await check(()=>valid(game)&&game.openDoors.length===2&&game.blocks.filter(p=>p[3]===12&&(p[4]&SWITCHED_OFF)).length===2)
  await key('r');await check(()=>!(houseLight()[4]&SWITCHED_OFF))

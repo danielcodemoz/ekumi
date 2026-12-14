@@ -23,8 +23,8 @@ function charge(cost){
 }
 function vitalHUD(){
  const bars=['hp','food','energy','air'].map((n,i)=>'<span id="bar'+n+'" class="metric '+n+'"><b>'+['♥','◆','ϟ','O₂'][i]+'</b><i><em id="val'+n+'"></em></i><small id="num'+n+'"></small></span>').join('')
- return '<button hidden id="doorKey" data-act="w-door">'+L('Porta','Door')+'</button><button class="healthBox" data-act="z-pack" aria-label="'+L('Saúde, fome, energia e oxigénio','Health, hunger, energy and oxygen')+'">'+bars+'</button><div id="hurt"></div><output id="danger" hidden></output>'+
- (building?'':'<div class="district">'+btn('shop-open',key('O')+L('Lojas','Shops'))+'<button hidden id="board" data-act="car-local"></button></div>')
+ return '<button class="healthBox" data-act="z-pack" aria-label="'+L('Saúde, fome, energia e oxigénio','Health, hunger, energy and oxygen')+'">'+bars+'</button><div id="hurt"></div><output id="danger" hidden></output>'+
+ (building?'':'<div class="district">'+btn('quick',key('Q')+L('Acções','Actions'))+'</div>')
 }
 function dailyPage(n){
  const g=game

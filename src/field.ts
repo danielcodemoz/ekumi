@@ -35,7 +35,7 @@ function fieldSpot(){
  let best=null,d=2.3
  function add(id,x,z,i,type){
   const dst=Math.hypot(game.x-x,game.z-z)
-  if(id===game.area&&dst<d){best={i,type};d=dst}
+  if(id===game.area&&dst<d){best={i,type,distance:dst};d=dst}
  }
  toolsAt.forEach(([id,x,z],i)=>{if(!(game.kit&(1<<i)))add(id,x,z,i,0)})
  resources.forEach(([,id,x,z],i)=>{if(!(game.harvested&(1<<i)))add(id,x,z,i,1)})
@@ -71,7 +71,7 @@ function neighbours(){
 const trustScore=()=>clamp(50+respect()+game.conduct,0,100)
 function fieldPage(next){
  const g=game
- if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com U. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press U to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
+ if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com E. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press E to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
  toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i)+(i<3&&g.kit&(1<<i)?' · '+g.wear[i]+'%':''),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
  '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+btn('w-service',L('Manutenção gratuita dos utensílios','Free tool maintenance'),'full')+row(closeCard(),btn('bag',L('Mochila','Bag'))))
  if(next==='conduct'){
@@ -141,13 +141,5 @@ function fieldFrame(dt){
   o.rotation.z=resources[i][0]===0?t*t*1.5:0
   o.scale.setScalar(1-t*t*.78)
  })
- const use=by('usekit'),person=by('person'),spot=fieldSpot()
- if(use){
-  use.hidden=!spot
-  if(spot){
-   const {i,type}=spot,tag=type?propName(resources[i][0]):toolTitle(i)
-   if(use.dataset.tag!==tag){use.dataset.tag=tag;use.innerHTML=key('U')+tag}
-  }
- }
- if(person)person.hidden=!neighbours()
+
 }
