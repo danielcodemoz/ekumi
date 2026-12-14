@@ -108,3 +108,11 @@ A história vai até M20. Há 16 zonas, 20 missões principais, 14 trabalhos loc
 - Na lagoa do pomar, espera pelo lançamento e usa E na faixa verde. O peixe sobe até à cana e a venda rende 60 MT.
 
 O teste de navegador `node tests/everyday.cjs` usa Playwright e CHROME_EXE. Com `SNAPS=1`, grava capturas na pasta de trabalho acima do projecto. A campanha termina na M20.
+
+## 0.19 · Construir por conjuntos
+
+Em G, abre Q e escolhe Modelos para colocar uma varanda, uma banca ou um pórtico. A primeira barra define o material principal. T roda o modelo e E coloca as peças. Cada conjunto pode ser alterado peça a peça.
+
+Em Copiar área, usa E em duas peças nos cantos opostos da caixa, incluindo a altura. Colar fica activo após a segunda marca. A primeira marca define o eixo horizontal da rotação, com a base à altura da peça mais baixa dos dois cantos. U desfaz e Y refaz o conjunto. O histórico e a cópia existem apenas na sessão dessa partida. Em Pintar área, escolhe o acabamento antes de marcar os cantos.
+
+O teste de navegador `node tests/groups.cjs` cobre a selecção, a rotação, a pintura, os modelos, o inventário e a recuperação da partida. Usa Playwright e CHROME_EXE.
