@@ -128,3 +128,7 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .ridge{height:9em;position:relative;overflow:hidden;background:linear-gradient(#508594,#ffd08b 68%,#df7450)}
 .ridge i{position:absolute;inset:0;background:#244849;clip-path:polygon(0% 85%,18% 72%,27% 47%,43% 45%,53% 32%,65% 31%,78% 59%,90% 73%,100% 81%,100% 100%,0 100%)}
 .ridge:before{content:"";position:absolute;right:18%;top:20%;width:2em;height:2em;background:#ffe094;box-shadow:0 0 2em #ffff9e}
+
+.cup,.shoot{position:absolute;display:flex;justify-content:space-between;gap:.46em;align-items:center;left:50%;transform:translateX(-50%);width:min(94vw,39em);font-size:clamp(13px,1.58vw,20px)}
+.cup{top:4vh}.cup span,.shoot button{background:#083e43;color:#fff6da;padding:.82em;font-weight:900}
+.cup span{border-left:5px solid #ffbf28}.shoot{bottom:5vh}.shoot button{min-width:0;flex:1;padding:.95em .24em}.shoot .gold{color:#123331;background:#ffc531}.relief{background:#ead2a0;padding:.5em;border:2px solid #a0763d}

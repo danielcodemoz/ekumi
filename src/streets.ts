@@ -27,6 +27,8 @@ function streetTalk(){
 function chatter(){
  const g=game,score=trustScore(),p=speaker
  const text=score<35?L('Ainda há gente magoada aqui. Se queres ajudar, precisamos de madeira para os bancos da praça.','People are still hurt. If you want to help, we need timber for the benches in the square.'):
+  p?.local==='bento'?(g.invite?L('Há anos que não ouço aquele indicativo. Se chegares à Beira, grava-o para mim.','I haven’t heard that call sign in years. Record it for me if you reach Beira.'):L('Sete bancos para os passageiros. Mas ninguém comprava bilhete para o oitavo.','Seven benches for passengers. But no one ever bought a ticket for the eighth.')):
+  g.area===15?(g.errands&2048?L('Já viste a tua camisola no diário? Leva-a para o próximo jogo!','Seen your jersey in the journal? Wear it to the next match!'):L('O guarda-redes não pára quieto. Espera que ele se afaste e escolhe o canto.','The keeper never stands still. Wait for him to move, then pick your corner.')):
   p?.local==='paula'?(g.record?L('Ainda ouço o barulho da ficha pequena no fundo da lata. Espero que o Dário encontre a resposta.','I can still hear the little token rattling in the tin. I hope Dário finds his answer.'):L('Para guardar comida até amanhã, deixa a ficha comigo. No dia em que vieres comer, faço um furo.','Leave your token with me to keep a meal for tomorrow. I punch it on the day you eat.')):
   p?.local==='lidia'?(g.errands&512?L('Vira a página do caderno no diário. Vês como muda a encosta?','Turn a page in your sketchbook. See how the ridge changes?'):L('Olha para a sombra da pedra. Se a copiares bem, empresto-te o meu caderno. Vê o mural da praça.','Look at the shadow on the rock. Sketch it for me and I’ll lend you my notebook. Check the mural.')):
   score>=70?who()+L('! O pessoal da praça falou bem de ti. Há sempre lugar à nossa mesa.','! The people in the square speak highly of you. There’s always a seat at our table.'):
@@ -38,6 +40,7 @@ function chatter(){
  return panel(p?.local==='paula'?'Paula':p?.local==='lidia'?'Lídia':region(),'<blockquote>'+text+'</blockquote>'+row(closeCard(),btn('l-jobs',L('Trabalhos locais','Local jobs'))),'dialog')
 }
 function streetFrame(t,dt){
+ if(freight)freight.position.x=((game.seconds*4.8+28)%104)-52
  sky.material.uniforms.breeze.value=t
  for(let j=0;j<streamers.length;j++)streamers[j].rotation.x=.12+.14*sin(t*1.64+j)+.08*sin(t*3.3)
  for(const fan of fans)fan.rotation.y=t*2.25
@@ -72,7 +75,8 @@ function roomShell(x,accent,school){
  }
  b(x,4.35,82,3.4,1.3,.3,lime)
  b(x,4.08,82.25,5.3,1.05,.22,accent)
- nameBoard(x,4.09,82.38,school?'ESCOLA DE DESENHO':'CANTINA DA PAULA',school?'ART SCHOOL':'PAULA’S CANTEEN',5.14,school?'#a43529':'#075b55')
+ if(game.area===15)nameBoard(x,4.09,82.38,'ESCOLA DE OFÍCIOS','TRADE SCHOOL',5.14,'#134b70')
+ else nameBoard(x,4.09,82.38,school?'ESCOLA DE DESENHO':'CANTINA DA PAULA',school?'ART SCHOOL':'PAULA’S CANTEEN',5.14,school?'#a43529':'#075b55')
  b(x,.5,70.14,10.9,1,.1,base)
  for(let k=0;k<8;k++)b(x,4.84,70.7+1.54*k,11.12,.33,.18,wood)
  for(let k=0;k<8;k++)b(x,5.07+k*.22,76,11.99-k*1.37,.29,13.24-k*1.55,k%2?0xc75330:0xda6538)

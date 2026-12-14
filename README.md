@@ -1,6 +1,6 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.8 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.9 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
 
 ## Às 05h17
 
@@ -8,13 +8,13 @@ O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Es
 
 F mostra a próxima pista. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
 
-A campanha cobre M01–M19. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
+A campanha cobre M01–M20. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
 Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se já entregaste as mangas, lê o recado da Bina e investiga o recibo pelo diário. O pagamento é único. Também podes visitar Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
 
 ## Actualizar uma partida
 
-Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.8 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
+Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.9 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
 
 ## Jogar
 
@@ -45,7 +45,7 @@ Três partidas por perfil. Gravação automática nas transições e a cada minu
 - Com Playwright e o Chromium instalados, `node tests/check.cjs` serve localmente e percorre a missão, gravação, importação, troca de idioma, recuperação offline e fortaleza. CHROME_EXE pode indicar um Chromium já instalado.
 - `node tests/update.cjs` verifica actualização em dois separadores e reabertura offline.
 - Windows x64 com Rust, MSVC e WebView2, `cd desktop` e `cargo build --release --locked`. O binário inclui os recursos de dist.
-- O protótipo contém quinze zonas com casas modulares na Ilha. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.
+- O protótipo contém dezasseis zonas com casas modulares na Ilha. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.
 
 ## 0.7 · Rádio Maré
 
@@ -59,8 +59,19 @@ Validação adicional com `node tests/life.cjs` para a câmara, o PNG, a colecç
 
 ## 0.8 · Chimoio
 
-Escolhe Chimoio no terminal. Podes andar pela praça, ler a carta com L e entrar a pé na cantina e na escola. A M19 segue o recibo encontrado em Tete na M18. Guarda as pistas da Paula, da banca, do desenho e do armário. Regressa à Paula para conferir a data e escolher a forma da entrevista. A campanha termina aqui por enquanto. M20 levará ao Dondo.
+Escolhe Chimoio no terminal. Podes andar pela praça, ler a carta com L e entrar a pé na cantina e na escola. A M19 segue o recibo encontrado em Tete na M18. Guarda as pistas da Paula, da banca, do desenho e do armário. Regressa à Paula para conferir a data e escolher a forma da entrevista. Depois da entrevista, apanha o comboio para o Dondo no terminal.
 
 Há 15 zonas, 19 missões principais, 12 trabalhos locais e 15 cartas. A nova carta é independente dos 14 selos originais. Em J → Secundárias, segue S29 ou S30. Usa X em cada paragem. S29 paga 105 MT. S30 entrega o Caderno da Lídia para alternar entre manhã e poente em Chimoio. Usa N para conversar com os moradores. O respeito e as escolhas alteram as respostas.
 
 Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais de M19 e as recompensas. `node tests/chimoio.cjs` percorre as duas salas em Chromium, recupera pistas após recarregar e confirma o caderno.
+
+## 0.9 · O banco número oito
+
+A história vai até M20. Há 16 zonas, 20 missões principais, 14 trabalhos locais e 16 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
+
+- E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
+- J → Secundárias dá acesso a S31 e S32. X regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.
+- E junto da bola inicia o desafio gratuito de cinco penáltis. Usa as setas esquerda e direita, espaço ou os três botões no ecrã. O recorde fica na partida. Esc permite sair.
+- A carta com uma nota musical é independente da sequência dos 14 selos originais.
+
+`node tests/dondo.cjs` verifica os interiores, a retoma de pistas, os penáltis e a camisola em Chromium. `node tests/story.cjs` cobre ainda as duas escolhas da M20, as 36 paragens de S03–S10 e S29–S32 e a migração a partir da 0.8.

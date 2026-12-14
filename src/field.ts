@@ -99,12 +99,12 @@ let shadeKey=-1
 function showHands(){
  sleeves.visible=game.first&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
- const code=game.skin*4+game.shirt
+ const code=game.skin*4+game.shirt+(game.jersey?32:0)
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
    const arm=group(sleeves)
-   b(0,0,.11,.109,.109,.215,shirts[game.shirt]);b(0,0,.002,.11,.11,.025,0xa43423)
+   b(0,0,.11,.109,.109,.215,game.jersey?0x175ac3:shirts[game.shirt]);b(0,0,.002,.11,.11,.025,0xa43423)
    b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)

@@ -29,7 +29,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<15;area++){
+ for(let area=0;area<16;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -79,7 +79,24 @@ click('m-day3');click('m-line');assert.equal(game.record,1);assert.equal(mission
 game=ready;show('play');hit(0,'m-day3');click('m-voice');assert.equal(game.record,2);assert(valid(game));assert(!valid({...game,record:0}));assert(!valid({...game,chimoio:7}))
 checkpoint(20);click('play');assert.equal(game.coins,after)
 console.log('PASS Chimoio M19 + both records + v0.7 migration')
-console.log('PASS Act II, evidence, 10 decisions, 15 regions');scout()
+const v8save=structuredClone(game)
+for(const k of ['dondo','invite','jersey','best'])delete v8save[k]
+assert(valid(v8save)&&v8save.dondo===0&&v8save.reports===11)
+game=v8save;journey(15)
+hit(0,'d-save');hit(1,'d-save');hit(2,'d-save');hit(3,'d-listen');click('d-save')
+hit(0,'d-sales');checkpoint(20)
+const railReady=structuredClone(game)
+click('d-radio');click('d-invite');checkpoint(21);assert.equal(game.invite,1);assert.equal(game.coins,after)
+assert(!valid({...game,dondo:7}));assert(!valid({...game,invite:0}));click('book');assert(ui.innerHTML.includes(dondoSummary()))
+game=railReady;show('play');hit(0,'d-radio');click('d-wait');assert.equal(game.invite,2);checkpoint(21)
+click('play');hit(4,'d-start')
+for(let j=0;j<5;j++){
+ kick(pitch.keeper.root.position.x>=8?-1:1);kick(0)
+ for(let n=0;n<23&&shootout;n++)pitchFrame(.05)
+}
+assert.equal(mode,'finalGoal');assert.equal(game.best,5);click('d-start');click('play');assert(!shootout&&valid(game))
+console.log('PASS M20, two choices, v0.8 migration, penalty shootout')
+console.log('PASS Act II, evidence, 10 decisions, 16 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
@@ -101,7 +118,7 @@ hit(5,'sail');click('skip');hit(2,'supply');click('q-craft');assert(game.bought&
 assert.equal(mission()[0],1)
 console.log('PASS: navigation, migration and no-purchase crafting')
 game=fresh();park();show('play');let total=500
-for(let i=0;i<10;i++){
+for(let i=0;i<12;i++){
  if(game.area!==sideArea(i))travel(sideArea(i))
  if(i===5){click('l-garage');click('l-ride1');assert(riding)}
  click('book');click('l-jobs');click('l-job'+i)
@@ -110,12 +127,13 @@ for(let i=0;i<10;i++){
   if(!n){click('book');click('track');assert(!game.tracking);click('book');click('l-jobs');click('l-follow')}
   hit(circuits[i][n],null,true);assert.equal(game.progress,n+1)
  }
- const solution=[0,1,0,1,1,0,1,0,1,0][i]
+ const solution=[0,1,0,1,1,0,1,0,1,0,1,0][i]
  click('l-opt'+(1-solution));assert.equal(game.coins,total);click('l-opt'+solution)
  total+=fees[i];assert.equal(game.coins,total);assert.equal(mission()[0],1)
 }
-assert.equal(game.errands,1023);assert.equal(respect(),30);click('book');click('m-sketch');click('m-sunset');assert(game.dusk);assert(valid(game))
-console.log('PASS 10 extra jobs / 30 stops / main quest preserved')
+assert.equal(game.errands,4095);assert.equal(respect(),36);click('book');click('m-sketch');click('m-sunset');assert(game.dusk);assert(valid(game))
+click('book');click('d-shirt');assert(game.jersey);click('book');click('d-shirt');assert(!game.jersey)
+console.log('PASS 12 extra jobs / 36 stops / main quest preserved')
 game=fresh();show('play');travel(4)
 click('l-phone');click('l-buy');click('l-bank');click('l-loan');act('l-loan')
 assert.equal(game.coins,680);click('l-pay');assert.equal(game.debt,250)
@@ -136,12 +154,12 @@ for(const i of postOrder){
  click('l-letters');en=true;show('letters');click('l-read'+i)
  assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
 }
-assert.equal(game.letters,32767);assert(valid(game));assert(!valid({...game,letters:32768}))
+assert.equal(game.letters,65535);assert(valid(game));assert(!valid({...game,letters:65536}))
 for(const [i,x,z] of [[0,4,22],[2,66,15],[5,1,73],[6,1,73]]){
  travel(i);game.x=x;game.z=z;assert(free(x,z)&&swimming());advance(.05)
  click('l-depth');advance(.05);assert(submerged&&shoal.visible&&valid(game));click('l-depth');assert(!submerged)
 }
-console.log('PASS 15 papers PT/EN and 4 dive spots')
+console.log('PASS 16 papers PT/EN and 4 dive spots')
 park();surfaceNow();game=fresh();show('play')
 for(let [i,[a,x,z]] of toolsAt.entries()){
  if(game.area!==a)travel(a)
