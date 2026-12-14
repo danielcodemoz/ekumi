@@ -1,10 +1,12 @@
 // Survival advances only during live play. Stored decimal values keep short frames accurate.
-function dailyDefaults(){return {hp:100,air:100,energy:100,food:100,meals:2,meds:1,spent:0,falls:0,
+function dailyDefaults(){return {dayMinute:-1,reserve:[0,0,0,0,0],hp:100,air:100,energy:100,food:100,meals:2,meds:1,spent:0,falls:0,
  fuel:100,condition:100,wardrobe:0,outfit:0,shoes:0,usedRide:0,parked:[],rental:0,leaseArea:0,
  savings:0,wear:[100,100,100],stock:[0,0,0,0,0,0,0,0,0],timers:Array(10).fill(0),loot:[],openDoors:[],belt:0,tool:0}}
 function dailyValid(g){
  const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<=n,bar=x=>Number.isFinite(x)&&x>=0&&x<=100
  const list=(a,n,ok)=>Array.isArray(a)&&a.length<=n&&a.every(ok)
+ if(!(g.dayMinute===-1||Number.isFinite(g.dayMinute)&&g.dayMinute>=0&&g.dayMinute<1440))return false
+ if(!list(g.reserve,5,v=>int(v,30))||g.reserve.length!==5||reserveCount(g.reserve)>30)return false
  return [g.hp,g.air,g.energy,g.food,g.fuel,g.condition].every(bar)&&[g.spent,g.falls,g.savings].every(n=>int(n,1e8))&&g.savings<=g.spent&&
  int(g.meals,20)&&int(g.meds,20)&&int(g.wardrobe,255)&&int(g.outfit,4)&&int(g.shoes,3)&&(!g.outfit||!!(g.wardrobe&(1<<(g.outfit-1))))&&(!g.shoes||!!(g.wardrobe&(1<<(g.shoes+3))))&&
  int(g.rental,3)&&int(g.leaseArea,15)&&int(g.usedRide,3)&&int(g.tool,3)&&(!g.tool||!!(g.kit&(1<<(g.tool-1))))&&int(g.belt,1)&&
@@ -30,7 +32,7 @@ function dailyPage(n){
  const g=game
  if(n==='fainted')return panel(L('Perdeste a vida','You died'),'<p>'+lastHurt+'</p><p>'+L('A equipa de socorro levou-te ao posto local. Manténs as pistas, os bens e o dinheiro.','The rescue team brought you to the local clinic. Your clues, belongings and money are safe.')+'</p>'+btn('z-revive',L('Renascer no posto','Respawn at clinic'),'gold full'))
  if(n==='pack')return panel(L('Saúde e provisões','Health and supplies'),['hp','food','energy','air'].map((k,i)=>line([L('Saúde','Health'),L('Alimentação','Food'),L('Energia','Energy'),L('Oxigénio','Oxygen')][i],Math.ceil(g[k])+'/100')).join('')+
- '<p class="mini">'+L('Q abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
+ '<p class="mini">'+L('Q → Saúde abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q → Health opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
  row(btn('z-meal',L('Comer','Eat')+' × '+g.meals),btn('z-med',L('Usar penso','Use dressing')+' × '+g.meds))+
  row(closeCard(),btn('shop-open',L('Lojas e hospital','Shops and hospital')),btn('w-craft',L('Fabricar','Craft'))))
  return ''
@@ -69,7 +71,7 @@ function lifeTick(dt,sprint,moving){
  if(g.hp<=0){
   g.falls++;park();building=false;save();show('fainted');return true
  }
- const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q para comer','Hungry · Q to eat'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
+ const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q → Saúde','Hungry · Q → Health'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
  if(deep&&g.air<30&&g.seconds-lastAir>1.45){tone(187,.17,.07);lastAir=g.seconds}
  if(by('danger')){
   by('danger').hidden=!alert;by('danger').textContent=alert

@@ -4,7 +4,14 @@ let speaker=null
 function setDistrictLight(){
  const a=mode==='create'?0:game.area,morning=a===14?!game.dusk:[6,9,10].includes(a)
  const [x,z]=centre(a)
- sky.material.uniforms.dawn.value=morning?1:0
+ const timed=mode!=='create'&&game.dayMinute>=0
+ const hour=game.dayMinute/60
+ const night=timed?1-T.MathUtils.smoothstep(cos((hour-12)*pi/12),-.39,.04):0
+ const day=timed?T.MathUtils.smoothstep(cos((hour-11)*pi/12),-.14,.43):Number(morning)
+ sky.material.uniforms.dawn.value=day
+ sky.material.uniforms.night.value=night
+ sun.intensity=2.48-night*1.91
+ rim.intensity=.84-.44*night
  sun.position.set(x+(morning?20:-19),morning?32:a===14?20:26,z-39)
  sun.color.setHex(morning?0xffe5b9:0xffcf83)
  skylight.color.setHex(morning?0xfff8ed:0xffeee8);skylight.groundColor.setHex(morning?0xf3d9c0:0xffbcba)
@@ -12,6 +19,18 @@ function setDistrictLight(){
  rim.color.setHex(morning?0xffdea7:0xffb859)
  scene.fog.color.setHex(morning?0xffe6c8:0xffbc91)
  scene.fog.density=morning?.019:.0145
+ if(timed){
+  const tint=(dark,bright)=>new T.Color(dark).lerp(new T.Color(bright),day)
+  sun.position.set(x-19+day*39,23+day*11,z-39)
+  sun.color.copy(tint(0xffbf72,0xffebc7)).lerp(new T.Color(0xa1c4ff),night)
+  skylight.color.copy(tint(0xffe5ce,0xfff8ed)).lerp(new T.Color(0xb8ccff),night)
+  skylight.groundColor.copy(tint(0xffbcba,0xf3d9c0)).lerp(new T.Color(0x736a9e),night)
+  skylight.intensity=1.61+.25*day-.76*night
+  rim.color.copy(tint(0xffb859,0xffdea7)).lerp(new T.Color(0x8299ff),night)
+  scene.fog.color.copy(tint(0xffbc91,0xffe6c8)).lerp(new T.Color(0x394262),night)
+  scene.fog.density=.0145+.0045*day
+ }
+ dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
  renderer.shadowMap.needsUpdate=true
 }
 function wanderer(x,z,radius,i){

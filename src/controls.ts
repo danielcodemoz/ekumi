@@ -17,6 +17,10 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(Object.values(roomModes).includes(mode)&&k==='KeyQ'){
+  if(!e.repeat)show('quick')
+  return
+ }
  if(mode==='quick'&&k==='KeyE'){
   if(!e.repeat&&nearbyActions().length){show('play');useNearby()}
   return
@@ -135,7 +139,12 @@ function nearbyActions(near=nearest()){
  const door=riding?null:nearDoor(),light=riding?null:houseLight()
  const shop=streetDoor(near),spot=fieldSpot()
  if(sideNear())add('l-stop',L('Registar paragem','Check in'))
+ const items=roomItems()
+ // Keep doors in reach, but prefer a closer bed, table or shelf.
+ const furnitureFirst=items.length&&(!door||items[0].d+.05<Math.hypot(game.x-door[0],game.z-door[2]))
+ if(furnitureFirst)list.push(...items)
  if(door)add('w-door',game.openDoors.includes(door[0]+','+door[2])?L('Fechar porta','Close door'):L('Abrir porta','Open door'))
+ if(!furnitureFirst)list.push(...items)
  if(shop>=0)add('street',businessNames()[shop])
  if(near>=0)add('story',actionText(near))
  const paper=!found(game.area)&&nearPaper(),[px,pz]=mailSpots[game.area]
@@ -247,7 +256,7 @@ function advance(dt){
   if(stepAllowed(g.x+dx,g.z))g.x+=dx
   if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
- g.seconds+=dt
+ g.seconds+=dt;tickClock(dt)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))

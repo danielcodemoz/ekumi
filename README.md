@@ -1,6 +1,17 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.21 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.22 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.22 · Vida em casa
+
+Em terra, escolhe **G → Q → Casas → Mobilada → Ir ao Pomar**. Confirma com E e sai da construção com G. A casa com sala e quarto inclui uma estante. Entra pela porta com E e usa V para ver melhor o interior. Podes também colocar peças da bancada. Junto da mobília, usa **E** ou escolhe uma alternativa com **Q**.
+
+- **Cama**. Acorda às 06:00, 12:00, 18:00 ou 00:00. Precisas de mais de 8 pontos de alimento. Dormir gasta 8, repõe a energia e recupera até 15 de saúde. Depois de acordares, o relógio avança um minuto por segundo de exploração. O céu e os horários dos moradores acompanham a hora. Podes voltar à iluminação habitual na cama.
+- **Cadeira**. Recupera a energia sem gastar provisões.
+- **Mesa**. Uma refeição da mochila ou da reserva recupera até 60 de alimento e 10 de saúde e repõe a energia.
+- **Estante**. Transfere uma unidade de cada vez. As estantes partilham 30 lugares por partida para refeições, pensos, madeira, barro e fibra. Retirar a última estante conserva os bens até colocares outra.
+
+As partidas anteriores abrem com reserva vazia e iluminação regional. Exporta uma cópia antes de mudar de versão. O teste de navegador em tests/domestic.cjs percorre a casa, muda a hora, usa a reserva e reabre a partida em português e inglês.
 
 ## 0.21 · Comandos de exploração
 

@@ -240,3 +240,46 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
  .quick .mini{display:none}
  .quick button,.district button,.modes #board{min-height:44px}
 }
+
+/* At home */
+#dayClock{font-variant-numeric:tabular-nums;font-size:1em;color:#ffe1a6}
+.panel.homeLife{width:min(33em,94vw);padding:1.3em}
+.homeLife h1{font-size:1.48em;margin:.44em 0 .1em;line-height:1.16}
+.homeKicker{color:#ffcf65;letter-spacing:.06em;text-transform:uppercase;font-size:.8em;font-weight:800;margin-bottom:1.25em}
+.homeStats,.wakeGrid{display:grid;gap:.7em;margin:.88em 0}
+.homeStats{grid-template-columns:repeat(3,1fr);font-size:.82em;text-align:left}
+.homeStats b{float:right;color:#ffdda3}
+.homeStats i,.homeStats em{display:block;border-radius:2px;height:.45em}
+.homeStats i{margin-top:.45em;background:#285355}
+.homeStats em{background:#4be0b6}
+.homeStats div:first-child em{background:#ff8773}
+.homeStats div:last-child em{background:#ffce66}
+.wakeGrid{grid-template-columns:repeat(2,1fr)}
+.wakeGrid button{background:#154d50;display:grid;grid-template-columns:auto 1fr;gap:.36em .6em;text-align:left;padding:.55em .75em;align-items:center}
+.wakeGrid strong{font-size:1.05em;color:#ffce66}
+.wakeGrid small{font-size:.75em;line-height:1.1}
+.horizon{position:relative;display:block;overflow:hidden;grid-column:1/-1;height:3.55em;background:linear-gradient(#77add7,#ffdd97 78%)}
+.horizon i{position:absolute;bottom:22%;height:1.45em;aspect-ratio:1;left:20%;background:#ffef9c;box-shadow:0 0 1.3em #ffee8d}
+.horizon:after{content:'';position:absolute;inset:auto 0 0;height:58%;background:#18545b;clip-path:polygon(0 50%,11% 50%,11% 75%,38% 75%,38% 58%,51% 58%,51% 28%,57% 28%,57% 4%,65% 4%,65% 28%,71% 28%,71% 66%,81% 66%,81% 44%,94% 44%,94% 62%,100% 62%,100% 100%,0 100%)}
+.sky1{background:linear-gradient(#55bbdc,#b7f3e8)}
+.sky1 i{bottom:48%;left:43%}
+.sky2{background:linear-gradient(#a55489,#f99858 80%)}
+.sky2 i{left:71%;bottom:11%;background:#ffd26a}
+.sky3{background:linear-gradient(#141c41,#4264a2)}
+.sky3:after{background:#102a42}
+.sky3 i{background:#fff5cb;left:25%;bottom:50%;height:1.1em;box-shadow:0 0 1em #ffffff80,2em .3em 0 -.49em white,4em -.4em 0 -.48em white,-1.9em -.1em 0 -.49em white}
+.homeLife .mini{font-size:.87em;line-height:1.45;margin:.8em 0}
+.storageRow{display:grid;grid-template-columns:1.5fr .64fr .64fr 1.23fr 1.23fr;gap:.28em;align-items:center;text-align:center;border-bottom:1px solid #ffffff27;padding:.3em 0;font-size:.9em}
+.storageRow span:first-child{text-align:left}
+.storageRow b{color:#ffd681}
+.storageRow button{padding:.5em .2em;min-height:42px;font-size:.9em;background:#1a5758}
+.storageRow button:disabled{opacity:.43;cursor:default;transform:none}
+.storageHead{font-size:.8em;color:#ffdb85}
+@media(max-width:530px){
+ .panel.homeLife{padding:1em;font-size:14px}
+ .wakeGrid button{padding:.5em;gap:.36em}
+ .wakeGrid small{text-align:right}
+ .storageRow{font-size:.88em}
+ .storageHead{font-size:.78em}
+ .homeStats b{float:none;display:block}
+}

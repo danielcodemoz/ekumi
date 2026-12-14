@@ -70,7 +70,7 @@ As fases 0.10–0.16 foram reunidas numa edição. Mantêm-se M01–M20, 14 hist
 
 A entrada de Tete prolonga-se pela ponte até ao centro. Mocuba tem acesso pela segunda margem. Há arruamentos comerciais, portas interactivas, peões e placas bilingues. A rota passa pelas ruas e o jogador pode optar por uma viagem directa através de O. A Baía do Pomar conserva o traçado rural. Confirmar os acessos no mapa e no terreno ao editar qualquer bairro.
 
-A pista em F explica a relação entre a descoberta anterior e o objectivo actual nas 20 missões. O desfecho de M20 permanece disponível no diário. O percurso até à Beira continua planeado. A condução é local e as viagens entre regiões continuam nos terminais.
+A pista em Q → Pista explica a relação entre a descoberta anterior e o objectivo actual nas 20 missões. O desfecho de M20 permanece disponível no diário. O percurso até à Beira continua planeado. A condução é local e as viagens entre regiões continuam nos terminais.
 
 ## 0.18 · Construção e vida dos bairros
 
@@ -89,3 +89,7 @@ O estúdio e a casa do Pomar usam a grelha existente. O quinto campo reserva o b
 ## 0.21 · Comandos contextuais
 
 A exploração usa E para a acção indicada, F para veículos e Q para as restantes opções. Uma paragem activa tem prioridade. A porta e os pontos da história continuam acessíveis quando há um objecto na mesma zona. Entre uma carta e uma ferramenta, prevalece a mais próxima. A lista de acções é partilhada pelo teclado e pelo toque. Construção, pesca e interiores conservam os seus comandos próprios. O formato das partidas permanece igual ao da edição 0.20.
+
+## 0.22 · Vida em casa
+
+O relógio opcional começa ao usar a cama. Avança durante a exploração e acompanha os turnos locais, sem adiantar o tempo de jogo acumulado, a regeneração de recursos ou as missões. A cadeira repõe energia e a mesa permite usar refeições. A reserva de 30 unidades é comum às estantes de cada partida. Copiar, remover ou desfazer uma peça deixa a reserva intacta. As gravações antigas usam os valores iniciais de dayMinute e reserve. A campanha mantém as 20 reportagens até ao Dondo. A Beira continua prevista para M21.

@@ -66,7 +66,7 @@ function manicaAct(a){
  if(a==='chat')return streetTalk()
  if(g.errands&512){
   if(a==='sketch')return show('sketch')
-  if(mode==='sketch'&&(a==='sunset'||a==='morning')){g.dusk=a==='sunset';setDistrictLight();return keep()}
+  if(mode==='sketch'&&(a==='sunset'||a==='morning')){g.dusk=a==='sunset';if(g.dayMinute>=0)g.dayMinute=g.dusk?1080:360;setDistrictLight();return keep()}
  }
  if(g.area!==14)return
  const i=['paula','manifest','easel','drawer'].indexOf(mode)

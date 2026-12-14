@@ -144,7 +144,11 @@ function streetCycle(dt){
 }
 
 // Four neighbourhood shifts run on saved play time. A paused game keeps everyone in place.
-const shiftNow=()=>Math.floor(game.seconds/65)%4
+function shiftNow(){
+ const m=game.dayMinute
+ if(m<0)return Math.floor(game.seconds/65)%4
+ return m<360||m>=1020?3:m<540?0:m<720?1:2
+}
 function shiftText(){
  return [L('Abertura das bancas','Opening stalls'),L('Hora das entregas','Delivery round'),L('Pausa no bairro','Lunch break'),L('Regresso a casa','Heading home')][shiftNow()]
 }

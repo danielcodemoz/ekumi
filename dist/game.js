@@ -7,11 +7,11 @@ document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)
 const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{dawn:{value:0},breeze:{value:0}},
+ side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},dawn:{value:0},breeze:{value:0}},
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`
  varying vec3 ray;
- uniform float dawn,breeze;
+ uniform float night,dawn,breeze;
  void main(){
   vec3 n=normalize(ray);
   float h=n.y;
@@ -27,6 +27,19 @@ const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
     col+=vec3(.19,.29,.02)*exp(-5.2*d);
     col+=vec3(.19,.15,.1)*exp(-17.*d);
     col=mix(col,vec3(1.,1.,.77),1.-smoothstep(.041,.043,max(abs(p.x),abs(p.y))));
+  }
+  if(night>0.){
+   vec3 evening=mix(vec3(.38,.32,.54),vec3(.038,.093,.225),smoothstep(-.05,.39,h));
+   vec2 grid=vec2(atan(n.x,n.z),asin(clamp(n.y,-1.,1.)))*64.;
+   float star=fract(sin(dot(floor(grid),vec2(71.13,23.7)))*41319.75);
+   vec2 cell=abs(fract(grid)-.5);
+   evening+=vec3(.93,.91,.74)*step(.97,star)*(1.-smoothstep(.04,.14,max(cell.x,cell.y)))*smoothstep(.02,.25,h);
+   vec2 moon=abs(n.xy-vec2(.32,.38));
+   if(n.z<0.){
+    evening+=vec3(.20,.24,.27)*exp(-10.*length(moon));
+    evening=mix(evening,vec3(.95,.94,.8),1.-smoothstep(.038,.042,max(moon.x,moon.y)));
+   }
+   col=mix(col,evening,night);
   }
   gl_FragColor=vec4(col,1.);
  }`
@@ -2588,7 +2601,7 @@ function manicaAct(a){
  if(a==='chat')return streetTalk()
  if(g.errands&512){
   if(a==='sketch')return show('sketch')
-  if(mode==='sketch'&&(a==='sunset'||a==='morning')){g.dusk=a==='sunset';setDistrictLight();return keep()}
+  if(mode==='sketch'&&(a==='sunset'||a==='morning')){g.dusk=a==='sunset';if(g.dayMinute>=0)g.dayMinute=g.dusk?1080:360;setDistrictLight();return keep()}
  }
  if(g.area!==14)return
  const i=['paula','manifest','easel','drawer'].indexOf(mode)
@@ -2613,7 +2626,14 @@ let speaker=null
 function setDistrictLight(){
  const a=mode==='create'?0:game.area,morning=a===14?!game.dusk:[6,9,10].includes(a)
  const [x,z]=centre(a)
- sky.material.uniforms.dawn.value=morning?1:0
+ const timed=mode!=='create'&&game.dayMinute>=0
+ const hour=game.dayMinute/60
+ const night=timed?1-T.MathUtils.smoothstep(cos((hour-12)*pi/12),-.39,.04):0
+ const day=timed?T.MathUtils.smoothstep(cos((hour-11)*pi/12),-.14,.43):Number(morning)
+ sky.material.uniforms.dawn.value=day
+ sky.material.uniforms.night.value=night
+ sun.intensity=2.48-night*1.91
+ rim.intensity=.84-.44*night
  sun.position.set(x+(morning?20:-19),morning?32:a===14?20:26,z-39)
  sun.color.setHex(morning?0xffe5b9:0xffcf83)
  skylight.color.setHex(morning?0xfff8ed:0xffeee8);skylight.groundColor.setHex(morning?0xf3d9c0:0xffbcba)
@@ -2621,6 +2641,18 @@ function setDistrictLight(){
  rim.color.setHex(morning?0xffdea7:0xffb859)
  scene.fog.color.setHex(morning?0xffe6c8:0xffbc91)
  scene.fog.density=morning?.019:.0145
+ if(timed){
+  const tint=(dark,bright)=>new T.Color(dark).lerp(new T.Color(bright),day)
+  sun.position.set(x-19+day*39,23+day*11,z-39)
+  sun.color.copy(tint(0xffbf72,0xffebc7)).lerp(new T.Color(0xa1c4ff),night)
+  skylight.color.copy(tint(0xffe5ce,0xfff8ed)).lerp(new T.Color(0xb8ccff),night)
+  skylight.groundColor.copy(tint(0xffbcba,0xf3d9c0)).lerp(new T.Color(0x736a9e),night)
+  skylight.intensity=1.61+.25*day-.76*night
+  rim.color.copy(tint(0xffb859,0xffdea7)).lerp(new T.Color(0x8299ff),night)
+  scene.fog.color.copy(tint(0xffbc91,0xffe6c8)).lerp(new T.Color(0x394262),night)
+  scene.fog.density=.0145+.0045*day
+ }
+ dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
  renderer.shadowMap.needsUpdate=true
 }
 function wanderer(x,z,radius,i){
@@ -3064,12 +3096,14 @@ function pitchFrame(dt){
 }
 
 // Survival advances only during live play. Stored decimal values keep short frames accurate.
-function dailyDefaults(){return {hp:100,air:100,energy:100,food:100,meals:2,meds:1,spent:0,falls:0,
+function dailyDefaults(){return {dayMinute:-1,reserve:[0,0,0,0,0],hp:100,air:100,energy:100,food:100,meals:2,meds:1,spent:0,falls:0,
  fuel:100,condition:100,wardrobe:0,outfit:0,shoes:0,usedRide:0,parked:[],rental:0,leaseArea:0,
  savings:0,wear:[100,100,100],stock:[0,0,0,0,0,0,0,0,0],timers:Array(10).fill(0),loot:[],openDoors:[],belt:0,tool:0}}
 function dailyValid(g){
  const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<=n,bar=x=>Number.isFinite(x)&&x>=0&&x<=100
  const list=(a,n,ok)=>Array.isArray(a)&&a.length<=n&&a.every(ok)
+ if(!(g.dayMinute===-1||Number.isFinite(g.dayMinute)&&g.dayMinute>=0&&g.dayMinute<1440))return false
+ if(!list(g.reserve,5,v=>int(v,30))||g.reserve.length!==5||reserveCount(g.reserve)>30)return false
  return [g.hp,g.air,g.energy,g.food,g.fuel,g.condition].every(bar)&&[g.spent,g.falls,g.savings].every(n=>int(n,1e8))&&g.savings<=g.spent&&
  int(g.meals,20)&&int(g.meds,20)&&int(g.wardrobe,255)&&int(g.outfit,4)&&int(g.shoes,3)&&(!g.outfit||!!(g.wardrobe&(1<<(g.outfit-1))))&&(!g.shoes||!!(g.wardrobe&(1<<(g.shoes+3))))&&
  int(g.rental,3)&&int(g.leaseArea,15)&&int(g.usedRide,3)&&int(g.tool,3)&&(!g.tool||!!(g.kit&(1<<(g.tool-1))))&&int(g.belt,1)&&
@@ -3095,7 +3129,7 @@ function dailyPage(n){
  const g=game
  if(n==='fainted')return panel(L('Perdeste a vida','You died'),'<p>'+lastHurt+'</p><p>'+L('A equipa de socorro levou-te ao posto local. Manténs as pistas, os bens e o dinheiro.','The rescue team brought you to the local clinic. Your clues, belongings and money are safe.')+'</p>'+btn('z-revive',L('Renascer no posto','Respawn at clinic'),'gold full'))
  if(n==='pack')return panel(L('Saúde e provisões','Health and supplies'),['hp','food','energy','air'].map((k,i)=>line([L('Saúde','Health'),L('Alimentação','Food'),L('Energia','Energy'),L('Oxigénio','Oxygen')][i],Math.ceil(g[k])+'/100')).join('')+
- '<p class="mini">'+L('Q abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
+ '<p class="mini">'+L('Q → Saúde abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q → Health opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
  row(btn('z-meal',L('Comer','Eat')+' × '+g.meals),btn('z-med',L('Usar penso','Use dressing')+' × '+g.meds))+
  row(closeCard(),btn('shop-open',L('Lojas e hospital','Shops and hospital')),btn('w-craft',L('Fabricar','Craft'))))
  return ''
@@ -3134,7 +3168,7 @@ function lifeTick(dt,sprint,moving){
  if(g.hp<=0){
   g.falls++;park();building=false;save();show('fainted');return true
  }
- const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q para comer','Hungry · Q to eat'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
+ const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q → Saúde','Hungry · Q → Health'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
  if(deep&&g.air<30&&g.seconds-lastAir>1.45){tone(187,.17,.07);lastAir=g.seconds}
  if(by('danger')){
   by('danger').hidden=!alert;by('danger').textContent=alert
@@ -4635,7 +4669,11 @@ function streetCycle(dt){
 }
 
 // Four neighbourhood shifts run on saved play time. A paused game keeps everyone in place.
-const shiftNow=()=>Math.floor(game.seconds/65)%4
+function shiftNow(){
+ const m=game.dayMinute
+ if(m<0)return Math.floor(game.seconds/65)%4
+ return m<360||m>=1020?3:m<540?0:m<720?1:2
+}
 function shiftText(){
  return [L('Abertura das bancas','Opening stalls'),L('Hora das entregas','Delivery round'),L('Pausa no bairro','Lunch break'),L('Regresso a casa','Heading home')][shiftNow()]
 }
@@ -4752,7 +4790,7 @@ function housePanel(){
  colours('wall',L('Paredes','Walls'))+(cfg.roof===2?'':colours('tiles',L('Telhado','Roof colour')))+
  option('furniture',L('Mobiliário','Furniture'),[L('Vazia','Empty'),L('Mobilada','Furnished')])+
  option('light',L('Iluminação','Lighting'),[L('Sem luz','None'),L('Quente','Warm'),L('Branca','White')])+
- '</div></div><p class="homeHelp">'+L('Escolhe «Ir ao Pomar» para procurar espaço livre. Confirma com E no terreno. As peças incluídas não gastam materiais nem voltam à mochila.','Orchard finds a free site. Confirm on site with E. Included fittings neither use nor return crafted stock.')+'</p>'+
+ '</div></div><p class="homeHelp">'+L('Escolhe «Ir ao Pomar» para procurar espaço livre. Confirma com E no terreno. Sai com G. Junto da mobília, usa E ou Q para dormir, comer e guardar provisões.','Orchard finds a free site. Confirm on site with E. Exit with G. Near furniture use E or Q to sleep, eat and store supplies.')+'</p>'+
  row(btn('b-tools',L('Voltar','Back')),btn('b-manual',L('Posicionar','Aim manually')),btn('b-orchard',L('Ir ao Pomar','Go to Orchard'),'gold')),'center housePanel')
 }
 function homeAction(a){
@@ -4804,6 +4842,129 @@ function switchLight(){
  p[4]^=SWITCHED_OFF
  rebuildBlocks();tone(320,.06,.05);keep('play',p[4]&SWITCHED_OFF?L('Luz apagada','Light off'):L('Luz acesa','Light on'))
 }
+
+// Domestic furniture belongs to the existing construction grid. Reserve counts
+// belong to the save slot so editing or copying a shelf never moves its contents.
+const cupboardKeys=['meals','meds','wood','clay','fibre']
+const bagLimits=[20,20,12,6,6]
+const reserveCount=bag=>bag.reduce((a,b)=>a+b,0)
+function roomItems(){
+ if(building||riding||swimming())return []
+ const list=[],seen=new Map()
+ for(const [x,y,z,type] of game.blocks){
+  if(y!==0||![11,13,14,17].includes(type))continue
+  const dx=x-game.x,dz=z-game.z,d=Math.hypot(dx,dz)
+  if(d>1.85||d>=(seen.get(type)??Infinity))continue
+  // Sample the grid up to, but not including, the target piece.
+  let clear=true
+  for(let j=1;j<=16;j++){
+   const u=Math.round(game.x+dx*j/16),v=Math.round(game.z+dz*j/16)
+   if(u===x&&v===z)break
+   if(busy.has(u*256+v)){clear=false;break}
+  }
+  if(clear)seen.set(type,d)
+ }
+ for(const [type,d] of seen){
+  const title=type===17?L('Dormir','Sleep'):type===14?L('Abrir estante','Open shelf'):type===13?L('Descansar','Rest'):L('Comer à mesa','Eat at table')
+  list.push({id:'room-'+type,title,d})
+ }
+ return list.sort((a,b)=>a.d-b.d)
+}
+function clockText(m=game.dayMinute){
+ const digits=n=>String(Math.floor(n)).padStart(2,'0')
+ return digits(m/60)+':'+digits(m%60)
+}
+function tickClock(dt){
+ const g=game
+ if(g.dayMinute<0)return
+ const last=Math.floor(g.dayMinute)
+ g.dayMinute=(g.dayMinute+dt)%1440
+ if(last!==Math.floor(g.dayMinute)){
+  const face=by('dayClock')
+  if(face)face.textContent=clockText()
+  setDistrictLight()
+ }
+}
+function houseStatus(){
+ const g=game
+ return '<div class="homeStats">'+[L('Saúde','Health'),L('Energia','Energy'),L('Alimento','Food')].map((s,i)=>{
+  const amount=Math.ceil([g.hp,g.energy,g.food][i])
+  return '<div>'+s+' <b>'+amount+'%</b><i><em style="width:'+amount+'%"></em></i></div>'
+ }).join('')+'</div>'
+}
+const cupboardLabels=()=>[L('Refeições','Meals'),L('Pensos','Dressings'),...supplyNames()]
+const roomModes={17:'bedtime',11:'dining',13:'resting',14:'cupboard'}
+function roomPage(n){
+ const g=game
+ if(!Object.values(roomModes).includes(n))return ''
+ const heading='<div class="homeKicker">'+region()+(g.dayMinute>=0?' · '+clockText():'')+'</div>'
+ const sheet=(title,content)=>panel(title,heading+content+btn('play',L('Voltar ao jogo','Back to game'),'full'),'center homeLife')
+ if(n==='bedtime'){
+  const names=[L('Amanhecer','Dawn'),L('Meio-dia','Noon'),L('Entardecer','Dusk'),L('Meia-noite','Midnight')]
+  const choices=[360,720,1080,0].map((m,i)=>btn('room-wake'+i,'<span class="horizon sky'+i+'"><i></i></span><strong>'+clockText(m)+'</strong><small>'+names[i]+'</small>')).join('')
+  return sheet(L('A que horas queres acordar?','When do you want to wake up?'),houseStatus()+
+   '<div class="wakeGrid">'+choices+'</div><p class="mini">'+L('Dormir repõe a energia, recupera até 15 pontos de saúde e gasta 8 de alimento. Depois de acordares, cada segundo de exploração vale um minuto no jogo.','Sleep restores energy and up to 15 health for 8 food. After waking, every second of exploration advances the clock by one minute.')+'</p>'+
+   (g.dayMinute<0?'':btn('room-regional',L('Voltar à luz habitual de cada zona','Restore local lighting'),'full')))
+ }
+ if(n==='cupboard'){
+  const total=reserveCount(g.reserve)
+  const item=(id,label,enabled)=>'<button data-act="room-'+id+'"'+(enabled?'':' disabled')+'>'+label+'</button>'
+  const rows=cupboardKeys.map((key,i)=>'<div class="storageRow"><span>'+cupboardLabels()[i]+'</span><b>'+g[key]+'</b><b>'+g.reserve[i]+'</b>'+
+   item('put'+i,L('Guardar','Store'),total<30&&g[key]>0)+item('take'+i,L('Retirar','Take'),g.reserve[i]>0&&g[key]<bagLimits[i])+'</div>').join('')
+  return sheet(L('Estante','Shelf')+' · '+total+'/30','<div class="storageRow storageHead"><span>'+L('Artigo','Item')+'</span><span>'+L('Saco','Bag')+'</span><span>'+L('Casa','Home')+'</span></div>'+rows+
+   '<p class="mini">'+L('Cada toque transfere uma unidade. Todas as tuas estantes partilham a mesma reserva. Se desmontares a última, basta colocar outra para recuperar o acesso.','Each tap moves one item. All shelves share this reserve. If you remove the last shelf, place another to regain access.')+'</p>')
+ }
+ if(n==='dining')return sheet(L('À mesa','At the table'),houseStatus()+
+  '<p>'+L('Uma refeição à mesa repõe a energia e recupera até 60 pontos de alimento e 10 de saúde.','A sit-down meal restores energy, up to 60 food and 10 health.')+'</p>'+
+  btn('room-eat',L('Comer da mochila','Eat from bag')+' · '+g.meals,'gold full')+
+  (g.reserve[0]?btn('room-serve',L('Servir da reserva','Serve from storage')+' · '+g.reserve[0],'full'):''))
+ return sheet(L('Pausa na cadeira','Take a seat'),houseStatus()+'<p>'+L('Recupera a energia sem gastar provisões nem mudar a hora.','Recover your energy without using supplies or changing the time.')+'</p>'+btn('room-rest',L('Descansar','Rest'),'gold full'))
+}
+function roomAct(a){
+ const g=game
+ if(mode==='play'&&roomModes[a]&&roomItems().some(c=>c.id==='room-'+a))return show(roomModes[a])
+ const type=Object.keys(roomModes).find(k=>roomModes[k]===mode)
+ if(!type||!roomItems().some(c=>c.id==='room-'+type))return
+ function finish(msg){
+  save();show('play');note(msg);chime(true)
+ }
+ if(mode==='cupboard'&&/^(put|take)[0-4]$/.test(a)){
+  const i=Number(a.slice(-1)),key=cupboardKeys[i],put=a.startsWith('put')
+  if(put?(g[key]<1||reserveCount(g.reserve)>=30):(!g.reserve[i]||g[key]>=bagLimits[i]))return
+  const delta=put?1:-1
+  g[key]-=delta;g.reserve[i]+=delta
+  const scroll=document.querySelector('.homeLife')?.scrollTop||0
+  save();show('cupboard')
+  const el=document.querySelector('.homeLife')
+  if(el)el.scrollTop=scroll
+  tone(put?380:520,.07,.04)
+  return
+ }
+ if(mode==='bedtime'){
+  if(a==='regional'){
+   g.dayMinute=-1;setDistrictLight()
+   return finish(L('Luz regional reposta','Local lighting restored'))
+  }
+  if(!/^wake[0-3]$/.test(a))return
+  if(g.food<=8)return note(L('Come antes de dormir.','Eat before sleeping.'))
+  g.dayMinute=[360,720,1080,0][Number(a.slice(-1))]
+  g.energy=100;tired=false;g.hp=Math.min(100,g.hp+15);g.food-=8
+  setDistrictLight()
+  return finish(L('Acordaste às ','You woke up at ')+clockText())
+ }
+ if(mode==='resting'&&a==='rest'){
+  g.energy=100;tired=false
+  return finish(L('Energia recuperada','Energy restored'))
+ }
+ if(mode==='dining'&&(a==='eat'||a==='serve')){
+  if(g.food>=99&&g.hp>=100&&g.energy>=99)return note(L('Já estás bem. Guarda a refeição.','You are full. Save the meal.'))
+  if(a==='serve'?!g.reserve[0]:!g.meals)return note(L('Sem refeições. Podes comprá-las nas lojas.','No meals. Buy some at the shops.'))
+  if(a==='serve')g.reserve[0]--;else g.meals--
+  g.food=Math.min(100,g.food+60);g.energy=100;g.hp=Math.min(100,g.hp+10);tired=false
+  return finish(L('Refeição servida','Meal served'))
+ }
+}
+
 
 // A missing fifth field is the original cube or furniture, facing forward.
 // Two low bits are quarter turns, next four the finish, high bits the profile.
@@ -5124,7 +5285,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.21 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.22 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -5179,7 +5340,7 @@ function show(next){
    row(btn('rotate','↻ '+L('Rodar','Rotate')),back())+btn('begin',playLabel()+' →','gold full'),'right')
  }else if(next==='play'){
   let title=waypoint>=0?region()+' · '+spotName(waypoint):s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
-  html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone">'+money()+'<small>'+key('P')+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
+  html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone" title="'+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'">'+money()+'<small>'+key('P')+(s.dayMinute>=0?'<span id="dayClock">'+clockText()+'</span>':s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
   '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':'<button id="board" data-act="vehicle"></button>')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><div class="contextDock"><button hidden class="gold" id="prompt" data-act="interact"></button><button hidden id="moreActions" data-act="more" aria-label="'+L('Mais acções','More actions')+'"></button></div><div class="touch" id="stick"><i></i></div>'
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button>'
@@ -5191,8 +5352,8 @@ function show(next){
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
-  html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.21 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.22 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -5273,6 +5434,7 @@ function act(a){
  if(mode==='quick'&&a.startsWith('near-')){
   show('play');return useNearby(a.slice(5))
  }
+ if(a.startsWith('room-'))return roomAct(a.slice(5))
  if(a.startsWith('b-'))return builderAction(a.slice(2))
  if(a.startsWith('hall-'))return visitAct(a.slice(5))
  if(a.startsWith('z-'))return dailyAct(a.slice(2))
@@ -5368,6 +5530,10 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(Object.values(roomModes).includes(mode)&&k==='KeyQ'){
+  if(!e.repeat)show('quick')
+  return
+ }
  if(mode==='quick'&&k==='KeyE'){
   if(!e.repeat&&nearbyActions().length){show('play');useNearby()}
   return
@@ -5486,7 +5652,12 @@ function nearbyActions(near=nearest()){
  const door=riding?null:nearDoor(),light=riding?null:houseLight()
  const shop=streetDoor(near),spot=fieldSpot()
  if(sideNear())add('l-stop',L('Registar paragem','Check in'))
+ const items=roomItems()
+ // Keep doors in reach, but prefer a closer bed, table or shelf.
+ const furnitureFirst=items.length&&(!door||items[0].d+.05<Math.hypot(game.x-door[0],game.z-door[2]))
+ if(furnitureFirst)list.push(...items)
  if(door)add('w-door',game.openDoors.includes(door[0]+','+door[2])?L('Fechar porta','Close door'):L('Abrir porta','Open door'))
+ if(!furnitureFirst)list.push(...items)
  if(shop>=0)add('street',businessNames()[shop])
  if(near>=0)add('story',actionText(near))
  const paper=!found(game.area)&&nearPaper(),[px,pz]=mailSpots[game.area]
@@ -5598,7 +5769,7 @@ function advance(dt){
   if(stepAllowed(g.x+dx,g.z))g.x+=dx
   if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
- g.seconds+=dt
+ g.seconds+=dt;tickClock(dt)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
