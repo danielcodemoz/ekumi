@@ -7,16 +7,21 @@ document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)
 const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
+ side:T.BackSide,depthWrite:false,uniforms:{dawn:{value:0},breeze:{value:0}},
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`
  varying vec3 ray;
+ uniform float dawn,breeze;
  void main(){
   vec3 n=normalize(ray);
   float h=n.y;
   vec3 warm=mix(vec3(1.,.77,.46),vec3(.99,.48,.39),smoothstep(-.055,.21,h));
   vec3 col=mix(warm,vec3(.48,.33,.65),smoothstep(.15,.52,h));
-  vec2 p=vec2(dot(n,vec3(.886,0.,-.464)),n.y-.14);
+  col=mix(col,mix(vec3(1.,.86,.65),vec3(.19,.56,.78),smoothstep(.01,.65,h)),dawn);
+  vec2 q=floor(vec2(48.,86.)*n.xz/max(.10,h)+vec2(.35*breeze,0.))*.102;
+  float haze=sin(q.x+cos(q.y))*.51+cos(q.y*.77)+.35*cos(q.x*2.+q.y*1.9);
+  col=mix(col,vec3(1.,.91,.78),smoothstep(.89,1.69,haze)*smoothstep(.05,.23,h)*.44);
+  vec2 p=vec2(dot(n,vec3(.886,0.,mix(-.464,.464,dawn))),n.y-.14-.085*dawn);
   float d=length(p);
   if(n.z<0.){
     col+=vec3(.19,.29,.02)*exp(-5.2*d);
@@ -27,7 +32,7 @@ const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
  }`
 }))
 scene.add(sky)
-scene.add(new T.HemisphereLight(0xffeee8,0xffbcba,1.61))
+const skylight=new T.HemisphereLight(0xffeee8,0xffbcba,1.61);scene.add(skylight)
 const sun=new T.DirectionalLight(0xffcf83,2.48)
 sun.position.set(-19,26,-39);sun.target.position.set(0,0,-10)
 Object.assign(sun.shadow.camera,{left:-36,right:36,top:48,bottom:-48,near:.1,far:100})
@@ -249,11 +254,11 @@ function avatar(style,role=''){
  function pose(phase,mix,run=0,air=0,clock=0){
   let rise=sin(phase)**2
   body.position.y=(rise-.68)*(.095+.069*run)*mix+.006*cos(clock*2.8)*(1-mix)
-  body.rotation.z=.033*sin(phase)*mix
+  body.rotation.z=.033*sin(phase)*mix+.008*cos(clock*1.76)*(1-mix)
   body.rotation.y=.095*cos(phase)*mix
   body.rotation.x=(.055+.093*run)*mix+.08*air
   head.rotation.y=-body.rotation.y*.81+.07*sin(clock*1.6)*(1-mix)
-  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)
+  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)-.026*rise*mix
   for(let i=0;i<2;i++){
    let side=i?1:-1,cycle=phase+i*pi,swing=Math.max(0,-sin(cycle)),drive=cos(cycle)
    const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)
@@ -332,7 +337,8 @@ function valid(g     ){
  for(const [k,v] of Object.entries(northDefaults()))if(g[k]===undefined)g[k]=k==='legacy'?fromIsland||(!g.trust&&g.area!==2):v
  for(const [k,v] of Object.entries(lifeDefaults()))if(g[k]===undefined)g[k]=v
  if(!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
- if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>10||g.reports&&!g.broadcast)return false
+ if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>11||g.reports&&!g.broadcast)return false
+ if(!Number.isInteger(g.chimoio)||g.chimoio<0||g.chimoio>15||![0,1,2].includes(g.record)||(g.reports===11)!==!!g.record||typeof g.dusk!=='boolean')return false
  for(let j=0;j<g.reports;j++)if(marks(g,j+5)!==15)return false
  if(fromIsland)Object.assign(g,storyState(),{area:g.x< -25?1:0,stall:!!g.jobs,met:!!(g.jobs||g.cargo||g.request)})
  // Retire accidental duplicate jobs without touching earned balances, houses or blocks.
@@ -509,7 +515,7 @@ function setMix(){
  if(!ctx)return
  if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
  const level=sound&&!document.hidden?1:0,now=ctx.currentTime
- for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*([3,4,7,8,9,10].includes(game.area)?.035:.30)],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
+ for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*([3,4,7,8,9,10,14].includes(game.area)?.035:.30)],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
 }
 function initSound(){
  if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
@@ -662,7 +668,7 @@ function marketSound(dt){
  lastAmbience+=dt
  if(lastAmbience<.21)return
  lastAmbience=0
- const d=town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
+ const d=game.area===14?Math.hypot(game.x-5.4,game.z-90):town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
  voices.gain.setTargetAtTime(sound&&!document.hidden?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
 }
 
@@ -1012,7 +1018,7 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
@@ -1100,6 +1106,11 @@ function makeAtlas(){
   rect(ax,az,4,dock?20:39,'#ffe5aa')
   if([5,6].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
   if([11,13].includes(game.area)){rect(ax,az-3,33,6,'#159aa1');rect(ax,az-3,5,6,'#945334')}
+  if(game.area===14){
+   rect(0,84,36,43,'#b3b962');rect(0,84,29.8,36,'#dd9860')
+   rect(0,84,4.4,42,'#f5c48d');rect(0,85,28,4,'#fbda9a')
+   for(const j of [-1,1]){rect(j*7.65,76,10.8,12,j<0?'#fae4b5':'#ffe5c7');rect(j*7.65,82,3.5,3.2,'#fff2d7')}
+  }
   if(dock){rect(ax,az+15,5.3,10,'#a96a38');rect(ax-5,az-5,5,3,'#7fbc73')}
   for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
  }
@@ -1209,7 +1220,7 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:13,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:14,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
  return g.area>=2?Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23:g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
@@ -1236,6 +1247,7 @@ function stopName(i){
 }
 function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
+ if(game.area===14&&riding&&isRoom(x,z))return false
  if([11,13].includes(game.area)&&v> -6&&v<0&&Math.abs(u)>2.28)return false
  if([5,6].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
  return (Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
@@ -1357,6 +1369,7 @@ function relight(){
  loadRegion()
  const [x,z]=centre(mode==='create'?0:game.area)
  sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
+ setDistrictLight()
  renderer.shadowMap.needsUpdate=true
 }
 const bicycle=group()
@@ -1381,7 +1394,7 @@ function cyclePose(){
 
 // One source of truth for HUD, route, journal and the next interaction.
 // Facts survive out-of-order exploration, including deliveries made on 0.4.
-function headlines(){return (en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']).concat(itinerary().map(r=>r[2]))}
+function headlines(){return (en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']).concat(itinerary().map(r=>r[2]),L('A caixa que voltou cheia','The box that came back full'))}
 function mission(g=game){
  if(!g.bagFound)return [1,2,0,L('Investiga a mala no pontão.','Inspect the suitcase on the pier.')]
  if(!g.clock)return [1,2,1,L('Confere a hora na torre.','Read the clock on the tower.')]
@@ -1406,7 +1419,7 @@ function taskText(){
 }
 function chapterName(){
  const [m]=mission()
- return game.roam||m>18?region():missionCode(m)+' · '+headlines()[m-1]
+ return game.roam||m>19?region():missionCode(m)+' · '+headlines()[m-1]
 }
 function signal(){
  for(const i of [0,.52]){tone(394,.97,.092,i,1.035);tone(521,1,.058,i,1.02);tone(790,.8,.015,i,1.05)}
@@ -1434,8 +1447,8 @@ function book(){
   L('O relógio de Mossuril anda para trás.','The clock in Mossuril runs backwards.'),
   L('A campainha foi gravada na rádio de Nampula.','The bell was recorded at Nampula radio.'),
   L('Montagem confirmada. Um recado aponta para Nacala.','Edited tape confirmed. A message points to Nacala.')
- ].concat(itinerary().map(r=>r[8]))
- return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' '+trustScore()+'/100</span></div>'+dispatch()+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
+ ].concat(itinerary().map(r=>r[8]),game.record?recordSummary():'')
+ return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' '+trustScore()+'/100</span></div>'+dispatch()+sketchLink()+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
  (g.broadcast?btn('q-end',L('Rever o final do Acto I','Replay the Act I ending'),'gold full'):'')+
  '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · O mapa da Lia — ','S01 · Lia’s map — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
  (g.bike?'<p class="mini">'+L('Bicicleta gratuita em Transportes.','Free bicycle in Transport.')+'</p>':'')+
@@ -1443,7 +1456,7 @@ function book(){
 }
 function departures(){return travelDesk()}
 function travel(area){
- if(area===game.area||!Number.isInteger(area)||area<0||area>13)return
+ if(area===game.area||!Number.isInteger(area)||area<0||area>14)return
  park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
@@ -1453,7 +1466,7 @@ function travel(area){
 }
 function storyPage(next){
  const g=game
- const detail=lifePage(next)||helpPage(next)||northPage(next);if(detail)return detail
+ const detail=manicaPage(next)||lifePage(next)||helpPage(next)||northPage(next);if(detail)return detail
  if(next==='book')return book()
  if(next==='ferry')return departures()
  if(next==='case')return talk('Entreáguas   /   05h17','Há um rapaz na fotografia. Dentro da cassete encontras um bilhete sem destino. No verso, alguém desenhou o relógio da torre. Será uma pista?','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
@@ -1562,9 +1575,10 @@ function questAction(a){
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>18)return L('O recibo indica Chimoio. Até essa ligação abrir, explora as 14 zonas pelo terminal.','The receipt points to Chimoio. Until it opens, explore all 14 areas via the terminal.')
+ if(m>19)return L('O registo de Paula aponta para o Dondo. A ligação ainda não abriu. Explora as 15 zonas no terminal.','Paula’s record points to Dondo. The route is not open yet. Visit all 15 areas from the terminal.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
  if(g.area!==a)return L('Segue a linha amarela até ao ','Follow the yellow route to the ')+label(5)+L('. Abre as viagens e escolhe ','. Open departures and choose ')+region(a)+'.'
+ if(m===19)return manicaHint(i)
  if(m===17||m===18)return i?L('Segue o marcador, usa E e guarda a pista. A ponte liga as duas margens.','Follow the marker, press E and save the clue. The bridge joins the banks.'):L('Volta a falar com ','Talk again to ')+label(0)+L(' para comparar as provas.',' to compare your clues.')
  if(m===1)return [L('Procura a mala castanha à direita do pontão. Aproxima-te e usa E ou o botão amarelo.','Look to the right of the pier for a brown case. Get close and press E or tap the yellow button.'),L('Atravessa a praça até à torre. Confere os ponteiros e copia o desenho.','Cross the square to the tower. Check the hands and copy the sketch.'),L('Bina trabalha debaixo do toldo verde do Centro Comunitário. Escolhe quem guarda a mala.','Bina is under the green awning of the community centre. Decide who keeps the case.')][i]
  if(m===2)return i===1?L('A banca amarela fica à direita da rua. Pede o talão à Celina e volta à Amina.','The yellow stall is on the right. Get Celina’s slip, then return to Amina.'):L('Procura o lenço azul da Amina à esquerda da saída do pontão. Fala com ela.','Look for Amina’s blue headwrap to the left of the pier exit. Talk to her.')
@@ -1577,8 +1591,8 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>18
- return '<div class="current"><strong>'+ (finished?L('Acto III · Até Tete','Act III · Through Tete'):missionCode(m)+' · '+headlines()[m-1])+'</strong><p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ const g=game,[m,a,i,goal]=mission(),finished=m>19
+ return '<div class="current"><strong>'+ (finished?L('Acto III · Até Chimoio','Act III · Through Chimoio'):missionCode(m)+' · '+headlines()[m-1])+'</strong><p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+
@@ -1596,6 +1610,7 @@ function helpPage(next){
 }
 function followStory(){
  game.tracking=game.roam=false;waypoint=-1;building=false
+ if(game.area===14&&[0,2,3].includes(goalIndex()))park()
  const [u,w]=findRoute(goalIndex())[1]||locations()[goalIndex()]
  if(Math.hypot(u-game.x,w-game.z)>.1)game.yaw=Math.atan2(u-game.x,game.z-w)
  keep('play',taskText())
@@ -1673,12 +1688,13 @@ function itinerary(){return localizedTrips[+en]??= [
  L('De quem era o lugar vazio?','Whose seat was empty?'),[L('Da mãe de Dário','Dário’s mother’s'),L('Da Rosa','Rosa’s'),L('Do Dário','Dário’s')],0,
  L('Dário baixa a pasta da Horizonte. «Passei a vida a pensar que ela me tinha deixado ir sozinho.» Da dobra cai um recibo. A mãe pagou duas refeições em Chimoio no dia seguinte. Para quem era a segunda?','Dário lowers his Horizonte folder. “I thought she sent me away alone.” A receipt falls out. His mother paid for two meals in Chimoio the next day. Who was the other one for?')]
 ]}
-const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete']
-function northDefaults(){return {reports:0,notes:0,tete:0,legacy:false}}
-function caseNumber(g){return g.area===13&&g.reports>=9?9:g.area-5}
-function marks(g,id=caseNumber(g)+5){return id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
+const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio']
+function northDefaults(){return {reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,legacy:false}}
+function caseNumber(g){return g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
+function marks(g,id=caseNumber(g)+5){return id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
 function northMission(g){
- if(g.reports===10)return [19,g.area,5,L('O recibo aponta para Chimoio. Continua a explorar.','The receipt points to Chimoio. Keep exploring.')]
+ if(g.reports===11)return [20,g.area,5,L('Dondo é a próxima pista. Continua a explorar.','Dondo is the next lead. Keep exploring.')]
+ if(g.reports===10)return canteenMission(g)
  const id=Math.min(13,g.reports+5),r=itinerary()[g.reports],bits=marks(g,g.reports+5)
  const i=[0,1,2,3].find(i=>!(bits&(1<<i)))||0
  return [9+g.reports,id,i,i?L('Investiga','Inspect')+' · '+r[4][i-1][0]+'  ('+[1,2,3].filter(n=>bits&(1<<n)).length+'/3)':(bits===15?L('Resolver com ','Solve with '):L('Fala com ','Meet '))+r[1]+'.']
@@ -1689,6 +1705,7 @@ function northHint(){
  return i?L('Segue a linha amarela. Usa E em cada ponto para guardar a prova.','Follow the yellow route. Press E at each point to save the evidence.'):L('Fala com a pessoa marcada. Podes reler todas as provas antes de responder.','Talk to the marked person. You can reread every clue before answering.')
 }
 function northStops(){
+ if(game.area===14)return manicaStops
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
  if(game.area===11||game.area===13)p[4]=[0,5]
@@ -1697,6 +1714,7 @@ function northStops(){
  return p.map(([x,z])=>[x,z+82])
 }
 function northLabel(i){
+ if(game.area===14)return manicaLabel(i)
  const data=itinerary()[caseNumber(game)]
  if(i===0)return data[1]
  if(i<4)return data[4][i-1][0]
@@ -1707,6 +1725,7 @@ let evidence=0
 function northInteract(i){
  const g=game
  if(i===5)return show('ferry')
+ if(g.area===14)return enterManica(i)
  if(i===4){
   if([5,6,11,12].includes(g.area))return act('fish')
   if(g.wood>=12)return note(L('Madeira suficiente para a casa.','Enough timber for a house.'))
@@ -1755,14 +1774,14 @@ function northAct(a){
  }
 }
 function travelDesk(){
- const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13].filter(n=>n!==game.area)
- const active=!game.roam&&(game.tracking||m<=18)
+ const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14].filter(n=>n!==game.area)
+ const active=!game.roam&&(game.tracking||m<=19)
  if(active)dest.sort((x,y)=>Number(y===a)-Number(x===a))
  return panel(region(),'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
  const train=['4-5','4-8','5-8','8-9'].includes(pair)
- const kind=train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
+ const kind=j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
  return btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':''))
  }).join('')+'</div>'+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
 }
@@ -1834,6 +1853,7 @@ function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
  if(loadedCity===id)return
+ streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
   people.length=northCast
@@ -1851,6 +1871,11 @@ function loadRegion(){
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
+ if(id===14){
+  chimoioStreet()
+  for(const obj of scene.children.slice(castStart))obj.userData.north=true
+  seed=oldSeed;return
+ }
  const bay=id===5||id===6,rail=id===8,river=id===11||id===13,forest=id===7||id===10
  const accents=[teal,0x175799,0x5d783d,red,0x23758e,0x9a5130,teal,0xba4351,0xb73d29],accent=accents[id-5]
  const base=[0xd9a97a,0xf6d998,0xb6aa65,0xc18a69,0x91aa6a,0xa8bf60,0xe7b977,0xcfaf84,0xc87745][id-5]
@@ -1922,26 +1947,28 @@ function loadRegion(){
  flush()
  resident(-5,88,id%5,id%4,id%4,id%2,'visitor',.7)
  resident(id===13?5:4,94,(id+2)%5,(id+1)%4,2,0,'visitor',-.54)
+ wanderer(2.72,91.6,2.05,id)
+ wanderer(-2.85,95.2,1.78,id+1)
  for(const obj of scene.children.slice(castStart))obj.userData.north=true
  seed=oldSeed
 }
 
 // All balances are fictional and stored with this character.
 function lifeDefaults(){return {conduct:0,kit:0,harvested:0,letters:0,nickname:0,phone:false,garage:0,debt:0,errands:0,side:0,progress:0,tracking:false}}
-const fees=[85,60,65,70,75,95,110,80]
+const fees=[85,60,65,70,75,95,110,80,105,0]
 function lifeMoney(g){
  return fees.reduce((a,v,i)=>a+((g.errands>>i)&1)*v,0)+g.debt-(g.phone?120:0)-(g.garage&1?220:0)-(g.garage&2?480:0)
 }
 function lifeValid(g){
  const ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n
- return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+100,150)&&ok(g.letters,16383)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
- ok(g.errands,255)&&ok(g.side,8)&&ok(g.progress,3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
+ return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+110,160)&&ok(g.letters,32767)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
+ ok(g.errands,1023)&&ok(g.side,10)&&ok(g.progress,3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
 }
 function who(){return ['Mika','Nélia','Isac','Yasmin'][game.nickname]}
 function identity(){return who()+L(' · Aprendiz da Rádio Maré',' · Radio Maré trainee')}
-const localNames=['Rachida','Eva','Safina','Mussa','Saída','Salimo','Sara','Ismael']
-const circuits=[[1,2,1],[0,3,0],[0,4,0],[2,3,1],[0,2,0],[1,2,3],[0,1,0],[4,2,4]]
-const localCode=i=>'S'+String(i+3).padStart(2,'0')
+const localNames=['Rachida','Eva','Safina','Mussa','Saída','Salimo','Sara','Ismael','Paula','Lídia']
+const circuits=[[1,2,1],[0,3,0],[0,4,0],[2,3,1],[0,2,0],[1,2,3],[0,1,0],[4,2,4],[1,4,0],[2,4,2]]
+const localCode=i=>'S'+String(i<8?i+3:i+21).padStart(2,'0')
 let localCache=[]
 function localStories(){return localCache[+en]??=(en?[
  ['The reverse print','Rachida needs to mend a capulana. Match the pattern from the inside.','The repeat starts with a blue shell and a yellow sun.','The fabric offcut shows a blue shell again.','Which motif follows the second shell?','A sun','A leaf','Rachida stitches the sun. The join disappears.'],
@@ -1951,7 +1978,9 @@ function localStories(){return localCache[+en]??=(en?[
  ['Grandma’s map','Saída wants to put a forgotten place back on the map.','Her notebook says “We met where the tide turned.”','The post by the water used to mark high tide.','Which place did she mean?','The grove','The tide post','Saída traces her childhood path on the map.'],
  ['No rush','Borrow a bicycle and deliver three trays of eggs. Ride to every stop.','The first shop hands you an empty tray.','The second shop leaves another empty tray.','How many full trays are left for the last stop?','One','Two','The last customer checks the eggs. All intact!'],
  ['Thirty seconds on air','Two vendors let Sara record their morning calls. Help cut a short radio spot.','The first voice lasts twelve seconds.','The market sounds take another eight seconds.','How much time is left for the closing line?','Twenty seconds','Ten seconds','Sara signals through the glass. Your first spot is on air.'],
- ['The empty bench','Ismael can only pay half the rent. Find a way to share the bench.','The weaver only works in the morning.','The repairer needs the bench after lunch.','What works for both?','Different shifts','Two mornings','Ismael pins up the new timetable.']
+ ['The empty bench','Ismael can only pay half the rent. Find a way to share the bench.','The weaver only works in the morning.','The repairer needs the bench after lunch.','What works for both?','Different shifts','Two mornings','Ismael pins up the new timetable.'],
+ ['Four crates, three families','Four fruit crates arrived for three families. Compare the market scale with the notice at the mural. Finish at the canteen.','Three crates weigh 5 kg each. The fourth is marked with a blue bowl and weighs 8 kg.','Each household signed for 5 kg. The school kitchen ordered 8 kg.','Who should take the crate marked with a bowl?','The first family','The school kitchen','Paula signs your receipt and sends a crate of oranges to the school.'],
+ ['The rock that draws','Lídia wants a drawing of the ridge. Start at the school, visit the mural and come back.','The drawing shows the sun rising on the right of the stone.','The shadow of the stone points away from the sun.','Where should the morning shadow be drawn?','On the left','On the right','Lídia gives you a sketchbook. Open it in the journal to change the light in Chimoio.']
  ]:[
  ['O pano do avesso','A Rachida quer remendar uma capulana. Reconstrói a sequência do desenho pelo avesso.','O desenho começa com uma concha azul e um sol amarelo.','O retalho da oficina mostra outra concha azul.','O que vem depois da segunda concha?','Um sol','Uma folha','A Rachida borda o sol. Já nem se vê a costura.'],
  ['A rua que a chuva leva','A Eva precisa de um caminho seco para as crianças passarem depois da chuva.','A saída de água está cheia de folhas.','Do lado mais alto da rua, o muro está seco.','Por onde devem começar os vizinhos?','Pintar o muro','Desobstruir a saída de água','A Eva marca o caminho para a escola.'],
@@ -1960,9 +1989,11 @@ function localStories(){return localCache[+en]??=(en?[
  ['O mapa da avó','A avó Saída quer voltar a pôr um lugar esquecido no mapa.','Na caderneta lê-se «Encontrávamo-nos onde a maré virava».','O poste à beira da água marcava a maré alta.','Que lugar procurava a avó?','A mata','O marco da maré','A Saída traça com o dedo o caminho da infância.'],
  ['Corrida sem pressa','Usa a bicicleta gratuita e leva três tabuleiros de ovos às bancas. Vai a pedalar a cada paragem.','Recebes um tabuleiro vazio na primeira banca.','Na segunda banca, recebes mais um tabuleiro vazio.','Quantos tabuleiros cheios faltam entregar?','Um','Dois','A última cliente abre a caixa. Todos os ovos chegaram inteiros!'],
  ['Trinta segundos de antena','Dois vendedores autorizaram a gravação das suas chamadas. Ajuda a Sara a preparar um anúncio.','A primeira voz ocupa doze segundos.','O som do mercado ocupa mais oito segundos.','Quanto tempo resta para a despedida?','Vinte segundos','Dez segundos','A Sara faz sinal pelo vidro. O teu primeiro anúncio está no ar.'],
- ['A bancada vazia','O Ismael só consegue pagar metade da renda da banca. Procura uma forma de partilhar o espaço.','A tecelã só trabalha de manhã.','O reparador precisa do espaço depois do almoço.','Como organizar a bancada?','Em turnos diferentes','Duas manhãs','O Ismael afixa o novo horário.']
+ ['A bancada vazia','O Ismael só consegue pagar metade da renda da banca. Procura uma forma de partilhar o espaço.','A tecelã só trabalha de manhã.','O reparador precisa do espaço depois do almoço.','Como organizar a bancada?','Em turnos diferentes','Duas manhãs','O Ismael afixa o novo horário.'],
+ ['Quatro caixas, três famílias','Chegaram quatro caixas de fruta para três famílias. Compara a balança do mercado com o aviso no mural. Termina na cantina.','Três caixas pesam 5 kg cada. A quarta tem uma tigela azul e pesa 8 kg.','Cada família assinou por 5 kg. A cozinha da escola encomendou 8 kg.','Quem recebe a caixa com uma tigela?','A primeira família','A cozinha da escola','Paula assina a guia e envia as laranjas para a escola.'],
+ ['A pedra que desenha','Lídia quer um desenho da encosta. Começa na escola, passa pelo mural e regressa.','O esboço mostra o sol a nascer à direita da pedra.','A sombra da pedra aponta para o lado oposto ao sol.','Onde desenhas a sombra da manhã?','À esquerda','À direita','A Lídia oferece-te um caderno. Abre-o no diário para mudar a luz de Chimoio.']
  ])}
-const sideArea=i=>[0,0,1,1,3,3,4,4][i]
+const sideArea=i=>[0,0,1,1,3,3,4,4,14,14][i]
 function sideGoal(){
  const g=game,i=g.side-1,a=sideArea(i)
  return a===g.area?circuits[i][Math.min(g.progress,2)]:5
@@ -1973,21 +2004,22 @@ function sideText(){
  return g.progress===3?L('Abre o trabalho e responde.','Open job and answer.'):label(sideGoal())+' · '+(g.progress+1)+'/3 · '+(i===5?L('Bicicleta','Bike'):'X')
 }
 function sideNear(){return game.side&&game.tracking&&game.area===sideArea(game.side-1)&&game.progress<3&&dist(sideGoal())<2.65}
+const feeText=i=>i===9?L('Caderno','Sketchbook'):fees[i]+' MT'
 function sidePage(){
  const g=game,i=g.side-1
- if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. X regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. X records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],fees[j]+' MT'):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+fees[j]+' MT</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
+ if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. X regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. X records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],feeText(j)):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+feeText(j)+'</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
  const r=localStories()[i]
- return panel(localCode(i)+' · '+r[0],'<h2>'+localNames[i]+' · '+region(sideArea(i))+' · '+fees[i]+' MT</h2><p>'+r[1]+'</p>'+[0,1].map(j=>g.progress>j?'<blockquote>'+r[j+2]+'</blockquote>':'').join('')+
+ return panel(localCode(i)+' · '+r[0],'<h2>'+localNames[i]+' · '+region(sideArea(i))+' · '+feeText(i)+'</h2><p>'+r[1]+'</p>'+[0,1].map(j=>g.progress>j?'<blockquote>'+r[j+2]+'</blockquote>':'').join('')+
  (g.progress===3?'<p>'+r[4]+'</p>'+row(btn('l-opt0',r[5]),btn('l-opt1',r[6])):'<p>'+sideText()+'</p>'+btn('l-follow',L('Seguir trabalho','Track job'),'gold full'))+
  row(closeCard(),btn('l-cancel',L('Desistir','Give up')),btn('track',L('Seguir história','Track story'))))
 }
 function sideAct(a){
  const g=game,i=g.side-1
  if(a==='jobs')return show('jobs')
- if(/^job[0-7]$/.test(a)&&!g.side&&!(g.errands&(1<<Number(a[3])))){g.side=Number(a[3])+1;return keep('jobs')}
+ if(/^job[0-9]$/.test(a)&&!g.side&&!(g.errands&(1<<Number(a[3])))){g.side=Number(a[3])+1;return keep('jobs')}
  if(i<0)return
  if(a==='cancel'){g.side=g.progress=0;g.tracking=false;return keep('jobs')}
- if(a==='follow'){g.tracking=true;g.roam=false;return keep('play',sideText())}
+ if(a==='follow'){if(g.area===14&&[0,2,3].includes(sideGoal()))park();g.tracking=true;g.roam=false;return keep('play',sideText())}
  if(a==='stop'){
   if(g.progress===3)return show('jobs')
   if(!sideNear())return note(sideText())
@@ -1995,9 +2027,9 @@ function sideAct(a){
   g.progress++;chime(true);return keep('jobs')
  }
  if(a.startsWith('opt')&&g.progress===3){
-  if(Number(a[3])!==[0,1,0,1,1,0,1,0][i])return note(L('Revê as duas pistas.','Read both clues again.'))
+  if(Number(a[3])!==[0,1,0,1,1,0,1,0,1,0][i])return note(L('Revê as duas pistas.','Read both clues again.'))
   g.errands|=1<<i;g.coins+=fees[i];g.side=g.progress=0;g.tracking=false;chime(true)
-  return keep('play',localStories()[i][7]+'  +'+fees[i]+' MT')
+  return keep('play',localStories()[i][7]+(i===9?'':'  +'+feeText(i)))
  }
 }
 
@@ -2007,8 +2039,8 @@ function dispatch(){
  m<5?L('A letra A levou-me à Amina. Se os furos forem um código, o mercado pode dizer-me a quem pertencia o bilhete.','The letter A led me to Amina. If the holes are a code, the market may tell me who owned the ticket.'):
  m<9?L('Quem ouviu o apito junto do Dário? Vou comparar o que se vê na fotografia com o que se ouve na cassete.','Who heard the whistle near Dário? I will compare the photo with the sounds on the tape.'):
  m<19?L('Para reconstruir a última emissão da Rosa, preciso de separar os sons verdadeiros dos cortes.','To piece together Rosa’s last broadcast, I must tell the original sounds from the edits.')+' '+itinerary()[m-9][3]:
- L('O recibo de Tete aponta para Chimoio. Aqui termina a parte disponível da reportagem.','The receipt from Tete points to Chimoio. This is the last playable part of the investigation.')
- return '<h2>'+identity()+'</h2><p class="mini">'+reason+'</p>'+row(btn('track',L('História principal','Main story'),'gold'),btn('l-jobs',L('Secundárias','Side jobs')+' · '+[...g.errands.toString(2)].filter(x=>x==='1').length+'/8'),btn('l-letters',L('Cartas','Letters')+' · '+[...g.letters.toString(2)].filter(x=>x==='1').length+'/14')) 
+ m===19?L('Em Tete, Dário encontrou um recibo para duas refeições. A Paula ainda guarda as fichas na cantina de Chimoio. Será que a data do pagamento é a data da visita?','In Tete, Dário found a receipt for two meals. Paula still keeps the tokens at the Chimoio canteen. Was the payment date also the day of the visit?'):recordSummary()
+ return '<h2>'+identity()+'</h2><p class="mini">'+reason+'</p>'+row(btn('track',L('História principal','Main story'),'gold'),btn('l-jobs',L('Secundárias','Side jobs')+' · '+[...g.errands.toString(2)].filter(x=>x==='1').length+'/10'),btn('l-letters',L('Cartas','Letters')+' · '+[...g.letters.toString(2)].filter(x=>x==='1').length+'/15')) 
 }
 const stores=[4,5,12,13]
 const price=[0,0,220,480]
@@ -2067,9 +2099,9 @@ function lifeAct(a){
  return sideAct(a)
 }
 
-// One 14-bit collection per save. Keep only IDs so a language change also translates old finds.
-const postOrder=[2,0,1,3,4,5,6,7,8,9,10,11,12,13]
-const mailSpots=[[1.48,20.45],[-41,19],[60.35,13.55],[64,-67],[-57,-72],[-2,79],[3,78],[3,90],[-3,77],[3,87],[-3,91],[1.8,83],[3,93],[-1.7,76]]
+// One 15-bit collection per save. Keep only IDs so a language change also translates old finds.
+const postOrder=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14]
+const mailSpots=[[1.48,20.45],[-41,19],[60.35,13.55],[64,-67],[-57,-72],[-2,79],[3,78],[3,90],[-3,77],[3,87],[-3,91],[1.8,83],[3,93],[-1.7,76],[2.5,95]]
 const letterCache=[]
 function papers(){return letterCache[+en]??=[
  ['Amina',L('Um fio de linha','A loose thread'),L('Celina, deixei a ponta da linha de fora. Se alguém descoser a etiqueta, guarda os dois pedaços. Um sem o outro parece lixo.','Celina, I left the thread sticking out. If someone unpicks the label, keep both pieces. One without the other looks like rubbish.')],
@@ -2085,7 +2117,8 @@ function papers(){return letterCache[+en]??=[
  ['Rosa Bela',L('Papel de embrulho','Wrapping paper'),L('Ao rapaz da rádio, devolvo-te o papel. A data estampada é a do embrulho. O chá esteve guardado muito antes disso.','To the boy from the radio station, here’s your paper back. The stamp dates the wrapping. The tea was in storage long before that.')],
  ['Ana',L('Duas margens','Two banks'),L('O meu pai escrevia as direcções como se toda a gente viesse de casa dele. Vira o papel ao contrário se chegaste pela outra margem.','My father wrote directions as if everyone started at his house. Turn the paper round if you arrived from the other bank.')],
  ['Bento',L('Bilhete de bicicleta','Bicycle ticket'),L('O passageiro do banco de trás pagou duas viagens. Uma para ele e outra para o silêncio. Fiz o caminho inteiro sem tocar a campainha.','The passenger on the back seat paid for two rides. One for himself and one for silence. I went the whole way without ringing the bell.')],
- ['Dalila',L('À luz da janela','Against the light'),L('Encosta a página à janela. A tinta desapareceu, mas quem escreveu fez tanta força que o nome ficou marcado na folha seguinte.','Hold the page to the light. The ink is gone, but whoever wrote that name pressed hard enough to leave it on the next sheet.')]
+ ['Dalila',L('À luz da janela','Against the light'),L('Encosta a página à janela. A tinta desapareceu, mas quem escreveu fez tanta força que o nome ficou marcado na folha seguinte.','Hold the page to the light. The ink is gone, but whoever wrote that name pressed hard enough to leave it on the next sheet.')],
+ ['Lídia',L('O giz azul','The blue chalk'),L('Paula, a miúda acabou o desenho. Pôs uma tigela na porta da cantina. Diz que, se voltar a perder-se, já sabe que desenho mostrar a quem a ajudar.','Paula, the little girl finished her drawing. She put a bowl on the canteen door. She says if she gets lost again, she knows which picture to show anyone helping her.')]
 ]}
 const envelope=group()
 b(0,0,0,.76,.48,.07,0xffedba)
@@ -2095,7 +2128,7 @@ b(0,.53,0,.16,.16,.16,gold,0,.78)
 flush(envelope);envelope.visible=false
 let openedLetter=0
 const found=i=>!!(game.letters&(1<<i))
-const seal=id=>L('OUVEACAMPAINHA','HEARTHEOLDBELL')[postOrder.indexOf(id)]
+const seal=id=>id===14?'✦':L('OUVEACAMPAINHA','HEARTHEOLDBELL')[postOrder.indexOf(id)]
 function nearPaper(){
  const [x,z]=mailSpots[game.area]
  return !building&&!swimming()&&Math.hypot(game.x-x,game.z-z)<2.95
@@ -2112,8 +2145,8 @@ function sealRow(){
  return '<div class="stamps">'+postOrder.map(j=>'<span>'+(found(j)?seal(j):'·')+'</span>').join('')+'</div>'
 }
 function correspondence(next){
- if(next==='letters')return panel(L('Papéis encontrados','Found papers'),'<p class="mini">'+L('Procura um envelope por zona. Lê as letras dos selos pela ordem do diário.','Look for one envelope per area. Read the stamps in journal order.')+'</p>'+sealRow()+
- (game.letters===16383?btn('l-bell',L('Ouvir a gravação escondida','Play hidden recording'),'gold full'):'')+
+ if(next==='letters')return panel(L('Papéis encontrados','Found papers'),'<p class="mini">'+L('Procura um envelope por zona. Os 14 selos com letras escondem uma frase. A estrela é um extra.','Look for one envelope per area. The 14 letter stamps hide a message. The star is a bonus.')+'</p>'+sealRow()+
+ ((game.letters&16383)===16383?btn('l-bell',L('Ouvir a gravação escondida','Play hidden recording'),'gold full'):'')+
  postOrder.map(j=>found(j)?btn('l-read'+j,region(j)+' · '+papers()[j][1],'full'):line(region(j),'—')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
  if(next==='paperView'){
   const i=openedLetter,[author,title,body]=papers()[i]
@@ -2122,9 +2155,9 @@ function correspondence(next){
 }
 function readPaper(a){
  if(a==='letters')return show('letters')
- if(a==='bell'&&game.letters===16383){sampleTape(2);return note(L('Na fita, a Bina sussurra «Já podes entrar, Rosa.»','On the tape, Bina whispers “You can come in now, Rosa.”'))}
+ if(a==='bell'&&(game.letters&16383)===16383){sampleTape(2);return note(L('Na fita, a Bina sussurra «Já podes entrar, Rosa.»','On the tape, Bina whispers “You can come in now, Rosa.”'))}
  const i=a==='pick'?game.area:Number(a.slice(4))
- if(!Number.isInteger(i)||i<0||i>13)return
+ if(!Number.isInteger(i)||i<0||i>14)return
  if(!found(i)){
   if(i!==game.area||!nearPaper())return
   game.letters|=1<<i;chime(true);save()
@@ -2210,7 +2243,7 @@ function fieldPage(next){
  if(next==='conduct'){
   const score=trustScore(),person=neighbours()
   return panel(L('Respeito','Respect')+' · '+score+'/100','<p>'+(score<35?L('Os moradores estão de pé atrás.','People are wary of you.'):score>=70?L('A comunidade confia em ti.','The community trusts you.'):L('Os vizinhos ainda te estão a conhecer.','The neighbours are getting to know you.'))+' '+L('Concluir trabalhos ajuda. Junto de um morador podes oferecer madeira para as reparações do bairro.','Finish jobs to earn trust. Near a resident you can donate timber for neighbourhood repairs.')+'</p>'+
-  (person?row(btn('l-give',L('Dar 2 de madeira · +5','Give 2 timber · +5'),'gold'),btn('l-shove',L('Bater · −12','Hit · −12'))):'')+row(closeCard(),btn('l-jobs',L('Trabalhos','Jobs'))))
+  (person?btn('m-chat',L('Conversar','Talk'),'full')+row(btn('l-give',L('Dar 2 de madeira · +5','Give 2 timber · +5'),'gold'),btn('l-shove',L('Bater · −12','Hit · −12'))):'')+row(closeCard(),btn('l-jobs',L('Trabalhos','Jobs'))))
  }
 }
 function social(a){
@@ -2458,6 +2491,269 @@ function districtDetail(id,accent){
  }
 }
 
+// The market, drawing school and canteen share a continuous walkable street.
+const manicaStops=[[-6,76.8],[6.5,90],[9,74],[-11,73],[-7,91],[0,98]]
+function isRoom(x,z){return z<82.2&&z>69.7&&Math.abs(x)>2.12&&Math.abs(x)<13.12}
+function manicaLabel(i){
+ return [L('Paula · Cantina','Paula · Canteen'),L('Mercado','Market'),L('Escola de desenho','Art school'),L('Armário','Cupboard'),L('Mural','Mural'),L('Terminal','Terminal')][i]
+}
+function canteenMission(g){
+ const i=[0,1,2,3].find(j=>!(g.chimoio&(1<<j)))||0
+ return [19,14,i,[
+  g.chimoio===15?L('Volta à Paula e confere as datas.','Compare dates with Paula.'):L('Entra na cantina e fala com a Paula.','Meet Paula inside the canteen.'),
+  L('Lê a guia na banca de fruta.','Read the fruit stall delivery slip.'),
+  L('Procura o desenho na escola.','Find the drawing at the art school.'),
+  L('Abre o armário da cantina.','Open the canteen cupboard.')
+ ][i]]
+}
+function manicaHint(i){
+ return [L('A partir do terminal, segue pela avenida. Entra pela porta à esquerda, debaixo do letreiro verde. Desce do veículo com T.','From the terminal, follow the avenue. Walk through the doorway on the left under the green sign. Press T to dismount.'),
+ L('A balança está junto das laranjas, debaixo do toldo às riscas.','The scales are by the oranges under the striped awning.'),
+ L('Entra na escola à direita. A Lídia guardou o desenho num cavalete.','Walk into the school on the right. Lídia kept the drawing on an easel.'),
+ L('Regressa à cantina. Passa pela Paula e olha para o fundo à esquerda.','Back in the canteen, walk past Paula to the far left corner.')][i]
+}
+function recordSummary(){
+ return (game.record===1?L('Li a linha autorizada.','I read the authorised entry.'):L('A Paula gravou uma declaração sem nomes.','Paula recorded a statement without names.'))+' '+
+ L('Elisa chegou três dias depois da cheia. Partiu com uma criança rumo ao Dondo.','Elisa arrived three days after the flood. She left for Dondo with a child.')
+}
+function sketchLink(){
+ return game.errands&512?btn('m-sketch',L('Caderno da Lídia','Lídia’s sketchbook'),'full'):''
+}
+function enterManica(i){
+ if(i===4)return show('mural')
+ if(!i)return show('paula')
+ if(i===3&&!(game.chimoio&4))return note(L('A Paula pediu o desenho da escola antes de abrir o armário.','Paula wants the school drawing before you open the cupboard.'))
+ show(['','manifest','easel','drawer'][i])
+}
+function manicaPage(next){
+ if(next==='streetChat')return chatter()
+ const g=game
+ const backToStreet=()=>row(closeCard(),btn('book',L('Diário','Journal')))
+ if(next==='sketch')return panel(L('A pedra que desenha','The rock that draws'),'<div class="ridge"><i></i></div><p>'+L('Lídia desenhou a mesma encosta a duas horas diferentes. Escolhe uma página para mudares a luz em Chimoio.','Lídia drew the same ridge twice. Choose a page to change the light in Chimoio.')+'</p>'+row(btn('m-morning',L('Manhã','Morning'),!g.dusk?'gold':''),btn('m-sunset',L('Poente','Sunset'),g.dusk?'gold':''))+backToStreet())
+ if(next==='mural')return panel(manicaLabel(4),'<h2>'+L('Hoje na praça','Today in the square')+'</h2><p>'+L('A cooperativa procura uma caixa de fruta. Na escola, a Lídia quer terminar um desenho antes do pôr do sol.','The co-op is looking for a crate. At school, Lídia needs to finish a drawing before sunset.')+'</p>'+row(closeCard(),btn('l-jobs',L('Trabalhos locais','Local jobs'),'gold'))+sketchLink())
+ if(next==='paula'){
+  if(g.record)return panel('Paula · Chimoio','<blockquote>'+recordSummary()+'</blockquote><p>'+L('A próxima paragem será o Dondo. Por agora, a Lídia e a cooperativa precisam de ajuda aqui.','The next stop will be Dondo. For now, Lídia and the co-op could use some help here.')+'</p>'+row(closeCard(),btn('l-jobs',L('Trabalhos','Jobs'))))
+  const start=!!(g.chimoio&1),ready=g.chimoio===15&&g.reports===10
+  const copy=g.reports<10?L('Ainda guardo as fichas da antiga cantina. Se encontrares um recibo em Tete, traz-mo. Podes investigar a caixa enquanto esperas.','I kept the tokens from the old canteen. Bring me any receipts you find in Tete. You can investigate the box in the meantime.'):
+   L('«Lembro-me daquele dia. Paguei ao fornecedor com o dinheiro da Elisa. Mas a caixa voltou cheia. Ela ainda não tinha vindo buscar a comida.»','“I remember that day. I paid the supplier with Elisa’s money. But the box came back full. She hadn’t picked up the food yet.”')
+  return panel('Paula · Chimoio','<p>'+copy+'</p>'+
+   (ready?'<div class="sheet"><small>'+L('RECIBO · DIA 1','RECEIPT · DAY 1')+'</small><p>'+L('Duas refeições pagas. Uma ficha grande e uma pequena, picadas no dia 3.','Two meals paid for. One large and one small token, punched on day 3.')+'</p></div><h2>'+L('Em que dia foi servida a comida?','When was the food served?')+'</h2>'+row(btn('m-day1',L('Dia 1','Day 1')),btn('m-day3',L('Dia 3','Day 3'))):
+    '<p class="mini">'+(g.chimoio===15?L('Provas guardadas. Conclui M18 para comparar o recibo.','Evidence saved. Finish M18 to compare the receipt.'):manicaHint(start?canteenMission(g)[2]:1))+'</p>')+
+   row(closeCard(),...(start?[]:[btn('m-start',L('Abrir a caixa','Open the box'),'gold')])))
+ }
+ const j=['manifest','easel','drawer'].indexOf(next)
+ if(j!==-1){
+  const body=[
+   L('O fornecedor recebeu o pagamento no dia 1. As duas fichas voltaram intactas. As refeições só saem quando a cantina pica as fichas.','The supplier received payment on day 1. Both tokens came back intact. Meals only leave the kitchen when the tokens are punched.'),
+   L('Ao lado da porta verde, uma criança desenhou uma tigela azul. Debaixo do desenho há um recado da Paula. «Deixei as fichas na gaveta com este sinal.»','Beside the green door, a child drew a blue bowl. Paula wrote underneath, “I left the tokens in the drawer with this sign.”'),
+   L('O carimbo das duas fichas diz DIA 3. A grande dá direito a uma refeição de adulto. A pequena é de criança.','Both tokens are stamped DAY 3. The large one is for an adult meal. The small one is for a child.')
+  ][j]
+  if(j===2&&!(g.chimoio&8))return panel(manicaLabel(3),'<p>'+L('Qual é a marca da gaveta no desenho?','Which mark matches the drawing?')+'</p>'+row(btn('m-sun',L('Sol','Sun')),btn('m-bowl',L('Tigela azul','Blue bowl')),btn('m-bird',L('Ave','Bird')))+closeCard())
+  return panel(manicaLabel(j+1),'<div class="sheet">'+(j===1?'<div class="bowl"></div>':'<small>'+L('CANTINA   /   CHIMOIO','CANTEEN   /   CHIMOIO')+'</small>')+'<p>'+body+'</p></div>'+row(closeCard(),btn('m-save',L('Guardar pista','Save clue'),'gold')))
+ }
+ if(next==='permission')return panel(L('A folha de presenças','The attendance sheet'),'<p>'+L('Paula abre o registo e cobre as outras linhas. «Podes ler esta. Se preferires, faço uma declaração para a rádio sem dizer nomes.»','Paula opens the register and covers the other entries. “You may read this line. Or I can record a statement for the radio without naming anyone.”')+'</p>'+btn('m-line',L('Ler a linha autorizada','Read the authorised entry'),'full')+btn('m-voice',L('Gravar a declaração','Record the statement'),'full')+closeCard())
+ if(next==='dispatch')return panel('M19 ✓ · Chimoio','<blockquote>'+recordSummary()+'</blockquote><p>'+L('Dário olha para a ficha pequena. «Eu já estava em Tete. Quem era a outra criança?»','Dário looks at the small token. “I was already in Tete. Who was the other child?”')+'</p><p class="mini">'+L('Fim desta etapa. A investigação continua no Dondo numa próxima versão.','End of this chapter. The investigation continues in Dondo in a future release.')+'</p>'+backToStreet())
+}
+function manicaAct(a){
+ const g=game
+ if(a==='chat')return streetTalk()
+ if(g.errands&512){
+  if(a==='sketch')return show('sketch')
+  if(mode==='sketch'&&(a==='sunset'||a==='morning')){g.dusk=a==='sunset';setDistrictLight();return keep()}
+ }
+ if(g.area!==14)return
+ const i=['paula','manifest','easel','drawer'].indexOf(mode)
+ if(i>=0&&dist(i)<2.3){
+  if(i===3&&a==='bowl'&&g.chimoio&4){g.chimoio|=8;save();return show('drawer')}
+  if(i===3&&(a==='bird'||a==='sun'))return note(L('Revê o desenho na escola.','Look at the drawing again.'))
+  if(i===0&&a==='start'||i>0&&a==='save'&&(i!==3||g.chimoio&8)){
+   g.chimoio|=1<<i;chime(true);return keep('play',L('Pista guardada','Clue saved'))
+  }
+ }
+ if(g.reports!==10||g.chimoio!==15||dist(0)>=2.3)return
+ if(mode==='paula'&&a==='day1')return note(L('O recibo prova o pagamento. Verifica o carimbo das fichas.','The receipt proves payment. Check the stamp on the tokens.'))
+ if(mode==='paula'&&a==='day3')return show('permission')
+ if(mode==='permission'&&(a==='line'||a==='voice')){
+  g.record=a==='line'?1:2;g.reports=11;chime(true);return keep('dispatch')
+ }
+}
+
+// Shared street life. Dynamic geometry is discarded when the northern stage changes.
+const streetSigns=[],streamers=[],fans=[]
+let speaker=null
+function setDistrictLight(){
+ const a=mode==='create'?0:game.area,morning=a===14?!game.dusk:[6,9,10].includes(a)
+ const [x,z]=centre(a)
+ sky.material.uniforms.dawn.value=morning?1:0
+ sun.position.set(x+(morning?20:-19),morning?32:a===14?20:26,z-39)
+ sun.color.setHex(morning?0xffe5b9:0xffcf83)
+ skylight.color.setHex(morning?0xfff8ed:0xffeee8);skylight.groundColor.setHex(morning?0xf3d9c0:0xffbcba)
+ skylight.intensity=morning?1.86:1.61
+ rim.color.setHex(morning?0xffdea7:0xffb859)
+ scene.fog.color.setHex(morning?0xffe6c8:0xffbc91)
+ scene.fog.density=morning?.019:.0145
+ renderer.shadowMap.needsUpdate=true
+}
+function wanderer(x,z,radius,i){
+ const p=resident(x,z,i%5,(i+1)%4,i%4,i%2,'visitor',0)
+ p.route={radius,rate:.5+i%4*.076};p.pace=i*.5
+ return p
+}
+function streetTalk(){
+ const p=neighbours()
+ if(!p||mode!=='conduct')return
+ speaker=p;show('streetChat')
+}
+function chatter(){
+ const g=game,score=trustScore(),p=speaker
+ const text=score<35?L('Ainda há gente magoada aqui. Se queres ajudar, precisamos de madeira para os bancos da praça.','People are still hurt. If you want to help, we need timber for the benches in the square.'):
+  p?.local==='paula'?(g.record?L('Ainda ouço o barulho da ficha pequena no fundo da lata. Espero que o Dário encontre a resposta.','I can still hear the little token rattling in the tin. I hope Dário finds his answer.'):L('Para guardar comida até amanhã, deixa a ficha comigo. No dia em que vieres comer, faço um furo.','Leave your token with me to keep a meal for tomorrow. I punch it on the day you eat.')):
+  p?.local==='lidia'?(g.errands&512?L('Vira a página do caderno no diário. Vês como muda a encosta?','Turn a page in your sketchbook. See how the ridge changes?'):L('Olha para a sombra da pedra. Se a copiares bem, empresto-te o meu caderno. Vê o mural da praça.','Look at the shadow on the rock. Sketch it for me and I’ll lend you my notebook. Check the mural.')):
+  score>=70?who()+L('! O pessoal da praça falou bem de ti. Há sempre lugar à nossa mesa.','! The people in the square speak highly of you. There’s always a seat at our table.'):
+  g.area===14?(g.errands&256?L('As laranjas já chegaram à escola. Ainda bem que viste o desenho na caixa.','The oranges reached the school. Good thing you noticed the mark on the crate.'):L('Vês o toldo às riscas? A senhora da cooperativa anda à procura de uma caixa com uma tigela azul.','See that striped awning? The co-op is looking for a crate marked with a blue bowl.')):
+  g.area===2?L('Se a Bina estiver ocupada, procura a Lia à esquerda da torre. Ela desenha os nossos mapas.','If Bina is busy, try Lia to the left of the tower. She draws our maps.'):
+  g.area===0?L('A Lina tem uma maquete na oficina. Foi com ela que aprendi a levantar a minha primeira casa.','Lina has a model in the workshop. That’s how I learnt to build my first house.'):
+  g.area===5?L('A Yara guarda uma fotografia da chapa. Podes pedir-lha ou ir até à bóia.','Yara has a photo of the plate. Ask her or go to the buoy.'):
+  found(g.area)?L('Já reparaste nas letras dos selos? Lê-as pela ordem no diário.','Have you noticed the letters on the stamps? Read them in journal order.'):L('Passou aqui alguém com um envelope. Procura o selo vermelho perto da rua principal.','Someone came by with an envelope. Look for a red seal near the main road.')
+ return panel(p?.local==='paula'?'Paula':p?.local==='lidia'?'Lídia':region(),'<blockquote>'+text+'</blockquote>'+row(closeCard(),btn('l-jobs',L('Trabalhos locais','Local jobs'))),'dialog')
+}
+function streetFrame(t,dt){
+ sky.material.uniforms.breeze.value=t
+ for(let j=0;j<streamers.length;j++)streamers[j].rotation.x=.12+.14*sin(t*1.64+j)+.08*sin(t*3.3)
+ for(const fan of fans)fan.rotation.y=t*2.25
+}
+function refreshStreetSigns(){for(const cb of streetSigns)cb()}
+function nameBoard(x,y,z,pt,eng,w,bg){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96
+ const c=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const face=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map}))
+ face.position.set(x,y,z);scene.add(face)
+ streetSigns.push(()=>{c.fillStyle=bg;c.fillRect(0,0,512,96);c.fillStyle='#fff4cd';c.font='900 64px Segoe UI, sans-serif';c.textAlign='center';c.fillText(L(pt,eng),256,70,474);map.needsUpdate=true})
+}
+function roomShell(x,accent,school){
+ const lime=school?0xffd38c:0xffefd1,base=school?0xa45034:0x158479
+ // Painted masonry, a wide opening and two louvred windows.
+ b(x,.002,76,11,.044,12,0xbe824e)
+ for(let i=0;i<23;i++)b(x,.025,70.42+i*.5,10.78,.014,.475,i%3?0xe7ac6f:0xdea36b)
+ wall(x,70,11,.26,5);b(x,2.48,70,11,5,.26,lime)
+ for(let j of [-1,1]){
+  const edge=x+j*5.46,w=x+j*3.6
+  b(edge,2.49,76,.25,5,12,lime);wall(edge,76,.25,12,5)
+  b(edge-j*.12,.45,76,.08,.9,12,base)
+  wall(w,82,3.8,.31,5)
+  for(let [y,h] of [[.61,1.22],[4.07,1.86]])b(w,y,82,3.8,h,.32,lime)
+  for(let k of [-1,1])b(w+.0+k*1.55,2.22,82,.72,2.22,.32,lime)
+  b(w,.42,82.22,3.8,.83,.19,base)
+  for(let k=-1;k<=1;k++)b(w+k*.97,2.18,82,.1,2.05,.3,accent)
+  for(let k=0;k<3;k++)b(w,1.22+k*.94,82,2.6,.12,.51,accent)
+  b(x+j*1.71,1.87,82.12,.22,3.74,.42,accent)
+  for(let n=0;n<5;n++)b(x+j*1.71,.3+n*.7,82.36,.155,.13,.07,gold)
+  b(w,3.45,82.44,3.1,.14,1.35,accent,0,0,.24)
+ }
+ b(x,4.35,82,3.4,1.3,.3,lime)
+ b(x,4.08,82.25,5.3,1.05,.22,accent)
+ nameBoard(x,4.09,82.38,school?'ESCOLA DE DESENHO':'CANTINA DA PAULA',school?'ART SCHOOL':'PAULA’S CANTEEN',5.14,school?'#a43529':'#075b55')
+ b(x,.5,70.14,10.9,1,.1,base)
+ for(let k=0;k<8;k++)b(x,4.84,70.7+1.54*k,11.12,.33,.18,wood)
+ for(let k=0;k<8;k++)b(x,5.07+k*.22,76,11.99-k*1.37,.29,13.24-k*1.55,k%2?0xc75330:0xda6538)
+ b(x,5.02,76,12.23,.21,13.45,0xffdeac)
+ for(let j of [-1,1]){
+  b(x+j*3.65,4.27,76,.05,.88,.05,dark);b(x+j*3.65,3.85,76,.76,.28,.76,accent);b(x+j*3.65,3.64,76,.36,.21,.36,0xffdb72)
+ }
+ flush()
+ const fan=group(scene,x,4.11,76);fans.push(fan)
+ b(0,.31,0,.11,.77,.11,dark)
+ for(let j=0;j<3;j++){const a=j*pi*2/3;b(.71*sin(a),0,.71*cos(a),.32,.08,1.44,wood,a)}
+ flush(fan,mat,false)
+}
+function tableAt(x,z,w,d){
+ b(x,.97,z,w,.14,d,0xa14e29);wall(x,z,w,d,1.15)
+ for(const i of [-1,1])for(const j of [-1,1])b(x+i*(w/2-.12),.49,z+j*(d/2-.13),.12,1,.12,wood)
+}
+function fruitTree(x,z,r){
+ wall(x,z,.48,.48,3.8)
+ b(x,1.7,z,.43,3.44,.46,wood)
+ for(let n=0;n<10;n++){
+  const u=x+sin(n*2.3)*1.23,v=z+cos(n*2.3)*1.22
+  b(u,3.55+.47*sin(n),v,1.65,1.75,1.47,[0x488037,0x779c3e,0xa2af31][n%3])
+  b(u,2.57+.49*sin(n),v,.24,.24,.24,n%2?gold:0xff7122)
+ }
+ b(x,4.55,z,2.11,1.63,2.2,0x94af41)
+}
+function chimoioStreet(){
+ b(0,-1,83,78,2,93,0xc77c49)
+ b(0,.006,83,4.45,.016,42,0xeeb67b)
+ b(0,.006,85,29,.017,3.66,0xe8a86b)
+ for(let i=0;i<194;i++){
+  const x=28*rnd()-14,z=68+31*rnd()
+  if(!isRoom(x,z))b(x,.016,z,.14+.45*rnd(),.018,.12,pick([0xf5bd75,0xab5d39,0xda9252]))
+ }
+ // A terraced ridge with the profile drawn by the students.
+ for(let k=-11;k<=11;k++){
+  const h=5+14*Math.exp(-((k-1)**2)/17)+3*cos(.9*k)
+  for(let j=0;j<4;j++)b(k*3.17,(h+j)*.5,49-j*2.7,3.6,h+j,3.64,[0x768449,0x967355,0xaf8266,0xd9a87e][j])
+  b(k*3.17,h+.15,49,3.75,.68,3.62,0x839643)
+ }
+ for(let side of [-1,1]){
+  for(let j=0;j<4;j++)house(side*18,71+j*8,4.4,5.9,3.29+j%2,side<0?red:teal,true)
+  for(let j=0;j<3;j++)fruitTree(side*12.9,85+j*6,j)
+  for(let j=0;j<4;j++)fruitTree(side*(3+j*3.8),65+cos(j),j)
+  for(let k=0;k<38;k++){
+   const x=side*(10.5+rnd()*4),z=83+rnd()*16
+   b(x,.14,z,.24,.44,.22,0x648538);b(x,.4,z,.29,.18,.29,pick([gold,red,white,0xe96286]))
+  }
+ }
+ roomShell(-7.65,teal,false);roomShell(7.65,red,true)
+ // Kitchen tiles, pigeonholes, cups and a blue bowl.
+ tableAt(-5.45,75.22,4.25,1)
+ for(let j=0;j<4;j++){b(-6.5+j*.79,1.17,75.19,.5,.24,.53,white);b(-6.5+j*.79,1.32,75.2,.41,.07,.41,ochre)}
+ b(-10.93,1.45,71.03,3.22,2.9,.98,wood);wall(-10.93,71.03,3.22,.98,3)
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+  const x=-11.94+i,z=71.55,y=.55+j*.86
+  b(x,y,z,.93,.77,.1,0xdb9553);b(x,y,z+.09,.23,.13,.08,dark)
+ }
+ b(-10.93,1.43,71.7,.56,.26,.07,0x076bba);b(-10.93,1.59,71.7,.74,.07,.07,0x147ec9)
+ for(let j=0;j<4;j++){
+  b(-6+j*.83,1.44,70.23,.78,2.7,.26,0xa56432)
+  for(let k=0;k<8;k++)b(-6+j*.83,1.31+.18*k,70.38,.46,.144,.14,k%2?teal:gold)
+ }
+ tableAt(-10.85,78,2.7,1.2)
+ for(let j of [-1,1]){b(-10.85,.35,78+j,2.5,.72,.4,wood);wall(-10.85,78+j,2.5,.44,.75)}
+ // Classroom and drawing stand.
+ b(6.95,2.21,70.28,6.35,2.55,.32,wood);b(6.95,2.23,70.46,6.12,2.32,.09,0x1e5143)
+ for(let k=0;k<18;k++)b(4.44+k*.3,2.4+.46*sin(k*.45),70.55,.33,.074,.02,white,0,.5*cos(k*.45))
+ for(let j of [-1,1])b(9+j*.58,1.27,72.24,.13,2.64,.17,wood,0,j*.23)
+ wall(9,72.24,1.81,.57,2.5)
+ b(9,1.93,72.5,2,1.61,.1,white);b(8.66,1.78,72.59,.72,1.24,.04,teal);b(9.46,1.56,72.58,.53,.24,.04,0x076bba)
+ b(9.46,1.73,72.58,.71,.07,.05,0x147ec9)
+ for(let j of [0,1,2]){tableAt(4.54,73+j*3,2.56,1.05);b(4.6,1.07,73+j*3,.86,.04,.62,white);b(4.34,1.11,73+j*3,.43,.06,.05,red,.24)}
+ kiosk(6.55,88.7,0xf27326);kiosk(9.96,88.7,teal)
+ b(6.55,1.6,89.31,.58,.12,.5,0x275271);b(6.55,1.75,89.31,.22,.34,.15,dark);b(6.55,1.95,89.31,.7,.1,.55,white)
+ for(let j=0;j<15;j++)b(5.65+.2*(j%3),1.44+.22*Math.floor(j/6),89+.17*(j%2),.22,.22,.22,0xff7722)
+ b(-7,1.85,89.8,4.3,2.8,.27,teal);wall(-7,89.8,4.3,.27)
+ for(let i=0;i<10;i++)b(-8.7+i*.38,1.85+.13*cos(i),89.99,.34,1.35+.74*sin(i),.13,[gold,white,red][i%3])
+ nameBoard(-7,2.93,90,'CHIMOIO','CHIMOIO',3.4,'#125448')
+ for(const z of [84,92.7]){
+  for(let j of [-1,1]){b(j*10,2.39,z,.13,4.78,.13,wood);wall(j*10,z,.14,.14)}
+  flush()
+  const string=group(scene,0,4.88,z);streamers.push(string)
+  for(let j=-12;j<=12;j++){
+   const y=.0064*j*j-.85
+   b(j*.8,y,0,.85,.052,.055,wood,0,j*.015)
+   b(j*.8,y-.26,0,.45,.48,.08,[red,teal,gold,white][(j+12)%4])
+   b(j*.8,y-.56,0,.24,.16,.08,[red,teal,gold,white][(j+12)%4])
+  }
+  flush(string,mat,false)
+ }
+ nameBoard(5,2.62,98.6,'TERMINAL','TERMINAL',3.72,'#1c5464')
+ b(5,1.49,98.38,3.75,2.99,.31,teal);wall(5,98.38,3.75,.31)
+ flush();refreshStreetSigns()
+ resident(-5.96,76.8,2,3,2,1,'visitor',.24).local='paula'
+ resident(10.85,75.2,3,1,0,1,'visitor',-.9).local='lidia'
+ resident(8.53,90.33,1,3,3,1,'visitor',-.7)
+ wanderer(-3.34,90,3.8,3);wanderer(3.5,88,3.2,2);wanderer(-8.9,95,1.91,1)
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -2472,7 +2768,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.7 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.8 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -2535,7 +2831,7 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(next==='sailing'?'':'<div class="dim"></div>')+activityPage(next)
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.7 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.8 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -2603,6 +2899,7 @@ function editBuild(action){
 }
 function act(a){
  chime()
+ if(a.startsWith('m-'))return manicaAct(a.slice(2))
  if(a.startsWith('l-'))return lifeAct(a.slice(2))
  if(['openCase','collect','surface','dive','photoHelp'].includes(a)||a.startsWith('solve'))return northAct(a)
  if(a.startsWith('q-'))return questAction(a.slice(2))
@@ -2626,7 +2923,7 @@ function act(a){
  switch(a){
  case 'continue':return start([1,2,3].sort((a,b)=>(slots[b]?.updated||0)-(slots[a]?.updated||0))[0])
  case 'lang':en=!en;prefs();return show('title')
- case 'en':case 'pt':en=a==='en';cityPlaques.forEach(update=>update());prefs();return show('settings')
+ case 'en':case 'pt':en=a==='en';refreshStreetSigns();cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
  case 'settings':returnMode=mode;return show(a)
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
@@ -2650,7 +2947,7 @@ function act(a){
  case 'delCube':return changeBlock(true)
  case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'orient':{
-  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=18)return followStory()
+  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=19)return followStory()
   waypoint=chosen
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
@@ -2783,7 +3080,7 @@ function updateHints(){
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===10&&waypoint<0||near===i||building||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===11&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -2796,6 +3093,7 @@ function advance(dt){
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
+ if(riding&&g.area===14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
   if(free(g.x+dx,g.z))g.x+=dx
@@ -2819,6 +3117,7 @@ function advance(dt){
  cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
  let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
+ if(g.area===14&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
@@ -2863,12 +3162,12 @@ function frame(ms){
  coast(ms*.001)
  people.forEach((p,i)=>{
   const delta=v.copy(hero.root.position).sub(p.root.position),dist=delta.length()
-  const walking=i===3||i===5
+  const walking=i===3||i===5||p.route
   if(walking){
    const old=p.root.position.z
    if(mode==='play'&&dist>2.25)p.pace+=dt
-   const phase=p.pace*.63
-   const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(i===3?1.94:2.49)
+   const phase=p.pace*(p.route?.rate||.63)
+   const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(p.route?.radius||(i===3?1.94:2.49))
    if(Math.hypot(hero.root.position.x-p.root.position.x,hero.root.position.z-z)>.84)p.wall.z=p.root.position.z=z
    const dz=p.root.position.z-old
    p.stride+=Math.abs(dz)*3.5
@@ -2878,10 +3177,10 @@ function frame(ms){
   if(dist>29){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
-  const speaks=i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
+  const speaks=mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
   const t=ms*.001+i,weight=1-Math.exp(-dt*7)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,speaks||dist<2.3?Math.atan2(delta.x,delta.z):p.base,weight)
-  if(p.blend>.1)return
+  if(p.blend>.1){p.head.rotation.y+=.17*sin(p.pace*1.78);return}
   p.head.rotation.x=speaks?.066*sin(7*t):.02*cos(2*t)
   p.head.rotation.y=dist<4.4?.04*sin(3*t):.21*sin(.9*t)
   p.greet=(p.greet||0)+(Number(speaks||dist<3.7)-(p.greet||0))*weight
@@ -2894,6 +3193,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
+ streetFrame(ms*.001,dt)
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }

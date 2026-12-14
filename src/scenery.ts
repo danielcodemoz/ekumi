@@ -65,6 +65,7 @@ function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
  if(loadedCity===id)return
+ streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
   people.length=northCast
@@ -82,6 +83,11 @@ function loadRegion(){
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
+ if(id===14){
+  chimoioStreet()
+  for(const obj of scene.children.slice(castStart))obj.userData.north=true
+  seed=oldSeed;return
+ }
  const bay=id===5||id===6,rail=id===8,river=id===11||id===13,forest=id===7||id===10
  const accents=[teal,0x175799,0x5d783d,red,0x23758e,0x9a5130,teal,0xba4351,0xb73d29],accent=accents[id-5]
  const base=[0xd9a97a,0xf6d998,0xb6aa65,0xc18a69,0x91aa6a,0xa8bf60,0xe7b977,0xcfaf84,0xc87745][id-5]
@@ -153,6 +159,8 @@ function loadRegion(){
  flush()
  resident(-5,88,id%5,id%4,id%4,id%2,'visitor',.7)
  resident(id===13?5:4,94,(id+2)%5,(id+1)%4,2,0,'visitor',-.54)
+ wanderer(2.72,91.6,2.05,id)
+ wanderer(-2.85,95.2,1.78,id+1)
  for(const obj of scene.children.slice(castStart))obj.userData.north=true
  seed=oldSeed
 }
