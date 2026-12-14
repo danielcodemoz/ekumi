@@ -3163,10 +3163,15 @@ const mats=['wood','clay','fibre']
 const tallDoor=t=>t===9
 const doorFits=(x,z)=>!game.blocks.some(p=>p[0]===x&&p[2]===z&&p[1]===1)
 function nearDoor(){
- return game.blocks.find(([x,y,z,t])=>t===9&&Math.hypot(game.x-x,game.z-z)<2.2)
+ let nearestDoor=null,best=2.2
+ for(const p of game.blocks)if(p[3]===9){
+  const d=Math.hypot(game.x-p[0],game.z-p[2])
+  if(d<best){nearestDoor=p;best=d}
+ }
+ return nearestDoor
 }
 function furnish(x,y,z,t,style=0,preview=false){
- const shape=style>>6,theta=(style&3)*pi/2,paint=glazes[(style>>2)&15]
+ const shape=t<9?style>>6:0,theta=(style&3)*pi/2,paint=glazes[(style>>2)&15]
  const c=paint||palette[t],open=t===9&&game.openDoors.includes(x+','+z)
  if(!preview&&y<2&&!open&&t!==15){
   const id=x*256+z
@@ -3199,12 +3204,36 @@ function furnish(x,y,z,t,style=0,preview=false){
   if(t===6)for(let j=0;j<3;j++)box(j%2?.19:-.19,.167+j/3,0,.02,.33,.998,0xad4936)
  }
  if(t===9){
+  if(style&FITTED){
+   for(const j of [-1,1]){
+    box(0,1.99,j*.50,1.29,.15,.25,paint||teal)
+    box(0,2.115,j*.51,1.46,.09,.34,0xffedc0)
+    for(const side of [-1,1]){
+     box(side*.50,1,j*.50,.105,2,.20,paint||teal)
+     box(side*.50,.12,j*.52,.17,.24,.24,0xffedc0)
+    }
+    if(!open)for(let n=0;n<4;n++)box(0,.35+n*.39,j*.066,.71,.28,.046,0x0d635d)
+   }
+  }
   for(let j of [-1,1])box(j*.46,1,0,.076,2,.27)
   box(0,1.96,0,1,.08,.27)
   box(open?-.43:0,.95,open?.39:0,open?.11:.87,1.92,open?.83:.11,paint||teal)
   box(open?-.34:.32,.94,open?.75:0,.11,.11,.24,gold)
  }
  if(t===10){
+  if(style&FITTED){
+   for(const side of [-1,1]){
+    box(0,-.06,side*.53,1.32,.09,.29,0xffedc0)
+    box(0,1.06,side*.55,1.28,.1,.31,paint||teal)
+    for(let j of [-1,1]){
+     box(j*.65,.5,side*.51,.25,.99,.10,paint||teal)
+     for(let k=0;k<6;k++)box(j*.65,.1+k*.156,side*.57,.19,.075,.049,0x6bc4b0)
+    }
+    box(0,.02,side*.42,1.03,.09,.32,paint||teal)
+    box(0,.97,side*.42,1.03,.09,.32,paint||teal)
+    for(const j of [-1,1])box(j*.464,.5,side*.42,.084,.95,.26,paint||teal)
+   }
+  }
   for(const j of [-1,0,1]){box(j*.453,.5,0,.08,1,.18,paint||white);box(0,.5+j*.45,0,1,.08,.18,paint||white)}
  }
  if(t===11||t===13||t===17){
@@ -3212,20 +3241,31 @@ function furnish(x,y,z,t,style=0,preview=false){
   for(const i of [-1,1])for(const j of [-1,1])box(i*.36,h/2,j*.36,.09,h,.09,wood)
   box(0,h,0,.98,.14,.92)
   if(t===13)box(0,.74,-.4,.92,.57,.1)
+  if(t===17&&style&FITTED){
+   box(0,.57,-.45,.96,.68,.09,wood)
+   box(0,.535,.29,.97,.078,.22,gold)
+   for(const j of [-1,0,1])box(j*.28,.58,.29,.14,.022,.18,0xb94a2c)
+  }
   if(t===17)box(0,.56,-.26,.73,.16,.34,white)
  }
  if(t===12){
-  box(0,.48,0,.46,.59,.43,0xffee78)
+  if(style&FITTED)box(0,.942,0,.11,.2,.11,wood)
+  box(0,.48,0,.46,.59,.43,style&SWITCHED_OFF?0x54514c:paint===glazes[11]?0xf0ffff:0xffee78)
   for(const j of [-1,1])box(0,.48+j*.32,0,.59,.09,.52,paint||teal)
   box(0,.9,0,.25,.16,.09,wood)
  }
  if(t===14){box(0,.5,-.28,.98,1,.19);for(const j of [0,1,2])box(0,.08+j*.43,0,1,.12,.7)
   for(let j=0;j<5;j++)box(-.34+j*.17,.3,.04,.12,.32,.35,[red,gold,teal,white,wood][j])}
+ if(t===15&&(style&FITTED)&&paint===glazes[1]){
+  for(let j=-1;j<=1;j++)box(0,.023,j/3,.996,.046,.33,j?0xbc8854:0xd4a270)
+  return
+ }
  if(t===15){box(0,.045,0,1,.08,1);for(let j of [-1,0,1])box(j*.33,.091,0,.13,.018,.92,gold)}
  if(t===16){box(0,.24,0,.55,.48,.55,paint||red);box(0,.69,0,.51,.49,.46);box(0,.94,0,.19,.19,.19,0xf64e73)}
 }
 const lamp=new T.PointLight(0xffaf46,0,5.8,1.5)
-scene.add(lamp)
+const roomLamp=new T.PointLight(0xffaf46,0,3.6,1.5)
+scene.add(lamp);scene.add(roomLamp)
 let chip=null,dropDelay=0
 const splinters=Array.from({length:12},()=>{const part=group();b(0,0,0,.095,.114,.093,white);const mesh=flush(part,mat,false);part.visible=false;return {part,mesh,time:0}})
 const looseItems=resources.map(([t,a,x,z])=>{const part=group(scene,x,.33,z);b(0,0,0,.47,.32,.39,t===1?red:wood);b(0,0,0,.12,.36,.43,gold);flush(part);part.visible=false;return part})
@@ -3263,9 +3303,39 @@ function workTick(dt){
    if(news.length){save();note(news.join(' · '));tone(578,.12,.065)}
   }
  }
- let closest=7;lamp.intensity=0
- for(const [x,y,z,t] of g.blocks)if(t===12){const d=Math.hypot(g.x-x,g.z-z);if(d<closest){closest=d;lamp.position.set(x,y+1.16,z);lamp.intensity=5.2}}
- const door=by('doorKey');if(door)door.hidden=!nearDoor()||riding
+ let first=null,second=null,d1=7,d2=7
+ for(const p of g.blocks)if(p[3]===12&&!(p[4]&SWITCHED_OFF)){
+  const d=Math.hypot(g.x-p[0],g.z-p[2])
+  if(d<d1){second=first;d2=d1;first=p;d1=d}
+  else if(d<d2){second=p;d2=d}
+ }
+ function lightAt(source,p){
+  if(!p){source.intensity=0;return}
+  const [x,y,z,t,s=0]=p
+  source.position.set(x,y+((s&FITTED)?.12:1.16),z)
+  source.color.set(s&FITTED&&((s>>2)&15)===11?0xe0f4ff:0xffaf46)
+  source.distance=s&FITTED?3.25:5.8
+  source.intensity=s&FITTED?6.2:5.2
+ }
+ lightAt(lamp,first);lightAt(roomLamp,second)
+ const lightButton=by('homeSwitch')
+ if(lightButton){
+  const nearestLight=houseLight()
+  lightButton.hidden=!nearestLight||riding
+  if(nearestLight){
+   const txt=nearestLight[4]&SWITCHED_OFF?L('R · Acender','R · Light on'):L('R · Apagar','R · Light off')
+   if(lightButton.textContent!==txt)lightButton.textContent=txt
+  }
+ }
+ const door=by('doorKey')
+ if(door){
+  const d=nearDoor()
+  door.hidden=!d||riding||building
+  if(d){
+   const label=g.openDoors.includes(d[0]+','+d[2])?L('E · Fechar porta','E · Close door'):L('E · Abrir porta','E · Open door')
+   if(door.textContent!==label)door.textContent=label
+  }
+ }
  const meter=by('chip')
  if(meter)meter.style.width=(chip&&chip.id===hitIndex?100*chip.hits/chip.need:0)+'%'
 }
@@ -3301,7 +3371,7 @@ function changeBlock(remove=false){
  blockAim()
  if(remove&&hitIndex!==-1){
   const [x,y,z,t]=game.blocks[hitIndex]
-  if(t>=9&&game.stock[t-9]>=999)return note(L('Sem espaço na mochila.','Inventory full.'))
+  if(handcrafted(game.blocks[hitIndex])&&game.stock[t-9]>=999)return note(L('Sem espaço na mochila.','Inventory full.'))
   const need=Math.max(1,(t>=9?2:[3,5,3,3,3,1,4,3,6][t])-((game.kit&4)&&game.wear[2]?2:0))
   if(!chip||chip.id!==hitIndex)chip={id:hitIndex,hits:0,need}
   chip.hits++;swing=.43;dustAt(x,y+.6,z,palette[t]);hammer()
@@ -4000,7 +4070,7 @@ function layWalks(a){
  }
  if(a<2){
   if(!a)for(let k=0;k<8;k++)lane(k%2?1.94:-2.37,16-k*6,0,-5.4,k)
-  else for(let k=0;k<5;k++)lane(-69,7+3*k,23,0,k)
+  else for(let k=0;k<5;k++)lane(-69,[6,8,9,19,21][k],23,0,k)
  }else{
   for(let j of [-1,1]){
    for(let k=0;k<4;k++)lane(cx+j*(2.1+k%2*1.36),cz-13+k*8,0,6.6,k+j)
@@ -4628,6 +4698,140 @@ function neighbourCard(p){
  return panel(w.name+' · '+shiftText(),speech(words[shiftNow()])+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
 }
 
+// Fittings supplied with a house can be copied as part of a room. They never
+// consume or refund the player's crafted stock. Low bits still hold finish and yaw.
+const FITTED=512,SWITCHED_OFF=1024
+const fitted=p=>p[3]>=9&&!!(p[4]&FITTED)
+const handcrafted=p=>p[3]>=9&&!fitted(p)
+const houseDefaults=()=>({layout:1,roof:0,wall:11,tiles:2,furniture:1,light:1})
+let homePlan=houseDefaults()
+function homeName(){return homePlan.layout?L('Casa do Pomar','Orchard house'):L('Estúdio','Studio')}
+function homePieces(){
+ const {layout,roof,wall,tiles,furniture,light}=homePlan
+ const r=layout?3:2,d=layout?5:4,entry=layout?-1:0,out=[]
+ const add=(x,y,z,t,dye=0,shape=0,turn=0)=>{
+  out.push([x,y,z,t,(t>=9?FITTED:shape*64)+dye*4+turn])
+ }
+ for(let z=-d;z<=0;z++)for(let x=-r;x<=r;x++){
+  const edge=Math.abs(x)===r,front=z===0,end=z===-d,divide=layout&&x===0&&!front&&!end
+  const door=front&&x===entry||divide&&z===-2
+  const windowCell=edge&&z===-2||end&&Math.abs(x)===1||front&&x===(layout?2:1)
+  if(edge||front||end||divide){
+   const turn=edge||divide?1:0
+   if(door)add(x,0,z,9,4,0,turn)
+   else{
+    add(x,0,z,7,wall)
+    if(windowCell)add(x,1,z,10,4,0,turn)
+    else add(x,1,z,7,wall)
+   }
+   add(x,2,z,7,wall)
+  }else{
+   let t=15,dye=1,turn=0
+   if(furniture){
+    if(x===1&&z===1-d){t=17;dye=4}
+    if(x===-r+1&&z===1-d){t=11;dye=7}
+    if(x===-r+1&&z===2-d){t=13;dye=2;turn=2}
+    if(layout&&x===2&&z===1-d){t=14;dye=7}
+    if(layout&&x===2&&z===-1){t=16;dye=3}
+    if(x===entry&&z===-1)dye=4
+   }
+   add(x,0,z,t,dye,0,turn)
+   if(light&&z===-2&&(layout?Math.abs(x)===1:x===0))add(x,2,z,12,light===1?10:11)
+  }
+  if(roof===0){
+   const h=r-Math.abs(x)
+   for(let j=0;j<h;j++)add(x,3+j,z,7,front||end?wall:tiles)
+   add(x,3+h,z,6,tiles,x?5:1,x<0?3:1)
+  }else if(roof===1){
+   add(x,3,z,7,tiles,1)
+   if(edge||front||end)add(x,4,z,7,wall,4,edge?1:0)
+  }
+ }
+ return out
+}
+function homeSketch(pieces){
+ const col=i=>'#'+glazes[i].toString(16).padStart(6,'0')
+ const {layout,wall,tiles}=homePlan
+ const r=layout?3:2,d=layout?5:4,ox=114,oy=158
+ let cells='',lights=''
+ for(const [x,y,z,t,s] of pieces){
+  const u=ox+x*25,v=oy+z*25
+  const rect=(a,b,w,h,c)=>'<rect x="'+(u+a)+'" y="'+(v+b)+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
+  if(y===2&&t===12)lights+='<circle cx="'+u+'" cy="'+v+'" r="6" fill="'+col((s>>2)&15)+'" stroke="#804220" stroke-width="2"/>'
+  if(y===1&&t===10)cells+=s&1?rect(-3,-11,6,22,'#1daaa8'):rect(-11,-3,22,6,'#1daaa8')
+  if(y!==0)continue
+  cells+=rect(-12,-12,24,24,t===7?col(wall):t===9?'#195353':'#bb976c')
+  if(t===9)cells+=(s&1)?rect(-2,-12,4,24,'#ffc238'):rect(-12,-2,24,4,'#ffc238')
+  if(t===15&&((s>>2)&15)===4)cells+=rect(-8,-9,16,18,col(4))
+  if(t>=11&&t!==15)cells+=rect(-9,-9,18,18,col((s>>2)&15))+(t===17?rect(-6,-7,12,5,'white'):'')
+ }
+ const door=ox-(layout?25:0)
+ return '<svg viewBox="0 0 228 198" role="img" aria-label="'+L('Planta vista de cima','Floor plan')+'"><rect x="'+(ox-r*25-15)+'" y="'+(oy-d*25-15)+'" width="'+(r*50+30)+'" height="'+(d*25+30)+'" fill="'+col(tiles)+'"/>'+cells+lights+'<path d="M'+door+' 176l7 8h-4v8h-6v-8h-4Z" fill="#ffc238"/></svg>'
+}
+function housePanel(){
+ const items=homePieces(),cfg=homePlan
+ const option=(name,label,values)=>'<div class="hOption"><strong>'+label+'</strong><div>'+values.map((v,i)=>btn('b-h-'+name+i,v,cfg[name]===i?'gold':'')).join('')+'</div></div>'
+ const colours=(name,title)=>'<div class="hOption"><strong>'+title+' · '+glazeNames()[cfg[name]]+'</strong><div>'+[11,1,3,2,4,5,6,8].map(i=>'<button data-act="b-h-'+name+i+'" aria-label="'+title+' · '+glazeNames()[i]+'" style="background:#'+glazes[i].toString(16).padStart(6,'0')+'" class="homeColour '+(cfg[name]===i?'chosen':'')+'">'+(cfg[name]===i?'✓':'')+'</button>').join('')+'</div></div>'
+ const left=1000-game.blocks.length
+ return panel(L('Planta da casa','House plan'),'<div class="homeGrid"><div class="sketch">'+homeSketch(items)+'<b>'+homeName()+' · '+(cfg.layout?'7 × 6':'5 × 5')+'</b><small>'+items.length+' '+L('peças','pieces')+' · '+left+' '+L('disponíveis','available')+'</small><small>'+L('A seta indica a entrada.','The arrow marks the entrance.')+'</small></div><div>'+
+ option('layout',L('Divisões','Rooms'),[L('Estúdio','Studio'),L('Sala e quarto','Living room & bedroom')])+
+ option('roof',L('Cobertura','Roof'),[L('Duas águas','Gable'),L('Plana','Flat'),L('Sem tecto','Open')])+
+ colours('wall',L('Paredes','Walls'))+(cfg.roof===2?'':colours('tiles',L('Telhado','Roof colour')))+
+ option('furniture',L('Mobiliário','Furniture'),[L('Vazia','Empty'),L('Mobilada','Furnished')])+
+ option('light',L('Iluminação','Lighting'),[L('Sem luz','None'),L('Quente','Warm'),L('Branca','White')])+
+ '</div></div><p class="homeHelp">'+L('Escolhe «Ir ao Pomar» para procurar espaço livre. Confirma com E no terreno. As peças incluídas não gastam materiais nem voltam à mochila.','Orchard finds a free site. Confirm on site with E. Included fittings neither use nor return crafted stock.')+'</p>'+
+ row(btn('b-tools',L('Voltar','Back')),btn('b-manual',L('Posicionar','Aim manually')),btn('b-orchard',L('Ir ao Pomar','Go to Orchard'),'gold')),'center housePanel')
+}
+function homeAction(a){
+ if(a==='house'){originCell=null;return show('houseplan')}
+ if(mode!=='houseplan')return
+ const change=/^h-(layout|roof|wall|tiles|furniture|light)(\d+)$/.exec(a)
+ if(change){
+  const name=change[1],value=Number(change[2])
+  if(['wall','tiles'].includes(name)?[11,1,3,2,4,5,6,8].includes(value):value<=(['light','roof'].includes(name)?2:1))homePlan[name]=value
+  return show('houseplan')
+ }
+ if(!['manual','orchard'].includes(a))return
+ const prev=brush,rot=quarterTurn
+ brush=10;quarterTurn=0;originCell=null;previewKey=''
+ if(a==='manual')return show('play')
+ // Search without moving the player or saving a trip until we have a valid site.
+ const offsets=[-4,4,-3,3,-2,2,-1,1,0,-5,5]
+ let site=null
+ for(const z of [16,17,15,18,14]){
+  for(const offset of offsets){
+   const x=-58+offset,eyeZ=z+5.6
+   if(occupied(x,eyeZ)||blockers.some(o=>Math.abs(x-o.x)<o.w/2+.30&&Math.abs(eyeZ-o.z)<o.d/2+.30))continue
+   const cells=stampPieces([x,0,z])
+   if(!editError(cells,1,x,eyeZ)&&!game.blocks.some(p=>p[0]===x&&p[2]>z&&p[2]<eyeZ&&p[1]<3)){
+    site=[x,eyeZ];break
+   }
+  }
+  if(site)break
+ }
+ if(!site){
+  brush=prev;quarterTurn=rot
+  return note(homePieces().length+game.blocks.length>1000?L('Limite de 1 000 peças.','1,000 piece limit.'):L('Sem espaço livre no Pomar. Experimenta o estúdio.','No clear site in the Orchard. Try the studio.'))
+ }
+ if(game.area!==1)travel(1)
+ building=true;waypoint=-1;game.x=site[0];game.z=site[1];game.yaw=0;tilt=Math.atan2(1.78,5.6)
+ save();show('play');note(L('E confirma a casa · T roda · Q altera','E confirms · T rotates · Q edits'))
+}
+function houseLight(){
+ let closest=3.6,bulb=null
+ for(const p of game.blocks)if(p[3]===12&&fitted(p)){
+  const d=Math.hypot(game.x-p[0],game.z-p[2])
+  if(d<closest){closest=d;bulb=p}
+ }
+ return bulb
+}
+function switchLight(){
+ if(building||riding||mode!=='play')return
+ const p=houseLight();if(!p)return
+ p[4]^=SWITCHED_OFF
+ rebuildBlocks();tone(320,.06,.05);keep('play',p[4]&SWITCHED_OFF?L('Luz apagada','Light off'):L('Luz acesa','Light on'))
+}
+
 // A missing fifth field is the original cube or furniture, facing forward.
 // Two low bits are quarter turns, next four the finish, high bits the profile.
 const glazes=[0,0xf4deb2,0xb3402c,0xdf842e,0x0b8277,0x205597,0x5e8537,0x784331,0x293148,0xdb6282,0xfaca3d,0xfffaf2]
@@ -4638,35 +4842,39 @@ let brush=0,profile=0,glaze=0,quarterTurn=0,bandHeight=3,originCell=null,bluepri
 const undoStack=[],redoStack=[],blueGhost=group(),glassPreview=new T.MeshBasicMaterial({transparent:true,opacity:.53,depthWrite:false})
 const anchorGlow=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffb718,depthTest:false}))
 anchorGlow.visible=blueGhost.visible=false;scene.add(anchorGlow)
-const validFinish=(t,n)=>Number.isInteger(n)&&n>=0&&(n>>6)<(t<9?8:1)&&n<512&&((n>>2)&15)<glazes.length
+const validFinish=(t,n)=>Number.isInteger(n)&&n>=0&&n<2048&&((n>>2)&15)<glazes.length&&
+ (t<9?n<512:n<64||(n&~63)===FITTED||t===12&&(n&~63)===(FITTED|SWITCHED_OFF))
 function blockStyle(t){return quarterTurn+glaze*4+(t<9?profile*64:0)}
 function startTools(){
  if(editSession!==game){
-  editSession=game;pattern=[];modelId=0;undoStack.length=redoStack.length=0;glaze=quarterTurn=profile=0;bandHeight=3
+  homePlan=houseDefaults();editSession=game;pattern=[];modelId=0;undoStack.length=redoStack.length=0;glaze=quarterTurn=profile=0;bandHeight=3
  }
  originCell=null;brush=0;previewKey='';anchorGlow.visible=blueGhost.visible=false
 }
 function toolPanel(n){
+ if(n==='houseplan'&&building)return housePanel()
  if(n!=='design'||!building)return ''
  const choices=(names,prefix,value)=>'<div class="builderChoices">'+names.map((item,j)=>btn('b-'+prefix+j,item,j===value?'gold':'')).join('')+'</div>'
  return panel(L('Caixa de ferramentas','Builder’s kit'),
  '<div class="tools18"><b>'+materialName(materialIndex)+' · '+(quarterTurn*90)+'°</b>'+
+ btn('b-house',L('Casas · Escolher planta','Houses · Choose a plan'),'homeOpen')+
  choices(brushNames(),'brush',brush)+
  (brush===9?choices(modelNames(),'model',modelId):'')+
  '<p>'+[L('Coloca uma peça com E. R remove.','Place with E. R removes.'),L('Com E marca o início e o fim da linha.','Press E at the first and last points.'),L('Escolhe dois cantos opostos com E.','Pick opposite corners with E.'),L('Marca as duas pontas da base. A parede sobe automaticamente.','Set both ends of the base. The wall grows upwards.'),L('Aponta para uma peça tua e aplica a cor com E.','Aim at your own piece and apply a colour with E.'),L('Aponta e usa E para copiar material, forma, cor e orientação.','Press E to copy material, shape, colour and orientation.'),
  L('Usa E em duas peças nos cantos opostos. Inclui a altura que queres copiar.','Use E on two pieces at opposite corners, including the height to copy.'),
  L('Escolhe a cor e marca duas peças opostas com E. A caixa mostra a área.','Pick a colour and mark opposite pieces with E. The box shows the area.'),
  L('T roda o conjunto. E coloca uma cópia. Podes repetir.','T rotates the group. E places a copy. Repeat to place more.'),
- L('Escolhe o modelo, a cor e o material da primeira barra. T roda. E coloca.','Pick a design, finish and first-belt material. T rotates. E places it.')][brush]+'</p>'+
+ L('Escolhe o modelo, a cor e o material da primeira barra. T roda. E coloca.','Pick a design, finish and first-belt material. T rotates. E places it.'),L('E coloca a casa. T roda. Abre Casas para mudar a planta.','E places the house. T rotates. Open Houses to edit the layout.')][brush]+'</p>'+
  (brush===3?row(btn('b-less','−'),'<b>'+L('Altura','Height')+' '+bandHeight+'</b>',btn('b-more','+')):'')+
  (brush>=4?'':game.belt?'<p>'+L('As peças da bancada mantêm a sua forma.','Crafted furniture keeps its shape.')+'</p>':choices(profileNames(),'shape',profile))+
- ([5,6,8].includes(brush)?(brush===8?'<p>'+L('Peças copiadas','Copied pieces')+' · '+pattern.length+'</p>':''):'<p>'+L('Acabamento','Finish')+' · '+glazeNames()[glaze]+'</p><div class="dyes">'+glazes.map((c,i)=>'<button aria-label="'+glazeNames()[i]+'" style="background:#'+(c||palette[materialIndex]).toString(16).padStart(6,'0')+'" data-act="b-dye'+i+'" class="'+(glaze===i?'picked':'')+'">'+(i===0?'∅':glaze===i?'✓':'')+'</button>').join('')+'</div>')+
+ ([5,6,8,10].includes(brush)?(brush===8?'<p>'+L('Peças copiadas','Copied pieces')+' · '+pattern.length+'</p>':''):'<p>'+L('Acabamento','Finish')+' · '+glazeNames()[glaze]+'</p><div class="dyes">'+glazes.map((c,i)=>'<button aria-label="'+glazeNames()[i]+'" style="background:#'+(c||palette[materialIndex]).toString(16).padStart(6,'0')+'" data-act="b-dye'+i+'" class="'+(glaze===i?'picked':'')+'">'+(i===0?'∅':glaze===i?'✓':'')+'</button>').join('')+'</div>')+
  '<small>'+L('T roda · U desfaz · Y refaz · X cancela a marca. Lotes na Ilha, no Pomar e em Entreáguas.','T rotates · U undoes · Y redoes · X clears the anchor. Plots on the Island, at the Orchard and in Entreáguas.')+'</small></div>'+
  row(btn('b-turn','↻ 90°'),btn('b-land',L('Terrenos','Plots')),btn('play',L('Construir','Build'),'gold')))
 }
 function builderAction(a){
  if(!building)return
  if(a==='tools'){originCell=null;return show('design')}
+ if(a==='house'||mode==='houseplan')return homeAction(a)
  if(a==='undo'||a==='redo')return replayEdit(a==='redo')
  if(a==='drop'){originCell=null;return show('play')}
  if(a==='copy'&&mode==='play'){blockAim();return samplePiece()}
@@ -4702,7 +4910,7 @@ function samplePiece(){
  const p=game.blocks[hitIndex]
  if(!p)return note(L('Aponta para uma peça tua.','Aim at one of your pieces.'))
  const n=p[4]||0
- materialIndex=p[3];game.belt=Number(materialIndex>=9);quarterTurn=n&3;glaze=(n>>2)&15;profile=n>>6
+ materialIndex=p[3];game.belt=Number(materialIndex>=9);quarterTurn=n&3;glaze=(n>>2)&15;profile=materialIndex<9?n>>6:0
  brush=0;originCell=null;shadeKey=-1;show('play');note(materialName(materialIndex)+' · '+glazeNames()[glaze])
 }
 function planPieces(cell){
@@ -4722,8 +4930,8 @@ function planPieces(cell){
  }
  return out
 }
-function editError(cells){
- if(game.area>2)return L('Q → Terrenos · escolhe onde construir','Q → Plots · choose a building site')
+function editError(cells,area=game.area,px=game.x,pz=game.z){
+ if(area>2)return L('Q → Terrenos · escolhe onde construir','Q → Plots · choose a building site')
  if(brush===9&&game.belt)return L('Z · Usa a primeira barra.','Z · Use the first belt.')
  if(!cells.length)return L('Aponta para um terreno verde.','Aim at a green plot.')
  if(cells.length+game.blocks.length>1000)return L('Limite de 1000 peças.','1,000 piece limit.')
@@ -4735,9 +4943,9 @@ function editError(cells){
  }
  for(const p of cells){
   const [x,y,z,t]=p
-  if(t>=9&&--supplies[t-9]<0)return L('Falta uma peça','Missing item')+' · '+materialName(t)+' · K'
+  if(handcrafted(p)&&--supplies[t-9]<0)return L('Falta uma peça','Missing item')+' · '+materialName(t)+' · K'
   if(!goodBlock(p)||blockers.some(o=>Math.abs(x-o.x)<o.w*.5+.49&&Math.abs(z-o.z)<o.d*.5+.49))return L('Fora do terreno ou sobre um obstáculo.','Off plot or blocked.')
-  if(y<3&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)return L('Dá um passo atrás.','Step back.')
+  if(y<3&&Math.abs(px-x)<.82&&Math.abs(pz-z)<.82)return L('Dá um passo atrás.','Step back.')
   if(t===9&&(y!==0||filled.has(key(x,1,z))))return L('Reserva dois espaços para a porta.','Leave two cells for a door.')
   if(filled.has(key(x,y,z)))return L('Espaço ocupado.','Space occupied.')
   filled.add(key(x,y,z))
@@ -4777,7 +4985,7 @@ function designPieces(){
 function stampPieces(cell){
  if(!cell)return []
  const [u,v,w]=cell,turn=quarterTurn
- return (brush===8?pattern:designPieces()).map(([x,y,z,t,s=0])=>{
+ return (brush===10?homePieces():brush===8?pattern:designPieces()).map(([x,y,z,t,s=0])=>{
   const [a,b]=[[x,z],[z,-x],[-x,-z],[-z,x]][turn]
   return [u+a,v+y,w+b,t,(s&~3)|((s+turn)&3)]
  })
@@ -4800,6 +5008,10 @@ function groupAction(){
  if(brush>=8){
   const error=editError(blueprint)
   if(error)return note(error)
+  if(brush===10){
+   commitEdit([],blueprint)
+   return note(L('G sai da construção · E abre a porta · R muda a luz','G exits build mode · E opens the door · R toggles the light'))
+  }
   return commitEdit([],blueprint)
  }
  const end=game.blocks[hitIndex]
@@ -4819,6 +5031,7 @@ function groupAction(){
 }
 function previewGroup(point){
  const old=game.blocks[hitIndex],select=brush<8
+ if(brush===10&&point&&point[1]!==0)point=null
  blueprint=select?selectedPieces(old):stampPieces(point)
  const error=select?(old?'':L('Aponta para uma peça tua.','Aim at your own piece.')):editError(blueprint)
  const key=[blockVersion,brush,modelId,materialIndex,glaze,quarterTurn,originCell,point,hitIndex,error].join('|')
@@ -4827,7 +5040,7 @@ function previewGroup(point){
   if(select){
    const tint=brush===7?glazes[glaze]:0x42efcb
    for(const [x,y,z,t] of blueprint)b(x,y+.5,z,1.014,1.014,1.014,tint||palette[t])
-  }else for(const [x,y,z,t,s] of blueprint)furnish(x,y,z,t,s,true)
+  }else if(!error)for(const [x,y,z,t,s] of blueprint)furnish(x,y,z,t,s,true)
   flush(blueGhost,glassPreview,false)
  }
  glassPreview.color.set(0xffffff)
@@ -4835,7 +5048,7 @@ function previewGroup(point){
  blueGhost.visible=!error&&!!blueprint.length
  if(select){outline.visible=false;boxPreview(old)}
  else {anchorGlow.visible=false;outline.material.color.set(error?0xff6547:0x8effcc)}
- const label=brush===9?modelNames()[modelId]:brushNames()[brush]
+ const label=brush===10?homeName():brush===9?modelNames()[modelId]:brushNames()[brush]
  const hint=select?(originCell?L('E · 2.º canto','E · 2nd corner'):L('E · 1.º canto','E · 1st corner')):quarterTurn*90+'° · '+L('E coloca','E places')
  const status=label+(brush===7?' · '+glazeNames()[glaze]:'')+' · '+(error||hint+' · ×'+blueprint.length)
  const el=by('aimText')
@@ -4879,15 +5092,15 @@ function previewBuild(point,hit){
  return msg
 }
 function finishEdit(){
- chip=null;originCell=null;previewKey='';rebuildBlocks();save();show('play');previousAim='';blockAim()
+ chip=null;originCell=null;previewKey='';rebuildBlocks();if(game.area<=2)layWalks(game.area);save();show('play');previousAim='';blockAim()
 }
 function applyEdit(before,after){
  // Commit a whole selection at once. Inventory changes by the net count of each recipe.
  const remove=new Set(before),rest=game.blocks.filter(p=>!remove.has(p))
  if(rest.length+before.length!==game.blocks.length||rest.length+after.length>1000)return false
  const stock=game.stock.slice()
- for(const p of before)if(p[3]>=9)stock[p[3]-9]++
- for(const p of after)if(p[3]>=9)stock[p[3]-9]--
+ for(const p of before)if(handcrafted(p))stock[p[3]-9]++
+ for(const p of after)if(handcrafted(p))stock[p[3]-9]--
  if(stock.some(n=>n<0||n>999))return false
  for(const p of after)if(p[1]<3&&Math.abs(p[0]-game.x)<.82&&Math.abs(p[2]-game.z)<.82&&p[3]!==15)return false
  game.stock=stock;game.blocks=rest.concat(after)
@@ -4938,7 +5151,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.19 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.20 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -4998,6 +5211,7 @@ function show(next){
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button>'+(s.tracking?'<button hidden class="jobstop" id="checkin" data-act="l-stop">'+key('X')+L('Registar','Check in')+'</button>':'')+'<button hidden id="readnote" data-act="l-pick">'+key('L')+L('Ler carta','Read letter')+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button><div class="nearby"><button hidden id="usekit" data-act="l-use"></button><button hidden id="person" data-act="l-conduct">'+key('N')+L('Morador','Resident')+'</button></div>'
   html+=vitalHUD()
+  if(!building)html+='<button hidden id="homeSwitch" data-act="light-switch"></button>'
   if(building)html+=buildBar()
   if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
  }else if(next==='build'){
@@ -5006,7 +5220,7 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.19 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.20 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -5084,6 +5298,7 @@ function act(a){
  if(a.startsWith('hall-'))return visitAct(a.slice(5))
  if(a.startsWith('z-'))return dailyAct(a.slice(2))
  if(a.startsWith('shop-'))return shopAct(a.slice(5))
+ if(a==='light-switch')return switchLight()
  if(a.startsWith('w-'))return workAct(a.slice(2))
  if(a.startsWith('car-'))return fleetAct(a.slice(4))
  chime()
@@ -5199,6 +5414,7 @@ addEventListener('keydown',e=>{
   }
   if(k==='KeyO'&&!building)return shopAct('open')
   if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyR'&&!building)return switchLight()
   if(k==='KeyK')return workAct('craft')
   if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
@@ -5294,8 +5510,8 @@ function updateHints(){
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||game.roam&&waypoint<0
- el.hidden=building
+ pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ el.hidden=building||!!nearDoor()&&!riding
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))

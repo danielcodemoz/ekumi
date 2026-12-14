@@ -116,3 +116,11 @@ Em G, abre Q e escolhe Modelos para colocar uma varanda, uma banca ou um pórtic
 Em Copiar área, usa E em duas peças nos cantos opostos da caixa, incluindo a altura. Colar fica activo após a segunda marca. A primeira marca define o eixo horizontal da rotação, com a base à altura da peça mais baixa dos dois cantos. U desfaz e Y refaz o conjunto. O histórico e a cópia existem apenas na sessão dessa partida. Em Pintar área, escolhe o acabamento antes de marcar os cantos.
 
 O teste de navegador `node tests/groups.cjs` cobre a selecção, a rotação, a pintura, os modelos, o inventário e a recuperação da partida. Usa Playwright e CHROME_EXE.
+
+## 0.20 · Casas no modo de construção
+
+Abre G → Q → Casas. O estúdio ocupa 5 × 5 e a casa com duas divisões ocupa 7 × 6. A planta permite escolher paredes, cobertura, mobiliário e luz. Ir ao Pomar procura uma posição livre sem construir. Posicionar permite escolher o local com a mira. Usa T para rodar, E para confirmar, U para desfazer e Y para refazer.
+
+Sai com G. E abre ou fecha a porta mais próxima. R acende ou apaga a luz mais próxima. Ao construir, R mantém a função de remoção. Os elementos fornecidos com a planta não usam o inventário da bancada. O limite continua a ser 1 000 peças.
+
+O teste de navegador `node tests/homes.cjs` usa Playwright e CHROME_EXE. Inclui a colocação de duas casas, a passagem por duas portas, as luzes, o inventário e o restauro. As gravações da 0.19 continuam válidas. Usa a 0.20 para reabrir gravações que incluam as novas casas.

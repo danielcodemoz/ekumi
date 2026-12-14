@@ -44,6 +44,7 @@ addEventListener('keydown',e=>{
   }
   if(k==='KeyO'&&!building)return shopAct('open')
   if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyR'&&!building)return switchLight()
   if(k==='KeyK')return workAct('craft')
   if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
@@ -139,8 +140,8 @@ function updateHints(){
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||game.roam&&waypoint<0
- el.hidden=building
+ pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ el.hidden=building||!!nearDoor()&&!riding
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
