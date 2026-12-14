@@ -118,4 +118,4 @@ A M25, «O nome escolhido», abre o Acto IV. A chamada com o Dário fica dispon�
 
 A M26, «Uma dívida antiga», leva a Elisa a investigar quatro recibos com o jogador. O percurso passa pela cooperativa, pela biblioteca e pelo condutor. Os totais permanecem no diário sem divulgar nomes. As histórias S41 e S42 abrem o talhão e a biblioteca ambulante. O muro da biblioteca revela um décimo desenho depois da chuva.
 
-Há 21 zonas, 26 missões principais, 24 histórias locais e 21 cartas. A próxima etapa prevista é a M27, «O segundo prato», em Chókwè.
+Há 22 zonas, 27 missões principais, 26 histórias locais e 22 cartas. Em Chókwè já se pode jogar a M27, «O segundo prato», organizar turnos de rega e levar arroz à feira. A próxima etapa prevista é a M28, «A marca por baixo da cadeira», na Matola.

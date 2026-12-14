@@ -11,7 +11,7 @@ function validXai(g){
  range(g.sortedSlips,4)&&range(g.paired,4)&&range(g.review,2)&&
  (!g.sortedSlips||g.audit>=1)&&(!g.paired||g.audit>=3)&&
  (g.sortedSlips===4)===(g.audit>=3)&&(g.paired===4)===(g.audit>=7)&&
- !!g.review===(g.audit===15)&&!!g.review===(g.reports===18)&&
+ !!g.review===(g.audit===15)&&!!g.review===(g.reports>=18)&&
  typeof s==='string'&&/^[0-3]{0,3}$/.test(s)&&new Set(s).size===s.length&&
  (!s||done||g.side===21)&&(!(done||g.side===21&&g.progress>0)||rotationOK(s))&&
  range(g.harvestShow,2)&&!!g.harvestShow===done&&range(g.plotPhase,3)&&(done||!g.plotPhase)&&
