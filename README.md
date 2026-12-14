@@ -1,6 +1,16 @@
-# EKUMI · Ilha de Moçambique
+# EKUMI · A Carruagem Zero
 
-Protótipo 0.4 para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.5 · Acto I para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## Às 05h17
+
+O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Escolhe investigar ou explorar primeiro. A Ilha, a Baía do Pomar, Mossuril e Nampula ficam acessíveis a partir dos terminais. As localidades são cenários compactos de ficção. A viagem de barco entre a Ilha e o pomar é animada. As outras ligações são rápidas, gratuitas e reversíveis.
+
+J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta de Salimo fica disponível em Mossuril e Nampula. Na pensão de Entreáguas, Bina precisa de um quarto para uma família. Na banca amarela há um músico à procura de uma mala trocada.
+
+A campanha cobre M01–M08. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Nacala é uma pista para o próximo acto.
+
+Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Volta a Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
 
 ## Jogar
 
@@ -27,6 +37,7 @@ Três partidas por perfil. Gravação automática nas transições e a cada minu
 ## Compilar e verificar
 
 - Node.js 24, `node build.mjs` gera o JS a partir de src e actualiza a versão da cache. Three.js r160 está incluído em dist com a respectiva licença. Sem pedidos a CDN.
+- `node tests/story.cjs` exercita o percurso, as alternativas gratuitas e a migração sem precisar de renderizar gráficos.
 - Com Playwright e o Chromium instalados, `node tests/check.cjs` serve localmente e percorre a missão, gravação, importação, troca de idioma, recuperação offline e fortaleza. CHROME_EXE pode indicar um Chromium já instalado.
 - Windows x64 com Rust, MSVC e WebView2, `cd desktop` e `cargo build --release --locked`. O binário inclui os recursos de dist.
-- O protótipo contém uma interpretação livre da Ilha e de uma baía continental, com casas modulares. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.
+- O protótipo contém cinco zonas com casas modulares na Ilha. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.

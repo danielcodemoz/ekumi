@@ -27,6 +27,7 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
   if(k==='KeyG')return toggleBuilding()
@@ -38,7 +39,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyM')show('map')
   if(k==='KeyI')show('bag')
   if(k==='KeyB')nearest()===3&&!building?interact():toggleBuilding()
- }else if((mode==='map'&&k==='KeyM'||mode==='bag'&&k==='KeyI')&&!e.repeat)show('play')
+ }else if((mode==='book'&&k==='KeyJ'||mode==='map'&&k==='KeyM'||mode==='bag'&&k==='KeyI')&&!e.repeat)show('play')
  else if(mode==='build'&&!e.repeat){
   if(k==='KeyR')editBuild('turn')
   if(k==='KeyZ')editBuild('undo')
@@ -97,7 +98,7 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- pin.hidden=near===i||building||game.roam&&waypoint<0
+ pin.hidden=game.broadcast>0&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -107,7 +108,7 @@ function advance(dt){
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
  const sprint=Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight')
- let speed=(sprint?6:3.7)*dt/Math.max(1,d)
+ let speed=(riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
  if(free(g.x+dx,g.z))g.x+=dx
@@ -122,12 +123,12 @@ function advance(dt){
   if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);stepSound(g.x,g.z,true)}
  }
  stomp=Math.max(0,stomp-dt)
- if(!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
+ if(!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  hero.root.position.set(g.x,0,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
- hero.body.position.y+=jump-stomp*.4
+ cyclePose();hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
  let len=zoom*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
  // Pull the camera forward rather than passing through a house.
@@ -152,6 +153,7 @@ function frame(ms){
  if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
+ if(mode!=='play')bicycle.visible=false
  if(mode==='create'){
   let portrait=innerWidth/innerHeight<.8
   hero.root.position.set(-.1,0,21.9);hero.root.rotation.y=createRot;hero.pose(0,0)

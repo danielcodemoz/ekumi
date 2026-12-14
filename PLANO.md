@@ -4,7 +4,16 @@
 
 O jogador pode viver de actividades locais, construir e viajar sem aceitar a história. Cada região deve ter pelo menos uma actividade autónoma, um local para construir, um segredo e um transporte de regresso disponível sem dinheiro. Não condicionar o acesso a novas regiões à conclusão da casa.
 
-## Hoje · protótipo 0.4
+## Acto I · edição 0.5
+
+- M01 · Entreáguas. Mala, relógio, testemunho de Bina. S01 e S02 são opcionais.
+- M02–M04 · Ilha e Baía do Pomar. Amina, talão da banca, colheita e origem da fotografia.
+- M05–M06 · Oficina e fortaleza. Maquete gratuita, compra ou recolha. A casa e o desenho podem ser descobertos antes da investigação.
+- M07 · Mossuril. Três paragens e a bicicleta de Salimo.
+- M08 · Nampula. A fita e o mapa ferroviário. A última escolha muda a forma como chega o recado.
+- As localidades são interpretações compactas. O respeito mostrado nesta versão soma apenas os primeiros trabalhos. A campanha nacional e o restante plano continuam em desenvolvimento.
+
+## Base herdada do protótipo 0.4
 
 - **I · A encomenda** — Atrasou-se a entrega de mangas. Amina apresenta a ligação ao continente. Safina orienta a recolha de dois cestos no pomar e Celina paga 150 MT no mercado da Ilha.
 - **II · Casa própria** — Lina vende um conjunto de seis peças por 600 MT. Com um saldo inicial de 500 MT, o jogador pode financiar a casa pela encomenda, pela pesca ou pela recolha de madeira.
