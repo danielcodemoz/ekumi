@@ -1,11 +1,26 @@
 // A single region is built on this stage. Release its geometry on departure.
 let loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
 const swimming=()=>game.area===5&&game.z<76.6&&Math.abs(game.x)<13.95
+// Underside of the water, rendered only during a dive.
+const ceiling=new T.Mesh(new T.PlaneGeometry(68,68),new T.ShaderMaterial({
+ side:T.DoubleSide,uniforms:{clock:{value:0}},
+ vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 p;uniform float clock;
+ void main(){
+  vec2 q=floor(p*vec2(3.,8.))*.25;
+  float ripple=sin(q.x*2.+clock+sin(q.y*4.))+cos(q.y*2.+clock*.68+q.x);
+  vec3 light=mix(vec3(.05,.58,.62),vec3(.55,.92,.81),smoothstep(.4,1.94,ripple));
+  gl_FragColor=vec4(mix(light,vec3(.031,.404,.467),smoothstep(2.,17.,distance(cameraPosition.xz,vec2(p.x,71.-p.y)))),1.);
+ }`
+}))
+ceiling.rotation.x=-pi/2;ceiling.position.set(0,-.45,71);ceiling.visible=false;scene.add(ceiling)
 function surfaceNow(){
+ ceiling.visible=false;sky.visible=true;scene.background.setHex(0xffe3b2)
  submerged=false;ocean.visible=true;scene.fog.color.setHex(0xffbc91);scene.fog.density=.0145
 }
 function waterPose(){
- if(!swimming()){if(submerged)surfaceNow();return}
+ hero.spot.visible=!swimming()
+ if(!swimming()){if(submerged){surfaceNow();if(mode==='play')show('play')}return}
  riding=false;jump=lift=0
  hero.root.position.y=(submerged?-4.32:-1.64)+sin(game.seconds*3)*.065
  hero.body.rotation.x=.73+walkMix*.4
@@ -15,10 +30,11 @@ function waterPose(){
   hero.legs[i].rotation.x=.26+cos(game.seconds*5+i*pi)*.43
  }
  if(submerged){
+  sky.visible=false;ceiling.visible=true;ceiling.material.uniforms.clock.value=game.seconds;scene.background.setHex(0x086777)
   scene.fog.color.setHex(0x086777);scene.fog.density=.082;ocean.visible=false
-  const ax=sin(game.yaw),az=-cos(game.yaw),d=game.first?0:3.9
-  camera.position.set(game.x-ax*d,game.first?-3.07:-2.3,game.z-az*d)
-  camera.lookAt(game.x+ax*1.5,-3.75,game.z+az*1.5)
+  const ax=sin(game.yaw),az=-cos(game.yaw),d=game.first?0:3.9,side=game.first?0:1.85
+  camera.position.set(game.x-ax*d-az*side,game.first?-3.07:-2.3,game.z-az*d+ax*side)
+  camera.lookAt(game.x+ax*2.7,-3.75,game.z+az*2.7)
  }else if(game.first)camera.position.y=.32
  else camera.position.y=Math.max(.7,camera.position.y-.7)
 }
