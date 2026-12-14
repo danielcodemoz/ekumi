@@ -105,6 +105,7 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .pierShow.ckDash{bottom:auto;top:max(12px,env(safe-area-inset-top));max-width:94vw}.pierShow.ckDash button{width:auto;min-width:88px;white-space:nowrap}.pierShow.ckDash b{flex-basis:auto;white-space:nowrap}
 @media (max-width:700px){#ui:has(.ckDash) #stick{display:block;bottom:5%}}
 
+.mtSketch,.mtMeasure{background:#fee7b6;color:#20372d;padding:12px;margin:.7em 0;text-align:center}.mtSketch span{display:block;font-size:2em}.mtMeasure{padding:9px 0;border-inline:4px solid #ac542d}.mtMeasure b{display:block;background:#17675b;color:white;margin:auto;min-height:2.2em;line-height:2.2em;transition:width .2s}
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 
@@ -333,3 +334,8 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
 .bayShow b{background:#103c40;color:#fff2c9;padding:14px 18px;border-left:5px solid #ffc75a}
 @keyframes bayCue{to{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.bayScore .now{animation:none}}
+
+#brake{display:none;pointer-events:auto;touch-action:none;position:fixed;bottom:25%;right:4vw;padding:.9em 1.1em;background:#99372b;border:2px solid #fff9;border-radius:30px;color:#fff;min-height:46px}
+#brake:active{background:#f5ba49;color:#172f39}
+@media (pointer:coarse),(max-width:700px){#ui #brake{display:block}#ui #stick{display:block}#ui #speedo{bottom:39%}}
+@media (max-height:490px){#ui #brake{bottom:31%}#ui #speedo{bottom:49%}}

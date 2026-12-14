@@ -12,7 +12,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.29 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.30 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -62,7 +62,7 @@ function show(next){
  ui.classList.remove('scenic');outline.visible=false;previousAim=''
  clearInterval(writing);if(next==='map'&&mode!=='map')chosen=destination();lastRadar=-1
  if(['create','title','sailing'].includes(next))envelope.visible=false
- keys.clear();joyX=joyY=0;drag=null;stickId=null;mode=next
+ cancelMotion();mode=next
  if(leavingConcert)curtain()
  let html='',s=game
  document.documentElement.lang=en?'en':'pt-MZ'
@@ -79,7 +79,7 @@ function show(next){
  }else if(next==='play'){
   let title=waypoint>=0?region()+' · '+spotName(waypoint):s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
   html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone" title="'+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'">'+money()+'<small>'+key('P')+(s.dayMinute>=0?'<span id="dayClock">'+clockText()+'</span>':s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':'<button id="board" data-act="vehicle"></button>')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><div class="contextDock"><button hidden class="gold" id="prompt" data-act="interact"></button><button hidden id="moreActions" data-act="more" aria-label="'+L('Mais acções','More actions')+'"></button></div><div class="touch" id="stick"><i></i></div>'
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':'<button id="board" data-act="vehicle"></button>')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><div class="contextDock"><button hidden class="gold" id="prompt" data-act="interact"></button><button hidden id="moreActions" data-act="more" aria-label="'+L('Mais acções','More actions')+'"></button></div><div class="touch" id="stick"><i></i></div>'+(riding?brakeControl():'')
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button>'
   html+=vitalHUD()
@@ -91,7 +91,7 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.29 · '+L('Actos I a III e início do IV','Acts I to III and the start of IV')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.30 · '+L('Actos I a III e início do IV','Acts I to III and the start of IV')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -181,6 +181,7 @@ function act(a){
  if(a.startsWith('w-'))return workAct(a.slice(2))
  if(a.startsWith('car-'))return fleetAct(a.slice(4))
  chime()
+ if(a.startsWith('mt-'))return mtAct(a.slice(3))
  if(a.startsWith('ck-'))return ckAct(a.slice(3))
  if(a.startsWith('xx-'))return xaiAct(a.slice(3))
  if(a.startsWith('mx-'))return maxixeAct(a.slice(3))
@@ -240,7 +241,7 @@ function act(a){
  case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'streetRoute':chosen=6;return act('orient')
  case 'orient':{
-  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=27)return followStory()
+  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=28)return followStory()
   waypoint=chosen;lastRadar=-1
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')

@@ -17,9 +17,10 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if((mode==='play'||mode==='ckDrive')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault()
  if(mode==='ckDrive'){
   if(['KeyF','Escape'].includes(k)&&!e.repeat){e.preventDefault();return ckAct('park')}
-  if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){keys.add(k);e.preventDefault()}
+  if(['Space','KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){keys.add(k);e.preventDefault()}
   return
  }
  if(mode==='ckField'&&k==='KeyF'&&!e.repeat){e.preventDefault();return ckAct('drive')}
@@ -96,11 +97,13 @@ addEventListener('keydown',e=>{
  }
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',()=>{keys.clear();drag=null;stickId=null;joyX=joyY=0;if(['play','build'].includes(mode))save()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['play','build'].includes(mode))save()})
+addEventListener('blur',()=>{cancelMotion();if(['play','build'].includes(mode))save()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelMotion();if(['play','build'].includes(mode))save()}})
 setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
 addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
 addEventListener('pointerdown',e=>{
+ const pedal=e.target.closest('#brake')
+ if(pedal){pedalId=e.pointerId;pedal.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(e.target.closest('button,section'))return
  if(mode==='play'&&envelope.visible&&nearPaper()&&e.target===renderer.domElement){
   const ndc=v.copy(envelope.position).project(camera)
@@ -108,7 +111,7 @@ addEventListener('pointerdown',e=>{
  }
  if(building&&mode==='play'&&e.button===1){e.preventDefault();return builderAction('copy')}
  if(building&&mode==='play'&&e.button===2){changeBlock(true);return}
- if(e.target.closest('#stick')){stickId=e.pointerId;return}
+ if(e.target.closest('#stick')){stickId=e.pointerId;readStick(e);by('stick').setPointerCapture(e.pointerId);return}
  if(mode==='build'&&e.target===renderer.domElement&&e.button===0){
   if(!game.parts){
    const ray=new T.Raycaster()
@@ -122,22 +125,20 @@ addEventListener('pointerdown',e=>{
  }else if(mode==='play'||mode==='create')drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0}
 })
 addEventListener('pointermove',e=>{
- if(e.pointerId===stickId&&by('stick')){
-  const rect=by('stick').getBoundingClientRect(),x=e.clientX-rect.left-60,y=e.clientY-rect.top-60,d=Math.max(40,Math.hypot(x,y))
-  joyX=x/d;joyY=-y/d;by('stick').firstChild.style.transform='translate('+joyX*35+'px,'+(-joyY*35)+'px)'
- }
+ if(e.pointerId===stickId&&by('stick'))readStick(e)
  if(!drag||drag.id!==e.pointerId)return
- if(mode==='play'){const angle=game.yaw+(e.clientX-drag.x)*.007;if(!motor||clearRide(game.x,game.z,angle,motor))game.yaw=angle;tilt=clamp(tilt+(e.clientY-drag.y)*.004,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
+ if(mode==='play'){const delta=(e.clientX-drag.x)*.007;if(riding)lookAside=clamp(lookAside+delta,-2.7,2.7);else game.yaw+=delta;tilt=clamp(tilt+(e.clientY-drag.y)*.004,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
  if(mode==='create')createRot+=(e.clientX-drag.x)*.015
  drag.x=e.clientX;drag.y=e.clientY
 })
 renderer.domElement.addEventListener('contextmenu',e=>{if(building)e.preventDefault()})
-function release(e){if(drag?.id===e.pointerId){
+function release(e){if(e.pointerId===pedalId)pedalId=null;
+if(drag?.id===e.pointerId){
  if(e.type==='pointerup'&&building&&drag.total<5&&mode==='play')changeBlock(false)
  drag=null
 }
  if(stickId===e.pointerId){stickId=null;joyX=joyY=0;if(by('stick'))by('stick').firstChild.style.transform=''}}
-addEventListener('pointerup',release);addEventListener('pointercancel',release)
+addEventListener('lostpointercapture',release);addEventListener('pointerup',release);addEventListener('pointercancel',release)
 // Keep the shortcut, touch prompt and menu on the same ordered list.
 // A tracked stop takes precedence. Optional actions remain available through Q.
 function nearbyActions(near=nearest()){
@@ -225,7 +226,7 @@ function quickPage(){
   '<p class="mini">'+controlHelp()+'</p>'+btn('play',L('Voltar ao jogo','Back to game'),'full gold'),'center quick')
 }
 function controlHelp(){
- return L('E interage, lê e usa utensílios. F entra ou sai de veículos e abre a garagem à distância. Q mostra as acções. Esc volta ou pausa.','E interacts, reads and uses tools. F gets in or out of vehicles and opens the garage from a distance. Q shows actions. Esc goes back or pauses.')
+ return L('E interage, lê e usa utensílios. F entra ou sai de veículos e abre a garagem à distância. Q mostra as acções. Espaço trava. S trava e depois faz marcha-atrás. Esc volta ou pausa.','E interacts, reads and uses tools. F gets in or out of vehicles and opens the garage from a distance. Q shows actions. Space brakes. S slows down then reverses. Esc goes back or pauses.')
 }
 function updateHints(){
  radar()
@@ -245,7 +246,7 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===19&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===20&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -254,16 +255,11 @@ function advance(dt){
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
  const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
- let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
- let px=g.x,pz=g.z
- if(!swimming()&&shoreMix>0)speed*=.31
- const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
+ const px=g.x,pz=g.z
  if(riding&&[14,15].includes(g.area)&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
- if(motor)drive(dt,f,r)
- else{
-  if(stepAllowed(g.x+dx,g.z))g.x+=dx
-  if(stepAllowed(g.x,g.z+dz))g.z+=dz
- }
+ if(riding)drive(dt,f,r)
+ else footStep(dt,f,r,sprint)
+ const dx=g.x-px,dz=g.z-pz
  g.seconds+=dt;tickClock(dt);checkReply(g)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
@@ -278,12 +274,15 @@ function advance(dt){
  if(!swimming()&&shoreMix===0&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  const deck=deckLevel(g.x,g.z)
  hero.root.position.set(g.x,deck,g.z)
- hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
+ hero.root.rotation.y=faceSmooth(hero.root.rotation.y,riding?pi-g.yaw:travel>.00001?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
+ if(riding)hero.root.rotation.y=pi-g.yaw
  cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
- let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
+ if(!drag)lookAside*=Math.exp(-dt*6)
+ const gaze=g.yaw+lookAside
+ let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(gaze),az=cos(gaze)
  if([14,15].includes(g.area)&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
@@ -291,6 +290,9 @@ function advance(dt){
   if(streetBlocked(x,z)||blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
      occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
  }
+ // Retract immediately near a wall, ease back out after clearing it.
+ armLength=armLength&&armLength<len?len+(armLength-len)*Math.exp(-dt*9):len
+ len=armLength
  hero.root.visible=len>1.95&&motor!==3
  camera.position.set(g.x+ax*len,deck+1.43+len*Math.tan(tilt),g.z+az*len)
  camera.lookAt(g.x-ax*(1.9+chase),deck+1.16,g.z-az*(1.9+chase))
@@ -299,7 +301,7 @@ function advance(dt){
   hero.root.visible=false
   const eye=deck+(motor===3?1.46:1.78)+jump+(riding?0:.023*walkMix*sin(step*2))
   camera.position.set(g.x,eye,g.z)
-  camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
+  camera.lookAt(g.x+sin(gaze)*cos(tilt),eye-sin(tilt),g.z-cos(gaze)*cos(tilt))
  }
  waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }

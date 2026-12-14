@@ -47,7 +47,7 @@ function callSign(){tone(392,.18,.065);tone(392,.18,.065,.25);tone(587.33,.58,.0
 function dondoAct(a){
  const g=game
  if(mode==='book'&&a==='shirt'&&g.errands&2048){
-  g.jersey=!g.jersey;const yaw=hero.root.rotation.y;rebuildHero(g);hero.root.rotation.y=yaw;return keep()
+  g.mtShirt=false;g.jersey=!g.jersey;const yaw=hero.root.rotation.y;rebuildHero(g);hero.root.rotation.y=yaw;return keep()
  }
  if(g.area!==15)return
  if(mode==='penalties'&&/^shot[012]$/.test(a))return kick(Number(a[4])-1)

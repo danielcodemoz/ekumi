@@ -29,7 +29,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<22;area++){
+ for(let area=0;area<23;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -318,6 +318,36 @@ for(const route23 of [3,4]){
  }
  hit(13);click('play');vehicleAction();assert.equal(mode,'ckDrive');click('ck-park');hit(14,'play')
  assert(valid(game));console.log('PASS S43/S44 · dry and wet, payment, marks, tractor, three fairs')
+ const legacy29=structuredClone(game)
+ for(const k in mtDefaults())delete legacy29[k]
+ assert(valid(legacy29)&&legacy29.stamp===0);game=legacy29;show('play');journey(22);checkpoint(28)
+ const chairCash=game.coins
+ const makeChair=()=>{
+  hit(8,'l-job24');click('l-follow');hit(8,null,true);click('mt-measure')
+  hit(9,null,true);click('mt-size3');click('mt-fit');assert.equal(game.progress,1)
+  click('mt-size2');click('mt-fit');hit(8,null,true);click('mt-deliver')
+  assert.equal(game.coins,chairCash+130);hit(9,'mt-design');click('mt-high');assert.equal(game.seatStyle,2)
+ }
+ if(bright)makeChair()
+ hit(0,'mt-pass')
+ if(!bright){hit(1,'mt-circle');assert.equal(game.stamp,1);click('mt-mark')}
+ hit(2,'mt-signed');journey(21);journey(22);assert.equal(game.stamp,7)
+ hit(3,'mt-after');assert.equal(game.stamp,7);click('mt-before');hit(4,bright?'mt-team':'mt-joint')
+ checkpoint(29);assert.equal(game.credit,bright?1:2);click('book');assert(ui.innerHTML.includes(mtSummary()));click('play')
+ if(!bright)makeChair()
+ assert(!valid({...game,credit:0}));assert(!valid({...game,stamp:7}));assert(!valid({...game,fitWidth:2}))
+ console.log('PASS M28 both paths, S45, 0.29 save, one payment and workshop')
+ const courtStart=structuredClone(game)
+ for(const v of [1,2,3]){
+  game=structuredClone(courtStart);show('play');hit(10,'l-job25');click('l-follow')
+  hit(10,null,true);click('mt-hear');hit(11,null,true);click('mt-stairs');assert.equal(game.progress,1)
+  click('mt-ramp');hit(12,null,true);click('mt-vote'+v);assert.equal(game.yard,v)
+  hit(12,'mt-meet');click('play');hit(12);assert(!ui.innerHTML.includes('data-act="mt-meet"'));click('mt-shirt');assert(game.mtShirt)
+  click('book');click('mt-shirt');assert(!game.mtShirt);assert.equal(game.coins,chairCash+130)
+ }
+ console.log('PASS S46 all yards, shirt, weekly gathering')
+
+
 
 
 
@@ -335,7 +365,7 @@ for(let j=0;j<5;j++){
 }
 assert.equal(mode,'finalGoal');assert.equal(game.best,5);click('d-start');click('play');assert(!shootout&&valid(game))
 console.log('PASS M20, two choices, v0.8 migration, penalty shootout')
-console.log('PASS Act II, evidence, 10 decisions, 22 regions');scout()
+console.log('PASS Act II, evidence, 10 decisions, 23 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
@@ -393,12 +423,12 @@ for(const i of postOrder){
  click('l-letters');en=true;show('letters');click('l-read'+i)
  assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
 }
-assert.equal(game.letters,4194303);assert(valid(game));assert(!valid({...game,letters:4194304}))
+assert.equal(game.letters,8388607);assert(valid(game));assert(!valid({...game,letters:8388608}))
 for(const [i,x,z] of [[0,4,22],[2,66,15],[5,1,73],[6,1,73],[17,0,70]]){
  travel(i);game.x=x;game.z=z;assert(free(x,z)&&swimming());advance(.05)
  click('l-depth');advance(.05);assert(submerged&&shoal.visible&&valid(game));click('l-depth');assert(!submerged)
 }
-console.log('PASS 22 papers PT/EN and 5 dive spots')
+console.log('PASS 23 papers PT/EN and 5 dive spots')
 park();surfaceNow();game=fresh();show('play')
 for(let [i,[a,x,z]] of toolsAt.entries()){
  if(game.area!==a)travel(a)
@@ -418,13 +448,13 @@ const pre16=structuredClone(game)
 for(const k in dailyDefaults())delete pre16[k]
 assert(valid(pre16));assert.equal(pre16.air,100);assert.equal(pre16.wear[2],100)
 assert(!valid({...game,hp:101}));assert(!valid({...game,stock:[-1]}))
-for(let a=0;a<22;a++){
+for(let a=0;a<23;a++){
  if(game.area!==a)travel(a)
  fleetArea=-1;advance(.01)
  assert(roadside.slice(1).every(o=>o.visible),'fleet '+a)
  assert(valid(game),'area '+a)
 }
-console.log('PASS 0.9 migration, 22 fleets, malformed vital signs')
+console.log('PASS 0.9 migration, 23 fleets, malformed vital signs')
 game=fresh();travel(3);game.kit=1;game.x=57;game.z=-70;advance(.01);fieldUse()
 assert.equal(game.wear[0],95);assert.equal(game.loot.length,1)
 workTick(.6);assert.equal(game.wood,4);assert.equal(game.loot.length,0)
@@ -433,7 +463,7 @@ show('equipment');workAct('service');assert.equal(game.wear[0],100)
 show('play');wildTick(.01);game.x=bushPig.o.position.x;game.z=bushPig.o.position.z;wildTick(.01);assert(game.hp<100)
 assert(valid(game));console.log('PASS drops, regrowth, wear, wildlife')
 game=fresh();show('play');park()
-for(let i=0;i<22;i++){
+for(let i=0;i<23;i++){
  if(i!==game.area)travel(i)
  let base=[game.x,game.z]
  for(const [j,[x,z]] of locations().entries()){
@@ -456,7 +486,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=28;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=29;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
@@ -494,7 +524,53 @@ for(const bedroom of [1,2]){
 }
 console.log('PASS S33, both raised homes, 140 MT once, ramp, furniture, undo + S34 cues, concert, encore')
 
- console.log('PASS streets, alleys and doors in all 22 areas')
+game=fresh();travel(22);show('play')
+traffic.forEach(t=>t.model.visible=false)
+const resetRun=()=>{park();cancelMotion();game.x=0;game.z=95;game.yaw=0}
+resetRun();footStep(.016,1,0,false)
+assert(95-game.z>0&&95-game.z<.016*3.95)
+function pace(f,r,hz,fast=false){
+ resetRun()
+ for(let i=0;i<hz/2;i++)footStep(1/hz,f,r,fast)
+ return Math.hypot(game.x,95-game.z)
+}
+assert(Math.abs(pace(1,0,60)-pace(1,1,60))<.001)
+assert(pace(1,0,60,true)>pace(1,0,60)*1.6)
+assert(Math.abs(pace(1,0,30)-pace(1,0,120))<.06)
+for(const id of [1,2,3]){
+ const trial=hz=>{
+  resetRun();riding=true;motor=id===1?0:id
+  drive(.05,0,1);assert.equal(game.yaw,0);assert.equal(game.x,0)
+  turnInput=0
+  for(let i=0;i<hz;i++)drive(1/hz,1,0)
+  const prev=game.z
+  assert(throttle>7&&prev>88)
+  keys.add('Space');for(let i=0;i<hz;i++)drive(1/hz,1,0)
+  keys.clear();assert.equal(throttle,0);assert(prev>game.z&&prev-game.z<2.1)
+  const distance=95-game.z
+  for(let i=0;i<hz/2;i++)drive(1/hz,-1,0)
+  assert(throttle<0&&game.z>95-distance)
+  drive(.08,1,0);assert(throttle<=0)
+  cancelMotion();assert.equal(throttle,0)
+  for(let i=0;i<hz/2;i++)drive(1/hz,1,.6)
+  assert(game.x>.02&&game.yaw>.05)
+  return [distance,game.yaw]
+ }
+ const slow=trial(30),fast=trial(120)
+ assert(Math.abs(slow[0]-fast[0])<.065&&Math.abs(slow[1]-fast[1])<.035)
+ resetRun();riding=true;motor=id===1?0:id;throttle=[0,8,10,12][id]
+ keys.add('Space');for(let i=0;i<60;i++)drive(1/60,0,0);keys.clear()
+ assert.equal(throttle,0);assert(95-game.z<2.8)
+ console.log('PASS mobility',id,'full brake', (95-game.z).toFixed(2),'30/120 Hz delta',Math.abs(slow[0]-fast[0]).toFixed(4))
+ dismount();assert(!riding&&free(game.x,game.z))
+}
+resetRun();riding=true;motor=3
+game.x=-6;game.z=86;for(let i=0;i<30;i++)drive(.08,1,0)
+assert(game.z>83.5&&game.z<86&&throttle===0)
+resetRun();game.fuel=0;riding=true;motor=2;drive(.08,1,1);assert.equal(throttle,0)
+resetRun();console.log('PASS mobility · walking, diagonals, sprint, steering, brakes, exit, wall and fuel')
+
+ console.log('PASS streets, alleys and doors in all 23 areas')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')
