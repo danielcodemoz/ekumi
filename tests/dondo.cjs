@@ -71,7 +71,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await p.evaluate(()=>{game.x=0;game.z=95.8;game.yaw=0;tilt=.08;advance(.01)})
  await snap('Jersey9')
  await p.setViewportSize({width:390,height:844})
- await reach(4);await click('d-start');await snap('Mobile9');const [foot,touch]=await checkBall();assert(foot<touch)
+ await reach(4);await click('d-start');await p.waitForFunction(()=>people.slice(northCast).every(p=>p.root.position.x>=3||!p.root.visible));await snap('Mobile9');const [foot,touch]=await checkBall();assert(foot<touch)
  await click('d-shot1');await click('play')
  assert.deepEqual(errors,[])
  console.log('PASS Dondo, early clues, save, penalties, new shirt, portrait layout')

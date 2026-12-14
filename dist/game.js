@@ -3479,7 +3479,8 @@ function frame(ms){
    p.blend+=(Math.min(1,Math.abs(dz)/Math.max(.001,dt*1.42))-p.blend)*(1-Math.exp(-9*dt))
    if(Math.abs(dz)>.0001)p.base=dz>0?0:pi
   }
-  if(dist>29){p.root.visible=false;return}
+  // Portrait cameras sit behind the public walkway. Keep spectators off the shooting line.
+  if(dist>29||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
   const speaks=mode==='bento'&&p.local==='bento'||mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
