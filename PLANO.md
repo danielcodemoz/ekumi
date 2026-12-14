@@ -81,3 +81,7 @@ As 16 visitas e os respectivos postais são opcionais. Os moradores têm quatro 
 ## 0.19 · Edição por área
 
 A caixa delimitada por duas peças inclui todos os blocos do jogador entre os cantos. A cópia pode ser rodada e repetida. A pintura altera apenas a cor. Cada colocação verifica o terreno, as colisões, a altura, as peças fabricadas disponíveis e o limite de 1 000 peças. Os três modelos usam o formato de gravação existente. A campanha mantém-se na M20.
+
+## 0.20 · Casas e divisões
+
+O estúdio e a casa do Pomar usam a grelha existente. O quinto campo reserva o bit 512 para acessórios incluídos na planta e 1024 para uma luminária apagada. O número de rotações e a tinta mantêm os bits anteriores. A colocação de uma casa ocupa uma entrada no histórico. A luz e as portas passam para a gravação. A campanha continua na M20 e os percursos na Baía do Pomar contornam a zona reservada à construção.

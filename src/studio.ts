@@ -8,35 +8,39 @@ let brush=0,profile=0,glaze=0,quarterTurn=0,bandHeight=3,originCell=null,bluepri
 const undoStack=[],redoStack=[],blueGhost=group(),glassPreview=new T.MeshBasicMaterial({transparent:true,opacity:.53,depthWrite:false})
 const anchorGlow=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffb718,depthTest:false}))
 anchorGlow.visible=blueGhost.visible=false;scene.add(anchorGlow)
-const validFinish=(t,n)=>Number.isInteger(n)&&n>=0&&(n>>6)<(t<9?8:1)&&n<512&&((n>>2)&15)<glazes.length
+const validFinish=(t,n)=>Number.isInteger(n)&&n>=0&&n<2048&&((n>>2)&15)<glazes.length&&
+ (t<9?n<512:n<64||(n&~63)===FITTED||t===12&&(n&~63)===(FITTED|SWITCHED_OFF))
 function blockStyle(t){return quarterTurn+glaze*4+(t<9?profile*64:0)}
 function startTools(){
  if(editSession!==game){
-  editSession=game;pattern=[];modelId=0;undoStack.length=redoStack.length=0;glaze=quarterTurn=profile=0;bandHeight=3
+  homePlan=houseDefaults();editSession=game;pattern=[];modelId=0;undoStack.length=redoStack.length=0;glaze=quarterTurn=profile=0;bandHeight=3
  }
  originCell=null;brush=0;previewKey='';anchorGlow.visible=blueGhost.visible=false
 }
 function toolPanel(n){
+ if(n==='houseplan'&&building)return housePanel()
  if(n!=='design'||!building)return ''
  const choices=(names,prefix,value)=>'<div class="builderChoices">'+names.map((item,j)=>btn('b-'+prefix+j,item,j===value?'gold':'')).join('')+'</div>'
  return panel(L('Caixa de ferramentas','Builder’s kit'),
  '<div class="tools18"><b>'+materialName(materialIndex)+' · '+(quarterTurn*90)+'°</b>'+
+ btn('b-house',L('Casas · Escolher planta','Houses · Choose a plan'),'homeOpen')+
  choices(brushNames(),'brush',brush)+
  (brush===9?choices(modelNames(),'model',modelId):'')+
  '<p>'+[L('Coloca uma peça com E. R remove.','Place with E. R removes.'),L('Com E marca o início e o fim da linha.','Press E at the first and last points.'),L('Escolhe dois cantos opostos com E.','Pick opposite corners with E.'),L('Marca as duas pontas da base. A parede sobe automaticamente.','Set both ends of the base. The wall grows upwards.'),L('Aponta para uma peça tua e aplica a cor com E.','Aim at your own piece and apply a colour with E.'),L('Aponta e usa E para copiar material, forma, cor e orientação.','Press E to copy material, shape, colour and orientation.'),
  L('Usa E em duas peças nos cantos opostos. Inclui a altura que queres copiar.','Use E on two pieces at opposite corners, including the height to copy.'),
  L('Escolhe a cor e marca duas peças opostas com E. A caixa mostra a área.','Pick a colour and mark opposite pieces with E. The box shows the area.'),
  L('T roda o conjunto. E coloca uma cópia. Podes repetir.','T rotates the group. E places a copy. Repeat to place more.'),
- L('Escolhe o modelo, a cor e o material da primeira barra. T roda. E coloca.','Pick a design, finish and first-belt material. T rotates. E places it.')][brush]+'</p>'+
+ L('Escolhe o modelo, a cor e o material da primeira barra. T roda. E coloca.','Pick a design, finish and first-belt material. T rotates. E places it.'),L('E coloca a casa. T roda. Abre Casas para mudar a planta.','E places the house. T rotates. Open Houses to edit the layout.')][brush]+'</p>'+
  (brush===3?row(btn('b-less','−'),'<b>'+L('Altura','Height')+' '+bandHeight+'</b>',btn('b-more','+')):'')+
  (brush>=4?'':game.belt?'<p>'+L('As peças da bancada mantêm a sua forma.','Crafted furniture keeps its shape.')+'</p>':choices(profileNames(),'shape',profile))+
- ([5,6,8].includes(brush)?(brush===8?'<p>'+L('Peças copiadas','Copied pieces')+' · '+pattern.length+'</p>':''):'<p>'+L('Acabamento','Finish')+' · '+glazeNames()[glaze]+'</p><div class="dyes">'+glazes.map((c,i)=>'<button aria-label="'+glazeNames()[i]+'" style="background:#'+(c||palette[materialIndex]).toString(16).padStart(6,'0')+'" data-act="b-dye'+i+'" class="'+(glaze===i?'picked':'')+'">'+(i===0?'∅':glaze===i?'✓':'')+'</button>').join('')+'</div>')+
+ ([5,6,8,10].includes(brush)?(brush===8?'<p>'+L('Peças copiadas','Copied pieces')+' · '+pattern.length+'</p>':''):'<p>'+L('Acabamento','Finish')+' · '+glazeNames()[glaze]+'</p><div class="dyes">'+glazes.map((c,i)=>'<button aria-label="'+glazeNames()[i]+'" style="background:#'+(c||palette[materialIndex]).toString(16).padStart(6,'0')+'" data-act="b-dye'+i+'" class="'+(glaze===i?'picked':'')+'">'+(i===0?'∅':glaze===i?'✓':'')+'</button>').join('')+'</div>')+
  '<small>'+L('T roda · U desfaz · Y refaz · X cancela a marca. Lotes na Ilha, no Pomar e em Entreáguas.','T rotates · U undoes · Y redoes · X clears the anchor. Plots on the Island, at the Orchard and in Entreáguas.')+'</small></div>'+
  row(btn('b-turn','↻ 90°'),btn('b-land',L('Terrenos','Plots')),btn('play',L('Construir','Build'),'gold')))
 }
 function builderAction(a){
  if(!building)return
  if(a==='tools'){originCell=null;return show('design')}
+ if(a==='house'||mode==='houseplan')return homeAction(a)
  if(a==='undo'||a==='redo')return replayEdit(a==='redo')
  if(a==='drop'){originCell=null;return show('play')}
  if(a==='copy'&&mode==='play'){blockAim();return samplePiece()}
@@ -72,7 +76,7 @@ function samplePiece(){
  const p=game.blocks[hitIndex]
  if(!p)return note(L('Aponta para uma peça tua.','Aim at one of your pieces.'))
  const n=p[4]||0
- materialIndex=p[3];game.belt=Number(materialIndex>=9);quarterTurn=n&3;glaze=(n>>2)&15;profile=n>>6
+ materialIndex=p[3];game.belt=Number(materialIndex>=9);quarterTurn=n&3;glaze=(n>>2)&15;profile=materialIndex<9?n>>6:0
  brush=0;originCell=null;shadeKey=-1;show('play');note(materialName(materialIndex)+' · '+glazeNames()[glaze])
 }
 function planPieces(cell){
@@ -92,8 +96,8 @@ function planPieces(cell){
  }
  return out
 }
-function editError(cells){
- if(game.area>2)return L('Q → Terrenos · escolhe onde construir','Q → Plots · choose a building site')
+function editError(cells,area=game.area,px=game.x,pz=game.z){
+ if(area>2)return L('Q → Terrenos · escolhe onde construir','Q → Plots · choose a building site')
  if(brush===9&&game.belt)return L('Z · Usa a primeira barra.','Z · Use the first belt.')
  if(!cells.length)return L('Aponta para um terreno verde.','Aim at a green plot.')
  if(cells.length+game.blocks.length>1000)return L('Limite de 1000 peças.','1,000 piece limit.')
@@ -105,9 +109,9 @@ function editError(cells){
  }
  for(const p of cells){
   const [x,y,z,t]=p
-  if(t>=9&&--supplies[t-9]<0)return L('Falta uma peça','Missing item')+' · '+materialName(t)+' · K'
+  if(handcrafted(p)&&--supplies[t-9]<0)return L('Falta uma peça','Missing item')+' · '+materialName(t)+' · K'
   if(!goodBlock(p)||blockers.some(o=>Math.abs(x-o.x)<o.w*.5+.49&&Math.abs(z-o.z)<o.d*.5+.49))return L('Fora do terreno ou sobre um obstáculo.','Off plot or blocked.')
-  if(y<3&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)return L('Dá um passo atrás.','Step back.')
+  if(y<3&&Math.abs(px-x)<.82&&Math.abs(pz-z)<.82)return L('Dá um passo atrás.','Step back.')
   if(t===9&&(y!==0||filled.has(key(x,1,z))))return L('Reserva dois espaços para a porta.','Leave two cells for a door.')
   if(filled.has(key(x,y,z)))return L('Espaço ocupado.','Space occupied.')
   filled.add(key(x,y,z))
@@ -147,7 +151,7 @@ function designPieces(){
 function stampPieces(cell){
  if(!cell)return []
  const [u,v,w]=cell,turn=quarterTurn
- return (brush===8?pattern:designPieces()).map(([x,y,z,t,s=0])=>{
+ return (brush===10?homePieces():brush===8?pattern:designPieces()).map(([x,y,z,t,s=0])=>{
   const [a,b]=[[x,z],[z,-x],[-x,-z],[-z,x]][turn]
   return [u+a,v+y,w+b,t,(s&~3)|((s+turn)&3)]
  })
@@ -170,6 +174,10 @@ function groupAction(){
  if(brush>=8){
   const error=editError(blueprint)
   if(error)return note(error)
+  if(brush===10){
+   commitEdit([],blueprint)
+   return note(L('G sai da construção · E abre a porta · R muda a luz','G exits build mode · E opens the door · R toggles the light'))
+  }
   return commitEdit([],blueprint)
  }
  const end=game.blocks[hitIndex]
@@ -189,6 +197,7 @@ function groupAction(){
 }
 function previewGroup(point){
  const old=game.blocks[hitIndex],select=brush<8
+ if(brush===10&&point&&point[1]!==0)point=null
  blueprint=select?selectedPieces(old):stampPieces(point)
  const error=select?(old?'':L('Aponta para uma peça tua.','Aim at your own piece.')):editError(blueprint)
  const key=[blockVersion,brush,modelId,materialIndex,glaze,quarterTurn,originCell,point,hitIndex,error].join('|')
@@ -197,7 +206,7 @@ function previewGroup(point){
   if(select){
    const tint=brush===7?glazes[glaze]:0x42efcb
    for(const [x,y,z,t] of blueprint)b(x,y+.5,z,1.014,1.014,1.014,tint||palette[t])
-  }else for(const [x,y,z,t,s] of blueprint)furnish(x,y,z,t,s,true)
+  }else if(!error)for(const [x,y,z,t,s] of blueprint)furnish(x,y,z,t,s,true)
   flush(blueGhost,glassPreview,false)
  }
  glassPreview.color.set(0xffffff)
@@ -205,7 +214,7 @@ function previewGroup(point){
  blueGhost.visible=!error&&!!blueprint.length
  if(select){outline.visible=false;boxPreview(old)}
  else {anchorGlow.visible=false;outline.material.color.set(error?0xff6547:0x8effcc)}
- const label=brush===9?modelNames()[modelId]:brushNames()[brush]
+ const label=brush===10?homeName():brush===9?modelNames()[modelId]:brushNames()[brush]
  const hint=select?(originCell?L('E · 2.º canto','E · 2nd corner'):L('E · 1.º canto','E · 1st corner')):quarterTurn*90+'° · '+L('E coloca','E places')
  const status=label+(brush===7?' · '+glazeNames()[glaze]:'')+' · '+(error||hint+' · ×'+blueprint.length)
  const el=by('aimText')
@@ -249,15 +258,15 @@ function previewBuild(point,hit){
  return msg
 }
 function finishEdit(){
- chip=null;originCell=null;previewKey='';rebuildBlocks();save();show('play');previousAim='';blockAim()
+ chip=null;originCell=null;previewKey='';rebuildBlocks();if(game.area<=2)layWalks(game.area);save();show('play');previousAim='';blockAim()
 }
 function applyEdit(before,after){
  // Commit a whole selection at once. Inventory changes by the net count of each recipe.
  const remove=new Set(before),rest=game.blocks.filter(p=>!remove.has(p))
  if(rest.length+before.length!==game.blocks.length||rest.length+after.length>1000)return false
  const stock=game.stock.slice()
- for(const p of before)if(p[3]>=9)stock[p[3]-9]++
- for(const p of after)if(p[3]>=9)stock[p[3]-9]--
+ for(const p of before)if(handcrafted(p))stock[p[3]-9]++
+ for(const p of after)if(handcrafted(p))stock[p[3]-9]--
  if(stock.some(n=>n<0||n>999))return false
  for(const p of after)if(p[1]<3&&Math.abs(p[0]-game.x)<.82&&Math.abs(p[2]-game.z)<.82&&p[3]!==15)return false
  game.stock=stock;game.blocks=rest.concat(after)

@@ -210,7 +210,7 @@ function layWalks(a){
  }
  if(a<2){
   if(!a)for(let k=0;k<8;k++)lane(k%2?1.94:-2.37,16-k*6,0,-5.4,k)
-  else for(let k=0;k<5;k++)lane(-69,7+3*k,23,0,k)
+  else for(let k=0;k<5;k++)lane(-69,[6,8,9,19,21][k],23,0,k)
  }else{
   for(let j of [-1,1]){
    for(let k=0;k<4;k++)lane(cx+j*(2.1+k%2*1.36),cz-13+k*8,0,6.6,k+j)
