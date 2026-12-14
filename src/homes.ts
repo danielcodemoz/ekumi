@@ -79,7 +79,7 @@ function housePanel(){
  colours('wall',L('Paredes','Walls'))+(cfg.roof===2?'':colours('tiles',L('Telhado','Roof colour')))+
  option('furniture',L('Mobiliário','Furniture'),[L('Vazia','Empty'),L('Mobilada','Furnished')])+
  option('light',L('Iluminação','Lighting'),[L('Sem luz','None'),L('Quente','Warm'),L('Branca','White')])+
- '</div></div><p class="homeHelp">'+L('Escolhe «Ir ao Pomar» para procurar espaço livre. Confirma com E no terreno. As peças incluídas não gastam materiais nem voltam à mochila.','Orchard finds a free site. Confirm on site with E. Included fittings neither use nor return crafted stock.')+'</p>'+
+ '</div></div><p class="homeHelp">'+L('Escolhe «Ir ao Pomar» para procurar espaço livre. Confirma com E no terreno. Sai com G. Junto da mobília, usa E ou Q para dormir, comer e guardar provisões.','Orchard finds a free site. Confirm on site with E. Exit with G. Near furniture use E or Q to sleep, eat and store supplies.')+'</p>'+
  row(btn('b-tools',L('Voltar','Back')),btn('b-manual',L('Posicionar','Aim manually')),btn('b-orchard',L('Ir ao Pomar','Go to Orchard'),'gold')),'center housePanel')
 }
 function homeAction(a){

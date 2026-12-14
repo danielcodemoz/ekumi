@@ -6,11 +6,11 @@ document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)
 const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{dawn:{value:0},breeze:{value:0}},
+ side:T.BackSide,depthWrite:false,uniforms:{night:{value:0},dawn:{value:0},breeze:{value:0}},
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`
  varying vec3 ray;
- uniform float dawn,breeze;
+ uniform float night,dawn,breeze;
  void main(){
   vec3 n=normalize(ray);
   float h=n.y;
@@ -26,6 +26,19 @@ const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
     col+=vec3(.19,.29,.02)*exp(-5.2*d);
     col+=vec3(.19,.15,.1)*exp(-17.*d);
     col=mix(col,vec3(1.,1.,.77),1.-smoothstep(.041,.043,max(abs(p.x),abs(p.y))));
+  }
+  if(night>0.){
+   vec3 evening=mix(vec3(.38,.32,.54),vec3(.038,.093,.225),smoothstep(-.05,.39,h));
+   vec2 grid=vec2(atan(n.x,n.z),asin(clamp(n.y,-1.,1.)))*64.;
+   float star=fract(sin(dot(floor(grid),vec2(71.13,23.7)))*41319.75);
+   vec2 cell=abs(fract(grid)-.5);
+   evening+=vec3(.93,.91,.74)*step(.97,star)*(1.-smoothstep(.04,.14,max(cell.x,cell.y)))*smoothstep(.02,.25,h);
+   vec2 moon=abs(n.xy-vec2(.32,.38));
+   if(n.z<0.){
+    evening+=vec3(.20,.24,.27)*exp(-10.*length(moon));
+    evening=mix(evening,vec3(.95,.94,.8),1.-smoothstep(.038,.042,max(moon.x,moon.y)));
+   }
+   col=mix(col,evening,night);
   }
   gl_FragColor=vec4(col,1.);
  }`
