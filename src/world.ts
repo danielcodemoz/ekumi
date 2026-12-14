@@ -4,20 +4,37 @@ const pi=Math.PI, sin=Math.sin, cos=Math.cos, clamp=(x,a,b)=>Math.max(a,Math.min
 const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'})
 document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
-scene.fog=new T.FogExp2(0xffe1bf,.016)
+scene.fog=new T.FogExp2(0xffbc91,.0145)
 const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,
- vertexShader:'varying float h; void main(){h=position.y/125.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(1.,.865,.66),vec3(.21,.67,.96),smoothstep(-.065,.47,h)),1.);}'
+ vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`
+ varying vec3 ray;
+ void main(){
+  vec3 n=normalize(ray);
+  float h=n.y;
+  vec3 warm=mix(vec3(1.,.77,.46),vec3(.99,.48,.39),smoothstep(-.055,.21,h));
+  vec3 col=mix(warm,vec3(.48,.33,.65),smoothstep(.15,.52,h));
+  vec2 p=vec2(dot(n,vec3(.886,0.,-.464)),n.y-.14);
+  float d=length(p);
+  if(n.z<0.){
+    col+=vec3(.19,.29,.02)*exp(-5.2*d);
+    col+=vec3(.19,.15,.1)*exp(-17.*d);
+    col=mix(col,vec3(1.,1.,.77),1.-smoothstep(.041,.043,max(abs(p.x),abs(p.y))));
+  }
+  gl_FragColor=vec4(col,1.);
+ }`
 }))
 scene.add(sky)
-scene.add(new T.HemisphereLight(0xfff6ea,0xffbcad,1.82))
-const sun=new T.DirectionalLight(0xffe3ad,2.05)
-sun.position.set(-21,29,5);sun.target.position.set(0,0,-10)
+scene.add(new T.HemisphereLight(0xffeee8,0xffbcba,1.61))
+const sun=new T.DirectionalLight(0xffcf83,2.48)
+sun.position.set(-19,26,-39);sun.target.position.set(0,0,-10)
 Object.assign(sun.shadow.camera,{left:-36,right:36,top:48,bottom:-48,near:.1,far:100})
 sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.025;sun.shadow.bias=-.0003
 sun.castShadow=true;scene.add(sun,sun.target)
-renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+const rim=new T.DirectionalLight(0xffb859,.84)
+rim.position.set(-9,2,2);scene.add(rim)
+renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
 const cube=new T.BoxGeometry(),mat=new T.MeshLambertMaterial(),ghost=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.47,depthWrite:false})
 let seed=38271
 function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -51,7 +68,7 @@ function palm(x,z,h){
  for(let j=0;j<9;j++){
   let a=j*2.4,len=j%2?6:5
   for(let k=0;k<len;k++){
-   let l=.52*k;b(x+sin(a)*l,h+.35+sin(k*.8)*.34-k*.08,z+cos(a)*l,.89-k*.048,.32,.78,[0x2e713a,0x82a321,0x418936,0x639a31][j%4],a)
+   let l=.52*k;b(x+sin(a)*l,h+.35+sin(k*.8)*.37-k*.08-.055*Math.max(0,k-2)**2,z+cos(a)*l,.89-k*.048,.32,.78,[0x2e713a,0x82a321,0x418936,0x639a31][j%4],a)
   }
  }
  for(let i=0;i<3;i++)b(x+sin(i*2)*.33,h-.11,z+cos(i*2)*.33,.35,.43,.37,0xbca029)
@@ -96,16 +113,17 @@ function boat(x,z,a){
  b(0,2.29,0,.095,4.22,.11,wood)
  for(let j=0;j<15;j++)b(.9-j*.073,1.02+.223*j,.07,2.5-j*.158,.24,.045,white)
  b(1,2.61,0,.08,4.6,.08,wood,0,.625)
- flush(g);return g
+ for(let i=-3;i<=3;i++)b(i*.57,.105+Math.abs(i)*.047,0,.59,.082,1.61-Math.abs(i)*.31,i%2?red:white)
+ b(.36,4.33,.02,.76,.22,.048,red);b(.68,4.24,.02,.22,.14,.048,gold)
+ flush(g,mat,false);return g
 }
 // Sea, beaches, coral streets and the wooden jetty
-b(0,-.86,0,260,1,260,0x00a8af)
-b(0,-.542,-11,35,.34,80,0x24c3be)
-for(let i=0;i<460;i++)b(rnd()*97-55,-.347,rnd()*124-73,rnd()*1.64+.19,.025,.1+rnd()*.21,pick([0x85ede5,0x4ad1cc,0xc4f4df]))
-for(let i=0;i<38;i++)b(rnd()*125-62,9+rnd()*11,rnd()*161-95,4+rnd()*9,.29+rnd()*.36,2+rnd()*3,0xfff7ea)
+// Keep the town layout independent from the animated ocean.
+for(let i=0;i<460*5;i++)rnd()
+for(let i=0;i<38;i++)b(rnd()*125-62,9+rnd()*11,rnd()*161-95,4+rnd()*9,.29+rnd()*.36,2+rnd()*3,0xffbc89)
 flush(scene,mat,false)
 b(3,-.77,-10,23,1.54,58,0xf2c585)
-b(0,-.77,22,5,1.5,10,wood)
+b(0,-.77,22.89,5,1.44,7.85,wood)
 for(let i=0;i<26;i++)b(0,-.05,19.12+i*.3,5,.1,.274,i%3?0xb27340:0xd3914f)
 for(let i of [-1,1])for(let j=0;j<4;j++)b(2.35*i,.02,19+j*2.4,.28,1.32,.28,wood)
 for(let i=0;i<55;i++){
@@ -153,21 +171,40 @@ b(-6,5.49,-39.6,1.57,2,1.62,white);b(-6,5.5,-38.76,.35,.64,.14,dark)
 for(let j=0;j<4;j++)b(-6,6.61+j*.2,-39.6,1.91-j*.44,.21,1.91-j*.44,ochre)
 palm(-4,-47,6)
 flush()
-const boats=[boat(-12,9,.83),boat(-19,-18,-.34),boat(6,24,1),boat(-27,-39,1)]
+const boats=[boat(-13,9,.83),boat(-19,-18,-.34),boat(6,24,1),boat(-27,-39,1)]
 const delivery=group();basket(3.28,1.23,4.54);basket(4.14,1.23,4.54);flush(delivery)
 const skins=[0x49281f,0x6d3725,0x8c4326,0xa55831,0xbe754a,0xda9762],shirts=[0xffb408,0x009578,0xffedc9,0xf05237]
+const mask=document.createElement('canvas');mask.width=mask.height=128
+const pencil=mask.getContext('2d')
+pencil.filter='blur(2px)';pencil.fillStyle='#fff'
+pencil.translate(64,64);pencil.rotate(-.56)
+pencil.fillRect(-12,-22,24,33);pencil.fillRect(-13,10,9,35);pencil.fillRect(4,10,9,35);pencil.fillRect(-15,-42,30,23)
+for(let i of [-1,1])pencil.fillRect(i*14-3,-17,7,31)
+const shadeMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(mask),transparent:true,opacity:.31,depthWrite:false,color:0x492944})
+function groundShadow(p){
+ p.shade.visible=p.root.visible&&!(p===hero&&mode==='sailing')
+ p.shade.position.set(p.root.position.x+.45,.024,p.root.position.z+.71)
+}
 function avatar(style,role=''){
  const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=shirts[shirt],hairC=0x23171a
- const legs=[],arms=[],denim=model?0xd9964c:0x115969
+ const legs=[],arms=[],knees=[],elbows=[],feet=[],denim=model?0xd9964c:0x115969
  for(let i of [-1,1]){
-  const leg=group(body,i*.128,.84,0),arm=group(body,i*.35,1.36,0)
-  b(0,-.35,0,.231,.7,.27,denim);b(0,-.75,.058,.247,.175,.41,white);b(0,-.68,.07,.253,.056,.33,teal);flush(leg);legs.push(leg)
-  b(0,-.37,0,.157,.59,.17,face);b(0,-.09,0,.201,.31,.247,fabric);b(0,-.21,0,.21,.066,.25,0x881e1c);b(0,-.21,.12,.074,.055,.025,gold);b(0,-.68,.01,.18,.18,.19,face)
-  flush(arm);arms.push(arm)
+  const leg=group(body,i*.128,.84,0),arm=group(body,i*.326,1.36,0)
+  const knee=group(leg,0,-.37,0),foot=group(knee,0,-.37,0),elbow=group(arm,0,-.355,0)
+  b(0,-.18,0,.214,.43,.245,denim);b(i*.101,-.21,.01,.043,.16,.176,denim);b(i*.109,-.147,.01,.044,.058,.185,0x197274);flush(leg,mat,false)
+  b(0,-.089,0,.205,.26,.229,denim);b(0,-.202,0,.221,.067,.246,denim);b(0,-.274,0,.16,.16,.164,face)
+  flush(knee,mat,false)
+  b(0,-.012,.055,.21,.114,.33,white);b(0,.036,-.14,.217,.113,.064,white);b(0,.01,-.177,.15,.036,.02,0xd78e56);b(0,.022,-.047,.22,.15,.218,white);for(let j=0;j<3;j++)b(0,.045,.088+j*.041,.147,.021,.026,0xeabfa4)
+  b(0,-.078,.058,.229,.044,.37,0xf5d9c3);flush(foot,mat,false)
+  b(0,-.234,0,.132,.31,.154,face);b(0,-.09,0,.21,.31,.247,fabric);b(0,-.21,0,.21,.066,.25,0x881e1c);for(let j=-2;j<=2;j++)b(i*.1,-.207,j*.049,.022,.042,.036,j%2?gold:dark,0,0,.62)
+  flush(arm,mat,false)
+  b(0,-.116,0,.134,.3,.145,face);b(0,-.319,.01,.152,.154,.15,face);b(-i*.068,-.32,.086,.066,.096,.075,face);for(let j=-1;j<=1;j++)b(i*.026,-.39,j*.05,.097,.06,.041,face)
+  b(0,-.237,0,.175,.044,.18,i===1?gold:fabric);flush(elbow,mat,false)
+  legs.push(leg);arms.push(arm);knees.push(knee);feet.push(foot);elbows.push(elbow)
  }
- const head=group(body,0,1.48,0)
- b(0,1.14,0,.53,.62,.34,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.46,0,.21,.18,.23,face)
- flush(body,mat,false);b(0,1.75,0,.56,.54,.51,face);b(0,1.71,.26,.093,.074,.064,face)
+ const head=group(body,0,1.525,0);head.scale.set(.9,.97,.91)
+ b(0,1.14,0,.469,.6,.317,fabric);b(0,1.34,0,.516,.22,.323,fabric);b(0,.89,0,.487,.133,.336,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
+ flush(body,mat,false);b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face);b(0,1.71,.26,.093,.074,.064,face)
  b(0,1.605,.262,.14,.035,.02,white);for(let j of [-1,1])b(j*.082,1.628,.262,.036,.034,.024,dark)
  for(let i of [-1,1]){
   b(i*.134,1.77,.261,.104,.101,.015,white);b(i*.128,1.77,.275,.068,.1,.023,hairC)
@@ -175,8 +212,19 @@ function avatar(style,role=''){
   b(i*.295,1.73,0,.067,.143,.1,face);if(model)b(i*.295,1.64,.01,.071,.075,.11,gold)
  }
  const hc=role==='amina'?0x254f9f:hairC
- b(0,2.014,-.02,.615,.21,.58,hc);b(0,1.84,-.219,.59,.3,.17,hc)
- for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(i*i+k*k<8)b(i*.133,2.11+(i*k%3)*.02,k*.125,.145,.16,.15,hc)
+ b(0,2.014,-.02,.563,.21,.532,hc);b(0,1.86,-.209,.523,.23,.135,hc)
+ if(!hair&&role!=='amina'){
+  for(let a=-3;a<=3;a++)for(let j=-3;j<=3;j++){
+   const r=a*a+j*j,n=sin(a*49+j*11)
+   if(r>12)continue
+   const y=2.19-r*.012+.032*n,xx=a*.104,zz=j*.112-.032
+   b(xx,y,zz,.117,.124,.121,n>.6?0x4b302c:n<-.55?0x26181e:0x38232a,n*.42,n*.22)
+   if(j< -1||Math.abs(a)>1&&j<1){
+    b(xx,1.963+.043*n,zz-.013,.123,.136,.126,n<0?0x28191e:0x432926,n*.6,n*.36)
+    if(j< -1)b(xx*.94,1.83+.058*n,zz+.02,.113,.128,.12,n>.25?0x3c2625:0x28191b,n*.41,n*.27)
+   }
+  }
+ }else for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++)if(i*i+k*k<8)b(i*.133,2.11+(i*k%3)*.02,k*.125,.145,.16,.15,hc)
  if(hair===1||role==='amina'){b(0,2.19,-.09,.37,.12,.4,gold);b(0,2.35,-.12,.53,.35,.55,hc);b(0,2.38,-.12,.39,.44,.49,hc)}
  if(hair===2)for(let j=-2;j<=2;j++){b(j*.156,1.73,-.342,.12,.78,.13,hc);b(j*.156,1.41,-.31,.125,.082,.14,gold)}
  if(hair===3)for(let i of [-1,1])b(i*.31,2.153,-.1,.33,.33,.36,hc)
@@ -184,7 +232,12 @@ function avatar(style,role=''){
  flush(head,mat,false)
  if(!role){
   for(let i of [-1,1])b(i*.185,1.18,0,.064,.58,.379,red)
-  b(0,1.14,-.276,.469,.55,.212,red);b(0,1.41,-.235,.18,.14,.08,wood);b(0,1.25,-.397,.485,.2,.07,0xe5562e);b(0,1.002,-.388,.351,.175,.078,0xbb3221);b(0,1.15,-.447,.086,.116,.057,gold)
+  for(let i of [-1,1]){
+   b(.137*i,1.16,-.454,.042,.29,.034,0x962e1b)
+   b(.153*i,1.416,-.241,.061,.088,.136,0xaa311f)
+   b(.216*i,1.126,-.324,.073,.205,.147,0xa32919)
+  }
+  b(0,1.14,-.276,.436,.54,.212,red);b(0,1.41,-.235,.18,.14,.08,wood);b(0,1.25,-.397,.485,.2,.07,0xe5562e);b(0,1.002,-.388,.351,.175,.078,0xbb3221);b(0,1.15,-.447,.086,.116,.057,gold);b(0,1.175,-.48,.051,.031,.018,wood);b(0,.952,-.433,.32,.018,.023,0xf17038)
  }else if(role==='shop'){b(0,1,.2,.433,.74,.077,red);b(0,.846,.251,.35,.16,.033,wood)}
  else if(model){
   let base=role==='amina'?0x254f9f:teal
@@ -192,15 +245,40 @@ function avatar(style,role=''){
   for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)if((i+j)%2===0)b(i*.12,.449+j*.15,0,.082,.082,.47,role==='amina'?white:gold,0,.785)
  }
  flush(body,mat,false)
- function pose(step,amp){legs[0].rotation.x=sin(step)*amp;legs[1].rotation.x=-sin(step)*amp;arms[0].rotation.x=-sin(step)*amp;arms[1].rotation.x=sin(step)*amp;body.position.y=Math.abs(sin(step))*.094*amp}
+ function pose(phase,mix,run=0,air=0,clock=0){
+  let rise=sin(phase)**2
+  body.position.y=(rise-.68)*(.095+.069*run)*mix+.006*cos(clock*2.8)*(1-mix)
+  body.rotation.z=.033*sin(phase)*mix
+  body.rotation.y=.095*cos(phase)*mix
+  body.rotation.x=(.055+.093*run)*mix+.08*air
+  head.rotation.y=-body.rotation.y*.81+.07*sin(clock*1.6)*(1-mix)
+  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)
+  for(let i=0;i<2;i++){
+   let side=i?1:-1,cycle=phase+i*pi,swing=Math.max(0,-sin(cycle)),drive=cos(cycle)
+   const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)
+   const hip=-(.54+.23*run)*drive*mix-bend*.52+side*.46*air
+   legs[i].rotation.x=hip;knees[i].rotation.x=bend
+   feet[i].rotation.x=-(hip+bend)*(.92-.49*swing)+.23*swing*mix
+   const extension=.37*(cos(hip)+cos(hip+bend))
+   legs[i].position.y=.1+extension-body.position.y+(swing*(.154+.16*run)*mix+air*.18)
+   arms[i].rotation.x=drive*mix*(.46+.29*run)+.13*mix+.08*side*sin(clock*2.1)*(1-mix)
+   arms[i].rotation.z=side*(.08+.035*mix+.44*air)
+   elbows[i].rotation.x=-.104-mix*(.24+.55*run+.14*(1-drive))-.26*air
+  }
+ }
+ root.scale.set(.885,1.055,.94)
  const spot=new T.Mesh(new T.CircleGeometry(.43,12),new T.MeshBasicMaterial({color:0x522c46,transparent:true,opacity:.23,depthWrite:false}))
  spot.rotation.x=-pi/2;spot.position.y=.026;root.add(spot)
- return {root,body,pose,arms,head,legs,spot,role,base:0}
+ const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)
+ shade.rotation.x=-pi/2;shade.position.y=.021;scene.add(shade)
+ return {root,body,pose,arms,elbows,head,legs,spot,shade,role,base:0}
 }
 let people=[]
 function resident(x,z,skin,hair,shirt,model,role,yaw=0){
  let p=avatar({skin,hair,shirt,model},role);p.root.position.set(x,0,z);p.root.rotation.y=yaw;p.base=yaw
- people.push(p);wall(x,z,.55,.51,1.85);return p
+ people.push(p);wall(x,z,.55,.51,1.85)
+ p.wall=blockers[blockers.length-1];p.anchor=z;p.pace=0;p.stride=0;p.blend=0
+ return p
 }
 resident(-2.51,16.55,1,1,2,1,'amina',.48)
 resident(2.15,5.33,3,0,3,1,'celina',-.62)
@@ -215,7 +293,7 @@ for(let i=0;i<14;i++){
 }
 flush()
 let hero, home=group(), homePreview=group()
-function rebuildHero(style){if(hero){clearGroup(hero.root);scene.remove(hero.root)}hero=avatar(style)}
+function rebuildHero(style){if(hero){scene.remove(hero.shade);hero.shade.geometry.dispose();clearGroup(hero.root);scene.remove(hero.root)}hero=avatar(style)}
 function drawHome(s,preview=false){
  clearGroup(home);clearGroup(homePreview)
  const n=s.parts,angle=s.turn*pi/2

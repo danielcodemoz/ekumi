@@ -1,0 +1,30 @@
+# EKUMI · Plano de expansão
+
+## Princípio de jogo
+
+O jogador pode viver de actividades locais, construir e viajar sem aceitar a história. Cada região deve ter pelo menos uma actividade autónoma, um local para construir, um segredo e um transporte de regresso disponível sem dinheiro. Não condicionar o acesso a novas regiões à conclusão da casa.
+
+## Hoje · protótipo 0.4
+
+- **I · A encomenda** — Atrasou-se a entrega de mangas. Amina apresenta a ligação ao continente. Safina orienta a recolha de dois cestos no pomar e Celina paga 150 MT no mercado da Ilha.
+- **II · Casa própria** — Lina vende um conjunto de seis peças por 600 MT. Com um saldo inicial de 500 MT, o jogador pode financiar a casa pela encomenda, pela pesca ou pela recolha de madeira.
+- **III · Azul do Índico** — A visita à fortaleza desbloqueia a cor da porta. Uma descoberta antecipada também é válida.
+- A Baía do Pomar é uma região inventada para testar a travessia. A vila da Ilha é uma interpretação compacta. O mar une ambas as zonas num único cenário.
+- O modo de blocos funciona independentemente da casa. O progresso é local. Conversas disponíveis com personagens do jogo, sem mensagens entre jogadores.
+
+## Próximos capítulos propostos
+
+| Ordem | História e região | O que continua disponível sem missão |
+|---|---|---|
+| 1 | **Uma casa com história**. Lina apresenta artesãos da Ilha e o jogador escolhe como mobilar a casa. | Interior habitável, armazenamento, móveis, pintura e oficina de criação. |
+| 2 | **O recado de Safina**. Uma encomenda liga o pomar, os pescadores e o mercado. | Ciclo de dia e noite, horários, preços por produto, inventário, venda manual e quadro de trabalhos. |
+| 3 | **Dois caminhos**. Uma viagem por terra abre uma região inspirada no Mossuril e a ligação a Nampula. | Ponte, bicicleta, chapa, paragens e mapa regional. O barco continua disponível. |
+| 4 | **Uma cidade nova**. Nampula ganha bairros exploráveis, personagens e ofícios próprios. | Aluguer de espaços, comércio, percursos independentes e contactos locais com respostas escritas. |
+| 5 | **Outras margens**. Escolher entre Nacala, Beira e Maputo depois de testar Nampula. | Novos locais e meios de transporte definidos com referências de cada região. |
+
+## Antes de aumentar o mapa
+
+- Guardar construções por região e carregar apenas as zonas próximas. Manter importação de partidas anteriores, incluindo as que estão a meio de uma viagem.
+- Testar o modo leve em equipamentos modestos e no telemóvel. Medir a fluidez durante a travessia e com o máximo de blocos.
+- Verificar cada itinerário sem depender da missão, incluindo o regresso sem saldo. Rever nomes, património e descrições locais com residentes antes de tratar novos lugares como representações reais.
+- Para uma fase posterior, estudar contas opcionais e sincronização. O multijogador e o chat exigem um servidor e medidas de privacidade e moderação.

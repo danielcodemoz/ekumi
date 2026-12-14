@@ -1,0 +1,185 @@
+// Both views use the same world coordinates. North is -Z.
+let waypoint=-1,chosen=0,route=[],lastPath='',lastRadar=-1,atlas,atlasKey='',pins=[]
+const destination=()=>waypoint<0?locationIndex():waypoint
+const spotName=i=>!inland()&&i===3&&game.parts===6?L('Casa','Home'):label(i)
+const islandKey=()=>[inland(),game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
+const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
+const surface=(x,z)=>x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+// A half-metre walkability field, rebuilt only when a building changes.
+let field,fieldKey=''
+function findRoute(id){
+ const {x,z}=game,[tx,tz]=locations()[id]
+ const w=inland()?79:44,h=inland()?78:156,n=w*h,x0=inland()?-72:-7.5,z0=inland()?-9:-50.5
+ const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
+ const updated=islandKey()+(inland()?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
+ if(fieldKey!==updated){
+  fieldKey=updated
+  field=Uint8Array.from({length:n},(_,i)=>Number(free(X(i),Z(i))))
+ }
+ const start=Math.round((z-z0)*2)*w+Math.round((x-x0)*2)
+ let first=start
+ if(!field[first]){
+  let d=Infinity
+  for(let i=0;i<n;i++)if(field[i]){
+   let m=(X(i)-x)**2+(Z(i)-z)**2
+   if(m<d){d=m;first=i}
+  }
+ }
+ const key=fieldKey+'|'+first+'|'+id
+ if(lastPath===key)return route
+ lastPath=key
+ const prev=new Int16Array(n).fill(-1),queue=new Int16Array(n)
+ let a=0,b=1,best=first,min=Infinity
+ queue[0]=first;prev[first]=first
+ while(a<b){
+  const cur=queue[a++],dd=(X(cur)-tx)**2+(Z(cur)-tz)**2
+  if(dd<min){min=dd;best=cur}
+  if(dd<.5)break
+  for(const j of [cur-w,cur+w,cur+1,cur-1]){
+   if(!field[j]||prev[j]!==-1||Math.abs(X(j)-X(cur))>1)continue
+   prev[j]=cur;queue[b++]=j
+  }
+ }
+ let path=[]
+ for(let k=best;k!==first;k=prev[k])path.push([X(k),Z(k)])
+ path.push([X(first),Z(first)]);path.reverse()
+ // Remove corners only when the segment remains walkable.
+ route=[path[0]]
+ for(let i=0;i<path.length-1;){
+  let j=path.length-1
+  for(;j>i+1;j--){
+   let [u,v]=path[i],dx=path[j][0]-u,dz=path[j][1]-v,steps=Math.ceil(Math.hypot(dx,dz)*7),ok=true
+   for(let t=1;t<steps;t++)if(!free(u+dx*t/steps,v+dz*t/steps)){ok=false;break}
+   if(ok)break
+  }
+  route.push(path[j]);i=j
+ }
+ return route
+}
+function makeAtlas(){
+ if(atlasKey===islandKey())return
+ atlasKey=islandKey()
+ atlas=document.createElement('canvas');atlas.width=1430;atlas.height=1080
+ const c=atlas.getContext('2d')
+ c.setTransform(10,0,0,10,1010,670)
+ const rect=(x,z,w,h,ink)=>{c.fillStyle=ink;c.fillRect(x-w/2,z-h/2,w,h)}
+ const path=(pts,col,w)=>{c.beginPath();pts.forEach(([x,z])=>c.lineTo(x,z));c.lineWidth=w;c.strokeStyle=col;c.stroke()}
+ const shore=[[-8.6,19],[-9.8,16],[-9.4,4],[-10,-7],[-9.4,-24],[-9.6,-36],[-8.5,-37],[-8.5,-39],[-7.5,-39],[-7.5,-53.5],[12.5,-53.5],[12.5,-39],[14.5,-39],[14.5,19],[-8.6,19]]
+ c.lineJoin='round'
+ for(let [width,col] of [[11,'#159aa1'],[6,'#29b8b4'],[3,'#69d6c7'],[1,'#ecffd8']])path(shore,col,width)
+ c.fillStyle='#ffdf9d';c.fill()
+ for(let j=0;j<240;j++){
+  let x=sin(j*366)*35,z=cos(j*33)*47-12
+  if(x< -11||x>16||z< -55||z>28)rect(x,z,.5+(j%4)*.29,.12,'#70dbd080')
+ }
+ rect(3,-10,23,58,'#edbc77')
+ for(let z of [10,-2,-15,-29])rect(3,z,22,2.4,'#ffedbf')
+ rect(0,-10,3.35,58,'#ffedbf');rect(-5.1,-23,2,12,'#fbd290')
+ rect(0,22.9,5,8,'#985536')
+ for(let z=19;z<27;z+=.65)rect(0,z,4.95,.53,'#cd874f')
+ for(let [x,z] of [[-12,9],[-19,-18],[6,24],[-27,-39]]){
+  path([[x-1.7,z],[x+1.6,z]],'#743c27',.55)
+  path([[x-1,z-.35],[x,z-2],[x+.8,z-.35]],'#fff8d7',.65)
+ }
+ for(let i=0;i<4;i++)rect(-55.5,10,39-i*2,44-i*2,['#159aa1','#29b8b4','#89dfca','#f1c382'][i])
+ rect(-56,1,26,16,'#b7cb69');rect(-36,20,6,4.9,'#a16342')
+ for(let j=0;j<6;j++)rect(-38.5+j,20,.16,4.9,'#e6a354')
+ for(let x=-72;x<=6;x++)for(let z=-18;z<=18;z++)if(parcel(x,z))rect(x,z,1.01,1.01,'#7fbc73')
+ for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
+ for(const o of blockers){
+  const {x,z,w,d,h}=o
+  if(h===1||h===2){
+   for(let a=0;a<3;a++)path([[x-sin(a)*1.35,z-cos(a)*1.35],[x+sin(a)*1.35,z+cos(a)*1.35]],a===1?'#86ad38':'#438650',.85)
+  }else if(w>=1||d>=1){
+   const col=z< -38?'#b77743':z===4.1?'#ffa51b':z===-9?'#00797a':'#d9663d'
+   rect(x+.32,z+.38,w+.3,d+.3,'#b57449');rect(x,z,w+.25,d+.25,'#fff2c7')
+   rect(x,z,w,d,col);rect(x-w*.22,z,w*.45,d,'#ffffff35')
+   if(w>3&&d>3)rect(x,z,.24,d,'#a84a2e')
+  }
+ }
+ rect(0,-23,8,8,'#f8de94')
+ if(game.parts){rect(game.hx,game.hz,4.5,4.5,'#fff6cd');rect(game.hx,game.hz,4,4,game.parts===6?'#bd4f29':'#b68650')}
+}
+function paintMap(el,full,id){
+ makeAtlas()
+ const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
+ const theta=full?(inland()?0:wide?1.27:0):-game.yaw
+ const cx=full?(inland()?-52:2):game.x,cz=full?(inland()?10:-13):game.z,k=full?inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
+ const point=(x,z)=>[w/2+k*((x-cx)*cos(theta)-(z-cz)*sin(theta)),h/2+k*((x-cx)*sin(theta)+(z-cz)*cos(theta))]
+ const ink='#063a3e',sand='#fff2cd',yellow='#ffc036'
+ const dot=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
+ const txt=(t,x,y,size,col)=>{c.font='bold '+size+'px Segoe UI, sans-serif';c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
+ c.fillStyle='#097e91';c.fillRect(0,0,w,h);c.save()
+ c.translate(w/2,h/2);c.rotate(theta);c.scale(k,k);c.translate(-cx,-cz)
+ c.drawImage(atlas,-101,-67,143,108);c.restore()
+ const path=!full&&game.roam&&waypoint<0?[]:findRoute(id)
+ c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(...point(game.x,game.z))
+ for(const p of path)c.lineTo(...point(p[0],p[1]))
+ c.strokeStyle=ink;c.lineWidth=full?12:9;c.stroke();c.strokeStyle=yellow;c.lineWidth=full?7:5;c.stroke()
+ const places=locations()
+ if(full)pins=[]
+ const [bx,bz]=beaches[game.beach%beaches.length]
+ if((bx< -25)===inland()){
+  const [x,y]=point(bx,bz)
+  c.fillStyle=ink;c.fillRect(x-10,y-8,20,16);c.fillStyle='#f7b67e';c.fillRect(x-7,y-5,14,10);c.fillStyle=sand;c.fillRect(x-2,y-6,4,12)
+ }
+ for(let j=0;j<places.length;j++){
+  let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
+  if(full){
+   const offX=inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
+   const offY=inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const X=clamp(u+offX,86,w-86),Y=clamp(v+offY,28,h-28)
+   c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
+   dot(u,v,11,ink);dot(u,v,7,active?yellow:sand)
+   c.font='bold 23px Segoe UI,sans-serif'
+   const ww=c.measureText(spotName(j)).width+35
+   c.beginPath();c.roundRect(X-ww/2,Y-21,ww,42,10);c.fillStyle=active?yellow:ink;c.fill()
+   c.lineWidth=2;c.strokeStyle=active?ink:sand;c.stroke()
+   txt(spotName(j),X,Y,23,active?ink:sand);pins.push([X,Y,ww/2])
+  }else{
+   let dx=u-w/2,dy=v-h/2,d=Math.hypot(dx,dy),limit=w*.414
+   if(d>limit&&!active)continue
+   if(d>limit){u=w/2+dx*limit/d;v=h/2+dy*limit/d}
+   if(active){
+    c.save();c.translate(u,v);c.rotate(pi/4);c.fillStyle=ink;c.fillRect(-15,-15,30,30);c.fillStyle=yellow;c.fillRect(-10,-10,20,20);c.restore()
+   }else{dot(u,v,9,ink);dot(u,v,5,sand)}
+  }
+ }
+ let [ux,uy]=point(game.x,game.z)
+ c.save();c.translate(ux,uy);c.rotate(game.yaw+theta)
+ c.beginPath();c.moveTo(0,-21);c.lineTo(16,16);c.lineTo(0,10);c.lineTo(-16,16);c.closePath()
+ c.lineWidth=7;c.strokeStyle=ink;c.stroke();c.fillStyle=full?'#ff6641':'#fffdf1';c.fill();c.restore()
+ let nx=full?w-47:w/2+sin(theta)*w*.445,ny=full?48:h/2-cos(theta)*w*.445
+ dot(nx,ny,full?32:18,ink);txt('N',nx,ny,full?22:23,sand)
+ if(full){
+  c.save();c.translate(nx,ny);c.rotate(theta);c.fillStyle=yellow;c.beginPath();c.moveTo(0,-41);c.lineTo(-7,-22);c.lineTo(7,-22);c.fill();c.restore()
+  c.fillStyle=sand;c.fillRect(30,h-32,10*k,4);txt('10 m',30+5*k,h-50,20,sand)
+ }
+}
+function radar(){
+ const el=by('radar')
+ if(!el||game.seconds-lastRadar<.09&&lastRadar<=game.seconds)return
+ lastRadar=game.seconds
+ const i=destination()
+ paintMap(el,false,i)
+ const len=route.reduce((sum,[x,z],j)=>j?sum+Math.hypot(x-route[j-1][0],z-route[j-1][1]):0,0)
+ by('range').textContent=game.roam&&waypoint<0?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
+}
+function mapView(){
+ return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+
+ '<div class="legend"><span>'+L('▲ Tu　 ◆ Missão　 🟩 Construir','▲ You　 ◆ Quest　 🟩 Build')+'</span><b>'+spotName(chosen)+'</b></div>'+
+ row(back(),btn('orient',chosen===locationIndex()?L('Seguir missão','Track quest'):L('Marcar rota','Set route'),'gold'))
+}
+function displayAtlas(){
+ const el=by('atlas')
+ if(!el)return
+ const vertical=innerHeight>innerWidth*1.12
+ el.width=vertical?490:1120;el.height=vertical?1040:620
+ paintMap(el,true,chosen)
+ el.onclick=e=>{
+  const r=el.getBoundingClientRect(),x=(e.clientX-r.left)*el.width/r.width,y=(e.clientY-r.top)*el.height/r.height
+  const idx=pins.findIndex(([a,b,t])=>Math.abs(a-x)<t&&Math.abs(b-y)<28)
+  if(idx!==-1)act('mark'+idx)
+ }
+}
+addEventListener('resize',()=>{if(mode==='map')displayAtlas()})
