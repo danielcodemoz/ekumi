@@ -1,11 +1,19 @@
 type Style={model:number,skin:number,hair:number,shirt:number}
-type Game=Style & ReturnType<typeof storyState> & ReturnType<typeof extraState> & {version:number,coins:number,cargo:boolean,jobs:number,bought:boolean,blue:boolean,parts:number,turn:number,hx:number,hz:number,entered:boolean,x:number,z:number,yaw:number,seconds:number,updated:number}
-const fresh=():Game=>({...extraState(),...storyState(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
+type Game=Style & ReturnType<typeof northDefaults> & ReturnType<typeof storyState> & ReturnType<typeof extraState> & {version:number,coins:number,cargo:boolean,jobs:number,bought:boolean,blue:boolean,parts:number,turn:number,hx:number,hz:number,entered:boolean,x:number,z:number,yaw:number,seconds:number,updated:number}
+const fresh=():Game=>({...extraState(),...storyState(),...northDefaults(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
 function valid(g:Game){
  // Old saves can be in transit with both baskets already loaded.
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(extraState()))if(g[k]===undefined)g[k]=v
- if(g.area===undefined)Object.assign(g,storyState(),{area:g.x< -25?1:0,stall:!!g.jobs,met:!!(g.jobs||g.cargo||g.request)})
+ const fromIsland=g.area===undefined
+ for(const [k,v] of Object.entries(northDefaults()))if(g[k]===undefined)g[k]=k==='legacy'?fromIsland||(!g.trust&&g.area!==2):v
+ if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>8||g.reports&&!g.broadcast)return false
+ for(let j=0;j<g.reports;j++)if(marks(g,j+5)!==15)return false
+ if(fromIsland)Object.assign(g,storyState(),{area:g.x< -25?1:0,stall:!!g.jobs,met:!!(g.jobs||g.cargo||g.request)})
+ // Retire accidental duplicate jobs without touching earned balances, houses or blocks.
+ if(g.jobs>0){g.request=false;g.cargo=false;g.harvest=0;g.met=g.stall=true}
+ if(g.cargo){g.request=false;g.harvest=0}
+ if(!g.request&&g.harvest!==0||g.answer&&!g.jobs)return false
  if(!Array.isArray(g.blocks)||g.blocks.length>1000||!g.blocks.every(goodBlock))return false
  if(![g.request,g.first,g.roam].every(v=>typeof v==='boolean'))return false
  if(!Number.isInteger(g.harvest)||g.harvest<0||g.harvest>2)return false
@@ -13,7 +21,7 @@ function valid(g:Game){
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(fresh()))if(typeof g[k]!==typeof v||typeof v==='number'&&!Number.isFinite(g[k]))return false
  let inside=(v,n)=>Number.isInteger(v)&&v>=0&&v<n
- return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=30&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
+ return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=(g.area>=5?105:30)&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
@@ -74,7 +82,7 @@ function free(x,z){
 }
 function recover(){if(!free(game.x,game.z)){if(town())return townSpawn();game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}}
 function targetText(){return taskText()}
-function actionText(i){if(town())return label(i);if(i===6)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
+function actionText(i){if(game.area===5&&i===1&&submerged)return L("Fotografar","Take photo");if(town())return label(i);if(i===6)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
 function exportSlot(i){
  const data=JSON.stringify(slots[i])
  if(native)return native('export_save',{data}).then(name=>note('Downloads / '+name)).catch(()=>note(L('Falha ao exportar','Export failed')))

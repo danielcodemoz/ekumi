@@ -77,13 +77,13 @@ function setMix(){
  if(!ctx)return
  if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
  const level=sound&&!document.hidden?1:0,now=ctx.currentTime
- for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*.32],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
+ for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*([3,4,7,8,9,10].includes(game.area)?.035:.30)],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
 }
 function initSound(){
  if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
  if(!sound)return
  try{
-  ctx=new AudioContext()
+  ctx=new AudioContext();loadFootsteps()
   const gain=()=>{let g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);return g}
   score=gain();water=gain();effects=gain()
   const loop=(b,out)=>{let src=ctx.createBufferSource();src.buffer=b;src.loop=true;src.connect(out);src.start()}
@@ -122,7 +122,7 @@ function chime(success=false){
 }
 // Build short, reusable heel/toe contacts with surface-specific transients.
 const footBank=new Map()
-function footClip(floor,take){
+function softStep(floor,take){
  const key=floor+take
  if(footBank.has(key))return footBank.get(key)
  const timber=floor==='wood',grit=floor==='sand'
@@ -146,17 +146,47 @@ function footClip(floor,take){
  }
  footBank.set(key,clip);return clip
 }
-let lastFoot=-1
+// Field recordings alternate left and right. Each half-second slot is an isolated footfall.
+let recordedFeet=null
+async function loadFootsteps(){
+ if(!window.ekumiSteps||!ctx)return
+ try{
+  const bytes=Uint8Array.from(atob(window.ekumiSteps),c=>c.charCodeAt(0))
+  const samples=await ctx.decodeAudioData(bytes.buffer)
+  if(samples.duration>=5.96){recordedFeet=samples;footBank.clear()}
+ }catch{} // Audio can be unavailable on first gesture. Keep the quiet procedural fallback.
+}
+function footClip(floor,take){
+ if(!recordedFeet)return softStep(floor,take)
+ const key=floor+take
+ if(footBank.has(key))return footBank.get(key)
+ const wood=floor==='wood',sand=floor==='sand',sr=recordedFeet.sampleRate
+ const half=Math.round(sr*.5),slot=(sand?0:6)+take%6
+ const src=recordedFeet.getChannelData(0),offset=slot*half
+ const clip=ctx.createBuffer(1,Math.floor(sr*.455),sr),y=clip.getChannelData(0)
+ let low=0,body=0
+ const k=1-Math.exp(-2*pi*(wood?1350:sand?3900:2950)/sr),lag=Math.round(.011*sr)
+ for(let i=0;i<y.length;i++){
+  low+=k*((src[offset+i]||0)-low)
+  body+=(1-Math.exp(-2*pi*330/sr))*(low-body)
+  const echo=wood&&i>=lag?y[i-lag]*.26:0
+  y[i]=(low*(wood?.66:.81)+body*(wood?1.14:.41)+echo)*Math.min(1,i/(sr*.005),(y.length-1-i)/(sr*.045))
+ }
+ footBank.set(key,clip);return clip
+}
+const previousTake=[-1,-1]
+let footSide=0
 function stepSound(x,z,landing=false){
- if(!ctx||!sound||!effects||mode!=='play')return
- const floor=surface(x,z),take=(lastFoot+1+Math.floor(Math.random()*4))%5
- lastFoot=take
- let src=ctx.createBufferSource(),gain=ctx.createGain()
- src.buffer=footClip(floor,take)
- src.playbackRate.value=.93+Math.random()*.12+.07*speedBlend
- gain.gain.value=(landing?.57:.29+.095*speedBlend)*(.89+Math.random()*.16)
+ if(!ctx||!sound||!effects||mode!=='play'||riding)return
+ const floor=surface(x,z),side=footSide
+ const take=(previousTake[side]+1+Math.floor(Math.random()*2))%3
+ previousTake[side]=take;footSide=1-side
+ const src=ctx.createBufferSource(),gain=ctx.createGain()
+ src.buffer=footClip(floor,take+side*3)
+ src.playbackRate.value=(floor==='wood'?.79:floor==='stone'?.91:.95)+Math.random()*.048+.055*speedBlend
+ gain.gain.value=(landing?.40:.21+.063*speedBlend)*(.93+Math.random()*.12)*(floor==='sand'?1.14:.92)
  if(ctx.createStereoPanner){
-  const pan=ctx.createStereoPanner();pan.pan.value=footTimer%2?.086:-.086
+  const pan=ctx.createStereoPanner();pan.pan.value=side?.08:-.08
   src.connect(gain).connect(pan).connect(effects)
  }else src.connect(gain).connect(effects)
  src.start()

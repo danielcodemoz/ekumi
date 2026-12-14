@@ -1,12 +1,12 @@
 // One source of truth for HUD, route, journal and the next interaction.
 // Facts survive out-of-order exploration, including deliveries made on 0.4.
-function headlines(){return en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']}
+function headlines(){return (en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']).concat(itinerary().map(r=>r[2]))}
 function mission(g=game){
  if(!g.bagFound)return [1,2,0,L('Investiga a mala no pontão.','Inspect the suitcase on the pier.')]
  if(!g.clock)return [1,2,1,L('Confere a hora na torre.','Read the clock on the tower.')]
  if(!g.trust)return [1,2,2,L('Mostra o bilhete à Bina.','Show Bina the ticket.')]
  if(!g.met)return [2,0,0,L('Pergunta à Amina pela mala.','Ask Amina about the case.')]
- if(!g.stall)return [2,0,1,L('Procura o toldo amarelo da Celina.','Find Celina’s yellow awning.')]
+ if(!g.stall&&!g.request&&!g.cargo&&!g.jobs)return [2,0,1,L('Procura o toldo amarelo da Celina.','Find Celina’s yellow awning.')]
  if(!g.request&&!g.cargo&&!g.jobs)return [2,0,0,L('Volta à Amina para aceitar a entrega.','Return to Amina to take the job.')]
  if(!g.cargo&&!g.jobs)return [3,1,0,g.harvest?L('Cestos nas mangueiras','Baskets under the trees')+' · '+(g.harvest-1)+'/2':L('Fala com Safina no pomar.','Meet Safina at the orchard.')]
  if(!g.answer)return [4,0,1,g.jobs?L('Compara o recibo com a fotografia.','Compare receipt and photo.'):L('Entrega os cestos à Celina.','Bring the baskets to Celina.')]
@@ -15,17 +15,17 @@ function mission(g=game){
  const stop=g.startedRide?[1,2,3].find(i=>!(g.stamps&(1<<(i-1))))||0:0
  if(!g.bike)return [7,3,stop,!g.startedRide?L('Encontra Salimo na oficina.','Meet Salimo at the workshop.'):g.stamps===7?L('Volta a falar com Salimo.','Go back to Salimo.'):L('Confere as três paragens da encomenda.','Check the three stops on the parcel route.')]
  if(!g.broadcast)return [8,4,g.tracks===3?3:g.heard?1:0,g.tracks===3?L('Compara o mapa das linhas.','Compare the rail lines.'):g.heard?L('Ordena os sons no estúdio.','Sequence the sounds in the studio.'):L('Encontra Sara na rádio.','Meet Sara at the radio.')]
- return [9,g.area,5,L('Acto I concluído · Explora livremente.','Act I complete · Explore freely.')]
+ return northMission(g)
 }
 function goalIndex(){const [m,a,i]=mission();return game.area===a?i:5}
 function taskText(){
  const [m,a,i,desc]=mission()
- if(game.roam)return region()+' · '+L('Exploração livre','Free roam')
- return game.area===a?desc:L('No terminal, segue para ','At the terminal, head to ')+region(a)+'.'
+ if(game.roam)return L('Toca aqui para retomar a missão.','Tap to resume the story.')
+ return game.area===a?desc:label(5)+' → '+region(a)+' · '+desc
 }
 function chapterName(){
  const [m]=mission()
- return game.roam||m>8?region():'M0'+m+' · '+headlines()[m-1]
+ return game.roam||m>16?region():missionCode(m)+' · '+headlines()[m-1]
 }
 function signal(){
  for(const i of [0,.52]){tone(394,.97,.092,i,1.035);tone(521,1,.058,i,1.02);tone(790,.8,.015,i,1.05)}
@@ -53,27 +53,16 @@ function book(){
   L('O relógio de Mossuril anda para trás.','The clock in Mossuril runs backwards.'),
   L('A campainha foi gravada na rádio de Nampula.','The bell was recorded at Nampula radio.'),
   L('Montagem confirmada. Um recado aponta para Nacala.','Edited tape confirmed. A message points to Nacala.')
- ]
- return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' +'+respect()+'</span></div><ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'')+'M0'+(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
- (g.area!==a&&m<9?'<p class="mini">'+region(a)+' · '+mission()[3]+'</p>':'')+
- (m===6&&g.blue?btn('oldBlue',L('Consultar desenho da fortaleza','Check fort sketch'),'gold full'):'')+
- (m===4&&g.jobs?btn('q-report',L('Consultar recibo da Celina','Review Celina’s receipt'),'gold full'):'')+
+ ].concat(itinerary().map(r=>r[8]))
+ return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' +'+respect()+'</span></div>'+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
  (g.broadcast?btn('q-end',L('Rever o final','Replay ending'),'gold full'):'')+
  '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · Uma cama a mais — ','S01 · One more bed — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
  (g.bike?'<p class="mini">'+L('Bicicleta disponível em Mossuril e Nampula.','Bicycle available in Mossuril and Nampula.')+'</p>':'')+
  row(closeCard(),btn('roam',g.roam?L('Mostrar missão','Track story'):L('Explorar livremente','Free roam')),btn('map',L('Mapa','Map'),'gold')),'center journal')
 }
-function departures(){
- const [m,a]=mission()
- return panel(region(),'<p>'+L('Ligações gratuitas · Podes regressar a qualquer hora.','Free connections · Come back any time.')+'</p>'+
- [2,0,1,3,4].filter(j=>j!==game.area).map(j=>{
- const route=(game.area===1&&j===0||game.area===0&&j===1)?'sail':'q-go'+j
- const vehicle=j<3&&game.area<3?L('Barco','Boat'):L('Chapa','Minibus')
- return btn(route,'<span>'+region(j)+'</span><small>'+vehicle+(j===a&&m<9&&!game.roam?'  ◆':'')+'</small>','ticket full '+(j===a&&m<9&&!game.roam?'gold':''))
- }).join('')+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
-}
+function departures(){return travelDesk()}
 function travel(area){
- if(area===game.area||!Number.isInteger(area)||area<0||area>4)return
+ if(area===game.area||!Number.isInteger(area)||area<0||area>12)return
  game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
@@ -83,6 +72,7 @@ function travel(area){
 }
 function storyPage(next){
  const g=game
+ const detail=helpPage(next)||northPage(next);if(detail)return detail
  if(next==='book')return book()
  if(next==='ferry')return departures()
  if(next==='case')return talk('Entreáguas   /   05h17','Um apito de comboio? Aqui nunca houve carris. A rede trouxe uma mala com um bilhete sem destino, uma fotografia e uma cassete com a data de hoje.','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
@@ -114,13 +104,14 @@ function storyPage(next){
  }
  if(next==='rail')return panel('Sara   /   05h17','<div class="raillist"><span>Nacala ━ Nampula ━ Cuamba</span><span>Beira ━ Dondo ━ Chimoio</span><span>Maputo ━ Chókwè</span></div><p>'+L('Uma gaivota numa estação de montanha. Três redes diferentes. O que ouves nesta cassete?','A gull at a mountain station. Three different networks. What are you hearing?')+'</p>'+btn('q-direct',L('Um comboio directo','One direct train'),'full')+btn('q-edit',L('Várias gravações coladas','Several recordings spliced together'),'full')+closeCard())
  if(next==='decision')return talk('Sara','Alguém montou a voz da Rosa. Posso anunciar que procuramos testemunhas ou deixar um contacto reservado. Tu decides.','Someone edited Rosa’s voice. I can ask for witnesses on air or leave a private contact. You decide.',storyBtn('public','Anunciar na rádio','Go on air'),storyBtn('quiet','Contacto reservado','Private contact',false))
- if(next==='finale')return panel(L('Fim do Acto I','End of Act I'),'<h2>05h17   /   '+L('A voz de ontem','Yesterday’s voice')+'</h2><p>'+(g.broadcast===1?L('O telefone toca onze vezes. Dez pessoas reconhecem a voz. A última só diz…','Eleven calls. Ten recognise the voice. The last one simply says…'):L('À porta do estúdio, alguém deixa um envelope sem nome. Lá dentro há uma única frase.','Someone leaves an unsigned envelope outside the studio. It contains a single sentence.'))+'</p><blockquote>'+L('«Em Nacala, a plataforma flutua. Não procures carris.»','“In Nacala the platform floats. Don’t look for tracks.”')+'</blockquote><p class="mini">'+L('A viagem a Nacala fica para o Acto II. As cinco zonas continuam abertas.','Nacala awaits in Act II. All five areas remain open.')+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar a explorar','Keep exploring'),'gold')))
+ if(next==='finale')return panel(L('Fim do Acto I','End of Act I'),'<h2>05h17   /   '+L('A voz de ontem','Yesterday’s voice')+'</h2><p>'+(g.broadcast===1?L('O telefone toca onze vezes. Dez pessoas reconhecem a voz. A última só diz…','Eleven calls. Ten recognise the voice. The last one simply says…'):L('À porta do estúdio, alguém deixa um envelope sem nome. Lá dentro há uma única frase.','Someone leaves an unsigned envelope outside the studio. It contains a single sentence.'))+'</p><blockquote>'+L('«Em Nacala, a plataforma flutua. Não procures carris.»','“In Nacala the platform floats. Don’t look for tracks.”')+'</blockquote><p class="mini">'+L('Acto II disponível. Apanha o comboio para Nacala-Porto no terminal de Nampula.','Act II is open. Take the train to Nacala-Porto from the Nampula terminal.')+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar a explorar','Keep exploring'),'gold')))
  if(next==='oldBlue')return talk('Zena', 'Já encontraste o Azul do Índico. Na cópia do teu desenho vejo uma frase sobre o relógio de Mossuril. Procura Salimo por lá.', 'You already found Indian Ocean blue. Your sketch mentions a clock in Mossuril. Look for Salimo there.',storyBtn('blue','Guardar a pista','Keep clue'))
  if(next==='supply')return panel('Lina   /   '+L('Oficina','Workshop'),'<p>'+L('Recolhe madeira caída na mata de Mossuril. No estaleiro da Baía do Pomar há argila e fibra. As ferramentas são emprestadas.','Gather fallen timber in the Mossuril grove. Get clay and fibre at the Orchard Bay yard. Tools are provided.')+'</p>'+line(L('Madeira','Timber'),g.wood+' / 12')+line(L('Argila','Clay'),g.clay+' / 6')+line(L('Fibra','Fibre'),g.fibre+' / 4')+row(closeCard(),storyBtn('craft','Fabricar as seis peças','Make six parts')))
  if(next==='yard')return panel(L('Estaleiro','Boat yard'),row(closeCard(),storyBtn('gather','Recolher argila e fibra','Collect clay and fibre'),btn('freebuild',L('Blocos','Blocks'))))
  return ''
 }
 function townAction(i){
+ if(game.area>=5)return northInteract(i)
  if(i===5)return show('ferry')
  if(game.area===2){
   if(i===0&&game.bagFound)return show('book')
@@ -134,15 +125,15 @@ function townAction(i){
   return keep('play',[L('Carimbo · ontem, 17h05','Stamp · yesterday, 17:05'),L('Maré alta · 05h17','High tide · 05:17'),L('Fita · Rádio 91.7','Ribbon · Radio 91.7')][i-1])
  }
  if(i===0)return show(game.broadcast?'finale':'sara')
- if(i===1)return show(game.tracks===3?'rail':'tape')
+ if(i===1)return show(game.broadcast?'finale':game.tracks===3?'rail':'tape')
  if(i===2){signal();return note(L('91.7 · Repete-se um apito.','91.7 · A whistle repeats.'))}
  if(i===3)return game.broadcast?show('finale'):game.tracks===3?show('rail'):note(L('Três linhas separadas. Ouve a fita no estúdio.','Three separate lines. Check the studio tape.'))
- return note(L('Nampula · A linha para Nacala abre no Acto II.','Nampula · The line to Nacala opens in Act II.'))
+ return show('ferry')
 }
 let riding=false
 function questAction(a){
  const g=game,k=Number(a.slice(-1))
- if(a.startsWith('go'))return travel(k)
+ if(a.startsWith('go'))return travel(Number(a.slice(2)))
  if(a.startsWith('model')){
   if(k!==g.modelStep)return note(L('Começa pela base.','Start from the base.'))
   g.modelStep++;hammer();return keep(g.modelStep===3?'mark':'model')
@@ -169,7 +160,7 @@ function questAction(a){
  case 'blue':g.blueMark=true;g.blue=true;drawHome(g);break
  case 'ride':case 'walk':g.startedRide=true;riding=a==='ride';break
  case 'bike':g.bike=true;g.startedRide=true;break
- case 'mount':riding=!riding;return show('play')
+ case 'mount':if(swimming())return;riding=!riding;return show('play')
  case 'hear':g.heard=true;break
  case 'direct':return note(L('As três redes não se tocam.','The three networks do not meet.'))
  case 'edit':return show('decision')

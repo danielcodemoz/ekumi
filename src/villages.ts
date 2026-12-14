@@ -6,15 +6,16 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:4,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:12,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
  return g.area>=2?Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23:g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
 }
-function centre(id){return [[0,0],[-55,10],[62,0],[62,-79],[-55,-85]][id]}
+function centre(id){if(id>=5)return [0,82];return [[0,0],[-55,10],[62,0],[62,-79],[-55,-85]][id]}
 const town=()=>game.area>=2
-function region(id=game.area){return ['Ilha de Moçambique',L('Baía do Pomar','Orchard Bay'),'Entreáguas','Mossuril','Nampula'][id]}
+function region(id=game.area){if(id>=5)return northCities[id-5];return ['Ilha de Moçambique',L('Baía do Pomar','Orchard Bay'),'Entreáguas','Mossuril','Nampula'][id]}
 function stops(){
+ if(game.area>=5)return northStops()
  const [x,z]=centre(game.area)
  return [
   [[1.6,11],[0,-7],[-5,2],[6,-1],[-7,-8],[0,18]],
@@ -23,6 +24,7 @@ function stops(){
  ][game.area-2].map(([a,b])=>[a+x,b+z])
 }
 function stopName(i){
+ if(game.area>=5)return northLabel(i)
  return [
  [L('Mala','Suitcase'),L('Relógio','Clock'),'Bina',L('Músico','Musician'),'Lia',L('Cais','Pier')],
  ['Salimo',L('Carimbo','Stamp'),L('Maré','Tide'),L('Fita','Ribbon'),L('Mata','Grove'),L('Chapa','Minibus')],
@@ -31,6 +33,8 @@ function stopName(i){
 }
 function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
+ if(game.area===11&&v> -6&&v<0&&Math.abs(u)>2.28)return false
+ if(game.area===5&&v< -5.4&&Math.abs(u)>=13.95)return false
  return (Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
   !occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
@@ -141,6 +145,7 @@ resident(57,2,1,1,2,1,'bina',.64);resident(68,-1,2,0,3,0,'music',-.7);resident(5
 resident(57,-73,2,0,1,0,'salimo',.65);resident(-60,-82,3,2,3,1,'sara',.6)
 resident(68,-75,1,3,0,1,'post',-.5);resident(-49,-80,1,0,1,0,'clerk',-.8)
 function relight(){
+ loadRegion()
  const [x,z]=centre(mode==='create'?0:game.area)
  sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
  renderer.shadowMap.needsUpdate=true

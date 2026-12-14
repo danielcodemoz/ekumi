@@ -9,3 +9,5 @@ self.addEventListener('fetch',e=>{
  if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)
  e.respondWith(caches.open(VERSION).then(async c=>(await c.match(e.request,{ignoreSearch:true}))||fetch(e.request)))
 })
+
+self.addEventListener('message',e=>{if(e.data==='EKUMI_READY')e.source?.postMessage({ready:'EKUMI',version:VERSION})})

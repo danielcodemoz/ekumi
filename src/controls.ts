@@ -17,6 +17,7 @@ addEventListener('keydown',e=>{
  if(k==='Escape'){
   e.preventDefault()
   if(mode==='sailing')return arrive()
+  if(mode==='legacy')return act('stay')
   if(mode==='play'&&building)return toggleBuilding()
   if(mode==='play')act('pause')
   else if(mode==='build')editBuild('exitbuild')
@@ -27,6 +28,7 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyF')return show('guidebook')
   if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
@@ -34,7 +36,8 @@ addEventListener('keydown',e=>{
   if(building&&/^Digit[1-6]$/.test(k))return act('paint'+(Number(k.slice(-1))-1))
   if(building&&k==='KeyR')return changeBlock(true)
   if(building&&k==='KeyE')return changeBlock(false)
-  if(k==='Space'&&jump===0){e.preventDefault();lift=4.35;noiseHit(.16,.065,880)}
+  if(k==='Space'&&submerged)return act('surface')
+  if(k==='Space'&&!swimming()&&jump===0){e.preventDefault();lift=4.35;noiseHit(.16,.065,880)}
   if(k==='KeyE')act('interact')
   if(k==='KeyM')show('map')
   if(k==='KeyI')show('bag')
@@ -98,7 +101,7 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- pin.hidden=game.broadcast>0&&waypoint<0||near===i||building||game.roam&&waypoint<0
+ pin.hidden=game.reports===8&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -108,7 +111,7 @@ function advance(dt){
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
  const sprint=Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight')
- let speed=(riding?8:sprint?6:3.7)*dt/Math.max(1,d)
+ let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
  if(free(g.x+dx,g.z))g.x+=dx
@@ -120,10 +123,10 @@ function advance(dt){
  step+=travel*(3.33-.83*speedBlend)
  if(jump>0||lift>0){
   lift-=10*dt;jump+=lift*dt
-  if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);stepSound(g.x,g.z,true)}
+  if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);if(!swimming())stepSound(g.x,g.z,true)}
  }
  stomp=Math.max(0,stomp-dt)
- if(!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
+ if(!swimming()&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  hero.root.position.set(g.x,0,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
@@ -146,7 +149,7 @@ function advance(dt){
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
+ waterPose();camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
@@ -202,10 +205,27 @@ function frame(ms){
   p.arms[0].rotation.z=-.095-.026*sin(1.7*t)
   p.body.position.y=.011*sin(2*t);p.body.rotation.z=.015*sin(1.2*t)
  })
- groundShadow(hero);people.forEach(groundShadow)
+ groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }
 fit()
 load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
-if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>note(L('Modo offline indisponível','Offline mode unavailable')))
-
+if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+ const worker=navigator.serviceWorker
+ const previous=worker.controller
+ let updateReady=false
+ function refreshTitle(){
+  if(mode==='title'&&updateReady)location.reload()
+ }
+ worker.addEventListener('controllerchange',()=>{
+  if(!previous||worker.controller===previous)return
+  updateReady=true
+  if(mode==='title')refreshTitle()
+  else note(L('Nova versão pronta. Guarda e volta ao menu.','Update ready. Save and return to menu.'))
+ })
+ worker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  if(previous)reg.update().catch(()=>{})
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='title')reg.update().catch(()=>{})})
+ }).catch(()=>note(L('Modo offline indisponível','Offline mode unavailable')))
+ window.addEventListener('ekumi-title',()=>saveQueue.then(refreshTitle))
+}

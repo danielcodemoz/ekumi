@@ -1,16 +1,20 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.5 · Acto I para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.6 · Actos I e II para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
 
 ## Às 05h17
 
 O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Escolhe investigar ou explorar primeiro. A Ilha, a Baía do Pomar, Mossuril e Nampula ficam acessíveis a partir dos terminais. As localidades são cenários compactos de ficção. A viagem de barco entre a Ilha e o pomar é animada. As outras ligações são rápidas, gratuitas e reversíveis.
 
-J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta de Salimo fica disponível em Mossuril e Nampula. Na pensão de Entreáguas, Bina precisa de um quarto para uma família. Na banca amarela há um músico à procura de uma mala trocada.
+F mostra a próxima pista. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta de Salimo fica disponível em Mossuril e Nampula. Na pensão de Entreáguas, Bina precisa de um quarto para uma família. Na banca amarela há um músico à procura de uma mala trocada.
 
-A campanha cobre M01–M08. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Nacala é uma pista para o próximo acto.
+A campanha cobre M01–M16. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
-Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Volta a Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
+Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se já entregaste as mangas, lê o recado da Bina e investiga o recibo pelo diário. O pagamento é único. Também podes visitar Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
+
+## Actualizar uma partida
+
+Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.6 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
 
 ## Jogar
 
@@ -28,7 +32,7 @@ Fala com Amina, regressa ao barco e atravessa para a Baía do Pomar. Fala com Sa
 
 ## Som
 
-A faixa original «Maré da Ilha» dura 80 segundos. O primeiro toque ou clique inicia o áudio. Em Definições podes regular música, ambiente e efeitos separadamente. As falas aparecem em cartões de texto. A música baixa durante as conversas.
+A faixa original «Maré da Ilha» dura 80 segundos. O primeiro toque ou clique inicia o áudio. Em Definições podes regular música, ambiente e efeitos separadamente. As falas aparecem em cartões de texto. A música baixa durante as conversas. As pisadas usam excertos adaptados de [Fantozzi’s Footsteps](https://lpc.opengameart.org/content/fantozzis-footsteps-grasssand-stone) (CC0). Há variação por pé e piso, com filtragem para madeira e síntese de reserva.
 
 ## Progresso local
 
@@ -39,5 +43,6 @@ Três partidas por perfil. Gravação automática nas transições e a cada minu
 - Node.js 24, `node build.mjs` gera o JS a partir de src e actualiza a versão da cache. Three.js r160 está incluído em dist com a respectiva licença. Sem pedidos a CDN.
 - `node tests/story.cjs` exercita o percurso, as alternativas gratuitas e a migração sem precisar de renderizar gráficos.
 - Com Playwright e o Chromium instalados, `node tests/check.cjs` serve localmente e percorre a missão, gravação, importação, troca de idioma, recuperação offline e fortaleza. CHROME_EXE pode indicar um Chromium já instalado.
+- `node tests/update.cjs` verifica actualização em dois separadores e reabertura offline.
 - Windows x64 com Rust, MSVC e WebView2, `cd desktop` e `cargo build --release --locked`. O binário inclui os recursos de dist.
-- O protótipo contém cinco zonas com casas modulares na Ilha. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.
+- O protótipo contém treze zonas com casas modulares na Ilha. O interior da casa, o resto do país, as contas, a sincronização e o multijogador ficam para etapas posteriores.
