@@ -13,6 +13,12 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 - M08 · Nampula. A fita e o mapa ferroviário. A última escolha muda a forma como chega o recado.
 - As localidades são interpretações compactas. O respeito mostrado nesta versão soma apenas os primeiros trabalhos. A campanha nacional e o restante plano continuam em desenvolvimento.
 
+## Acto II · edição 0.6
+
+- M09–M12 · Nacala-Porto, Pemba, Montepuez e Cuamba. A primeira investigação admite mergulho junto à bóia ou uma fotografia cedida por Yara.
+- M13–M16 · Lichinga, Gurué, Mocuba e Quelimane. As provas ficam no diário, mesmo quando o jogador se adianta à história. Os oito destinos têm pequenas áreas de investigação com um terminal de viagens rápidas.
+- O próximo acto começa em Tete. A ligação ainda não está disponível.
+
 ## Base herdada do protótipo 0.4
 
 - **I · A encomenda** — Atrasou-se a entrega de mangas. Amina apresenta a ligação ao continente. Safina orienta a recolha de dois cestos no pomar e Celina paga 150 MT no mercado da Ilha.

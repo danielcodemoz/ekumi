@@ -1,0 +1,121 @@
+// A single region is built on this stage. Release its geometry on departure.
+let loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
+const swimming=()=>game.area===5&&game.z<76.6&&Math.abs(game.x)<13.95
+function surfaceNow(){
+ submerged=false;ocean.visible=true;scene.fog.color.setHex(0xffbc91);scene.fog.density=.0145
+}
+function waterPose(){
+ if(!swimming()){if(submerged)surfaceNow();return}
+ riding=false;jump=lift=0
+ hero.root.position.y=(submerged?-4.32:-1.64)+sin(game.seconds*3)*.065
+ hero.body.rotation.x=.73+walkMix*.4
+ for(let i of [0,1]){
+  hero.arms[i].rotation.x=-1.18+sin(game.seconds*3+i*pi)*.85
+  hero.arms[i].rotation.z=(i?1:-1)*.88
+  hero.legs[i].rotation.x=.26+cos(game.seconds*5+i*pi)*.43
+ }
+ if(submerged){
+  scene.fog.color.setHex(0x086777);scene.fog.density=.082;ocean.visible=false
+  const ax=sin(game.yaw),az=-cos(game.yaw),d=game.first?0:3.9
+  camera.position.set(game.x-ax*d,game.first?-3.07:-2.3,game.z-az*d)
+  camera.lookAt(game.x+ax*1.5,-3.75,game.z+az*1.5)
+ }else if(game.first)camera.position.y=.32
+ else camera.position.y=Math.max(.7,camera.position.y-.7)
+}
+function loadRegion(){
+ surfaceNow()
+ const id=mode==='create'?0:game.area
+ if(loadedCity===id)return
+ if(loadedCity>=5){
+  blockers.length=northBase
+  people.length=northCast
+  for(const obj of scene.children.slice()){
+   // The hero and user-created parts can be rebuilt while visiting.
+   if(!obj.userData.north)continue
+   obj.traverse(m=>{
+    if(m.isInstancedMesh)m.dispose()
+    else if(m.isMesh){m.geometry.dispose();if(m.material!==shadeMat){m.material.map?.dispose();m.material.dispose()}}
+   })
+   scene.remove(obj)
+  }
+ }
+ loadedCity=id
+ if(id<5)return
+ northBase=blockers.length;northCast=people.length;castStart=scene.children.length
+ const oldSeed=seed;seed=id*1571
+ const bay=id===5,rail=[8,9].includes(id),river=id===11,forest=id===7||id===10
+ const accents=[teal,0x175799,0x5d783d,red,0x23758e,0x9a5130,teal,0xba4351],accent=accents[id-5]
+ const base=forest?0xadbc5c:rail?0xcd9971:0xf1bc77
+ if(river){
+  b(0,-.74,69,36,1.48,14,base);b(0,-.74,92,36,1.48,20,base)
+  for(let n=0;n<22;n++)b(0,-.16,76+n*.29,5.4,.32,.27,wood)
+  for(let s of [-1,1]){b(2.6*s,.81,79,.17,.17,6.32,red);for(let n=0;n<=4;n++)b(2.6*s,.37,76+n*1.5,.16,1,.16,white)}
+ }else b(0,-.75,bay?89:82,36,1.5,bay?26:42,base)
+ if(!bay&&!river)b(0,.009,83,4.8,.022,35,forest?0xd7945a:0xf6ce95)
+ for(let j=0;j<136;j++){
+  const x=-14+rnd()*28,z=bay?77+rnd()*22:68+rnd()*30
+  if(!river||z<76||z>82)b(x,.022,z,.16+rnd()*.44,.015,.19,forest?pick([0x8da844,0xb9bd60]):pick(paving))
+ }
+ for(const side of [-1,1]){
+  if(!forest)house(side*13,90,5,6,id===12?6:3.4,accent,true)
+  if(!bay&&!river&&!forest)house(side*13,75,5,5,3.77,side<0?accent:teal)
+  for(let j=0;j<4;j++){
+   const x=side*(j===3?6:10.4+rnd()),z=[69,81,87,95][j]
+   if(!bay||z>76) {
+    if(forest){
+     wall(x,z,.54,.54);b(x,2,z,.51,4,.51,wood)
+     for(let k=0;k<13;k++)b(x+cos(k)*1.45,3+rnd()*2.4,z+sin(k)*1.45,2.35,1.79,2.3,pick([0x44844c,0x8aab40,0x347057]))
+    }else palm(x,z,4.1+rnd()*2)
+   }
+  }
+  if(!bay)for(let j=0;j<7;j++)b(side*(6+rnd()*20),-.41,56-rnd()*7,9,7+rnd()*10,8,forest?0x547a44:0xa7896d)
+ }
+ kiosk(-5,86.3,accent)
+ for(let j of [-1,1])b(j*3.3,2,85,.21,4,.21,wood)
+ b(0,4.2,85,7.3,1.42,.28,accent)
+ enamel(0,4.22,85.16,region(id).toUpperCase(),6.87)
+ for(const [i,[x,z]] of northStops().entries()){
+  if(i===0||i===5||bay&&i===1)continue
+  wall(x,z,1.32,.78,1.32)
+  b(x,.55,z,1.32,1.1,.74,wood);b(x,1.13,z,1.53,.19,.97,white)
+  b(x,1.48,z,.82,.61,.38,accent);b(x,1.48,z+.21,.49,.28,.05,gold)
+  if(id===6||id===12){
+   b(x,2.54,z,2.32,1.4,.09,dark);b(x,2.54,z+.07,2.16,1.26,.08,white)
+   for(let k=-2;k<=2;k++)b(x+k*.36,2.53,z+.14,.25,.8,.05,[red,teal,gold][(k+2+i)%3],0,k*.2)
+  }
+ }
+ if(rail){
+  for(let j=-15;j<16;j++)b(j,.056,69,.32,.11,2.82,wood)
+  for(let j of [-1,1])b(0,.17,69+j*.84,32,.17,.14,dark)
+  for(let i of [-1,0,1]){
+   const x=i*8.8
+   b(x,1.96,69,8.4,2.96,2.6,0x236769);b(x,3.52,69,8.62,.27,2.86,white)
+   b(x,1.31,70.31,8.44,.23,.1,gold);wall(x,69,8.51,2.72)
+   for(let j=-2;j<=2;j++)b(x+j*1.52,2.48,70.32,1.2,1.06,.12,0x143746)
+   for(let j of [-1,1])b(x+j*2.76,.51,70,.83,.86,.59,0x302627)
+  }
+ }else if(bay){
+  b(0,-5.55,67,40,.8,24,0xb69d6b)
+  for(let j=0;j<95;j++){
+   const x=rnd()*28-14,z=rnd()*11+64
+   if(Math.abs(x)>2)b(x,-5.02,z,.54,rnd()*1.72,.61,pick([0x079783,0xf09469,0xedba64,0x439a5b]))
+  }
+  b(0,-3.74,68,3.2,1.87,.4,teal);enamel(0,-3.62,68.24,'17  /  NURU',3)
+  b(0,-.22,71,.66,1.13,.66,red);b(0,.38,71,.5,.21,.5,white)
+  b(0,.92,71,.08,1.22,.08,dark);b(.36,1.31,71,.69,.52,.07,gold)
+  flush();boat(-8,71,-.34);boat(8,67,.69)
+ }else if(id===10){
+  for(let j=0;j<9;j++)for(let x=-14;x<=14;x+=2)b(x,.48+j*.4,66-j*1.1,1.95,1.6+j*.5,1,pick([0x638a34,0x86b13f,0x487a45]))
+ }else if(id===7){
+  for(let j of [-1,1])for(let k=0;k<3;k++)b(5*j,.39+k*.64,70,1.56,.53,1.36,k===1?wood:ochre)
+ }else if(id===6||id===12){
+  for(let j=0;j<8;j++){
+   b(-10+3*j,2.32,68,2.65,4.54,1.22,[red,white,teal,ochre][j%4]);b(-10+3*j,4.7,68,2.96,.36,1.64,red)
+  }
+ }
+ flush()
+ resident(-5,88,id%5,id%4,id%4,id%2,'visitor',.7)
+ resident(4,94,(id+2)%5,(id+1)%4,2,0,'visitor',-.54)
+ for(const obj of scene.children.slice(castStart))obj.userData.north=true
+ seed=oldSeed
+}

@@ -28,7 +28,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<5;area++){
+ for(let area=0;area<13;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -41,17 +41,40 @@ checkpoint(1);hit(0,'q-case');hit(1,'q-clock');hit(2,'q-trust1');checkpoint(2)
 hit(2,'q-bed');click('q-room');hit(4,'q-lia');hit(3,'q-right')
 journey(0);hit(0,'q-met');hit(1,'q-stall');hit(0,'accept');checkpoint(3)
 hit(5,'sail');click('skip');hit(0,'harvest');hit(0);hit(0);checkpoint(4)
-hit(5,'sail');click('skip');hit(1,'q-private');click('play');checkpoint(5)
+hit(5,'sail');click('skip');hit(1,'play');checkpoint(4)
+const after=game.coins
+hit(0,'q-report');click('q-private');click('play');checkpoint(5)
+hit(0);assert.equal(mode,'followup');assert(!ui.innerHTML.includes('data-act="accept"'))
+act('accept');assert.equal(game.request,false);assert.equal(game.coins,after);assert.equal(game.jobs,1);click('track')
+assert.equal(destination(),2);assert.equal(game.roam,false)
 hit(2,'model');for(let j=0;j<3;j++)click('q-model'+j);click('play');checkpoint(6)
 hit(4,'q-blue');checkpoint(7);journey(3);hit(0,'q-ride');hit(1);hit(2);hit(3);hit(0,'q-bike')
 checkpoint(8);journey(4);hit(0,'q-hear');hit(1,'q-clip0');click('q-clip1');click('q-clip2');click('q-edit');click('q-public');checkpoint(9);click('play')
-console.log('PASS 8 + 2');scout()
+console.log('PASS 8 + 2')
+const migrated={...game,request:true,cargo:true,harvest:2}
+for(const k in northDefaults())delete migrated[k]
+assert(valid(migrated));assert(!migrated.request&&!migrated.cargo&&!migrated.harvest);assert.equal(migrated.coins,after)
+for(let n=0;n<8;n++){
+ journey(5+n);hit(0,'openCase')
+ for(let i=1;i<4;i++){
+  hit(i)
+  if(n===0&&i===1){click('dive');advance(.02);assert(swimming());assert(submerged);act('interact')}
+  click('collect');assert(valid(structuredClone(game)))
+ }
+ hit(0)
+ const correct=[1,0,2,1,0,2,1,0][n]
+ click('solve'+((correct+1)%3));assert.equal(game.reports,n)
+ click('solve'+correct);click('play');checkpoint(10+n)
+}
+assert.equal(game.coins,after);assert.equal(game.notes,4294967295)
+console.log('PASS Act II, evidence, 8 decisions, 13 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
 const original={...game,x:0,z:22.8,coins:50,jobs:1,parts:6,bought:true,entered:true,blue:true}
 for (let k in storyState())delete original[k]
 assert(valid(original));assert.equal(original.area,0)
+const old={...original,request:true,harvest:1};delete old.area;for(let k of Object.keys(northDefaults()))delete old[k];assert(valid(old)&&old.legacy&&!old.request&&old.jobs===1);game=old;show("legacy");click("brief");click("recap");checkpoint(4);click("q-private");click("play");checkpoint(6)
 assert(!valid({...original,coins:51}));assert(!valid({...original,trust:2}))
 game=original;assert.equal(game.coins,50);journey(2)
 hit(0,'q-case');hit(1,'q-clock');hit(2,'q-trust2');checkpoint(4)

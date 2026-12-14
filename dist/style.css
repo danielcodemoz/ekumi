@@ -81,3 +81,15 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .step1 i:first-child,.step2 i:not(:last-child){opacity:1}
 @media(max-width:560px){.keys button{padding:.56em;font-size:10px}.keys{gap:3px}.modes button{font-size:10px;padding:.52em}.task{font-size:12px;max-width:67%}.cash{font-size:12px}.dialog .row{gap:.35em}.dialog button{font-size:12px}.help{display:none}}
 
+
+#ui .trail{display:block;text-align:left;color:#fff1ce;clip-path:none;background:#07383afa;border-left:5px solid #ffbc36;padding:.6em .95em .55em;line-height:1.16;max-width:min(30em,64vw);pointer-events:auto}
+.trail span{display:block;color:#ffce66;font-size:.72em;letter-spacing:.04em;margin-top:.46em}
+.trail small{line-height:1.32}.current{background:#12494b;padding:1em;margin:.7em 0;border-left:4px solid #ffc04b;border-radius:.35em}
+.current strong{color:#ffcf74}.current small{display:block;line-height:1.38;margin-bottom:1em}.current p{font-weight:bold;line-height:1.25;margin:.55em 0}
+.current .row{margin-top:.5em}.current button{font-size:.91em}
+#ui .current .row button:not(.gold){background:#0b3536}
+.routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38em;margin:.6em 0 1em}
+.routes button{display:block;text-align:left;font-size:.92em;padding:.64em .8em;line-height:1.28}
+.routes small{display:block;margin-top:.15em;font-weight:500}
+.rise{position:absolute;right:3%;top:30%}
+@media(max-width:620px){#ui .trail{font-size:12px;max-width:61vw}.routes button{font-size:.92em}.current{padding:.75em}.where{font-size:12px}}
