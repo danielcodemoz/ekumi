@@ -200,6 +200,6 @@ function marketSound(dt){
  lastAmbience+=dt
  if(lastAmbience<.21)return
  lastAmbience=0
- const d=Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
+ const d=town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
  voices.gain.setTargetAtTime(sound&&!document.hidden?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
 }

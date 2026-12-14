@@ -12,7 +12,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">◆ &nbsp; Ilha de Moçambique</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -60,53 +60,57 @@ function show(next){
  }else if(next==='play'){
   let title=chapter()
   html='<div class="hud task">'+title+'<small>'+targetText()+'</small></div><div class="hud cash">'+money()+'</div><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(s.area>=3&&s.startedRide&&!building?btn('q-mount',riding?L('A pé','Walk'):L('Bici','Bike')):'')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
   if(building)html+=buildBar()
-  if(s.seconds<12&&!building)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
+  if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
  }else if(next==='build'){
   const pieces=[L('Piso','Floor'),L('Parede','Wall'),L('Fachada','Front'),L('Telhado','Roof')]
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(next==='sailing'?'':'<div class="dim"></div>')+activityPage(next)
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.4</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.5 · '+L('Acto I','Act I')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
-  if(next==='map')html+=panel(inland()?L('Continente · Baía do Pomar','Mainland · Orchard Bay'):'Ilha de Moçambique',mapView(),'center mapbox')
+  if(next==='map')html+=panel(region(),mapView(),'center mapbox')
   if(next==='bag')html+=panel(L('Mochila','Bag'),line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
-  if(next==='builderTalk')html+=panel('Lina · '+label(2),speech(L('Para mudar a posição de uma peça, usa Z. Assim aproveitas os materiais que já tens.','Use Z to undo a piece. That way you can reuse the materials you have.'))+btn('play',L('Entendi','Got it'),'gold full'),'dialog')
   if(next==='reminder')html+=panel('Amina · '+label(0),speech(L('Segue a rua junto ao mar. A banca da Celina é a do toldo amarelo.','Follow the street along the sea. Look for Celina’s yellow canopy.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
-  if(next==='shop')html+=panel('Lina · '+label(2),'<h2>'+L('A primeira casa','Your first home')+'</h2><p>'+L('Piso, três paredes, fachada e telhado.','Floor, three walls, front and roof.')+'</p>'+line(L('Saldo','Balance'),money())+line(L('Materiais','Materials'),'600 MT')+line(L('Saldo final','Final balance'),(s.coins-600)+' MT')+row(btn('play',L('Cancelar','Cancel')),btn('buy',L('Comprar','Buy'),'gold')))
+  if(next==='shop'||next==='builderTalk')html+=panel('Lina · '+label(2),'<h2>'+L('A primeira casa','Your first home')+'</h2><p>'+L('Piso, três paredes, fachada e telhado.','Floor, three walls, front and roof.')+'</p>'+line(L('Saldo','Balance'),money())+line(L('Materiais','Materials'),'600 MT')+line(L('Saldo final','Final balance'),(s.coins-600)+' MT')+(s.bought?'':row(btn('supply',L('Fabricar','Craft')),btn('buy',L('Comprar','Buy'),'gold')))+row(closeCard(),s.modelStep<3?btn('model',L('Maquete grátis','Free model')):btn('mark',L('Ver símbolo','View symbol'))))
   if(next==='home')html+=panel(L('Já tens casa na Ilha!','You have a home on the island!'),'<p>'+L('Este é o teu novo ponto de regresso. Podes continuar a explorar a Ilha e a fazer entregas.','This is your new home base. Keep exploring the island and making deliveries.')+'</p>'+row(btn('play',L('Explorar','Explore'),'gold'),btn('leave',L('Guardar e sair','Save and exit'))))
  }
  ui.innerHTML=html;startLine();setMix();if(next==='map')displayAtlas()
  if(hero)hero.root.visible=next==='sailing'||next!=='build'&&(!building&&!game.first||next==='create')
  homePreview.visible=next==='build'
- if(next==='play'){refreshWorld();delivery.visible=s.jobs>0;updateHints()}
+ if(next==='create')relight()
+ if(next==='play'){luggage.visible=!s.bagFound;refreshWorld();delivery.visible=s.jobs>0;updateHints()}
  fit()
 }
 function start(i){
- waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);recover();show('play')
+ waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play')
 }
 function interact(){
  const s=game,i=nearest();if(waypoint===i)waypoint=-1
  if(i<0)return note(targetText())
+ if(town())return townAction(i)
  if(i>=5||inland())return localAction(i)
  if(i<3)hero.root.rotation.y=Math.atan2(people[i].root.position.x-game.x,people[i].root.position.z-game.z)
- if(i===0){if(s.request)return note(L('O barco está na ponta do cais.','The boat is at the end of the pier.'));if(s.cargo)return show('reminder');show('amina')}
+ if(i===0){if(s.trust&&!s.met)return show('letter');if(s.met&&!s.stall&&!s.cargo&&!s.jobs)return note(L('Procura a banca amarela.','Find the yellow stall.'));if(s.request)return note(L('O barco está na ponta do cais.','The boat is at the end of the pier.'));if(s.cargo)return show('reminder');show('amina')}
  if(i===1){
-  if(!s.cargo)return show('marketTalk')
-  s.cargo=false;s.jobs++;s.coins+=150;delivery.visible=true;save();chime(true);show('celina')
+  if(!s.cargo){
+   if(s.jobs&&!s.answer)return show('receipt')
+   if(!s.stall)return show('stall')
+   return show('marketTalk')
+  }
+  s.stall=true;s.cargo=false;s.jobs++;s.coins+=150;delivery.visible=true;save();chime(true);show(s.answer?'celina':'receipt')
  }
  if(i===2){
   if(s.bought)return show('builderTalk')
-  if(s.coins<600)return note(L('Precisas de 600 MT. Procura a Amina.','You need 600 MT. Find Amina.'))
   show('shop')
  }
  if(i===3){
@@ -115,7 +119,7 @@ function interact(){
   s.x=0;s.z=-18.52;s.yaw=0;drawHome(s,true);show('build')
  }
  if(i===4){
-  s.blue=true;drawHome(s);save();chime(true);show('play');note(L('Porta desbloqueada · Azul do Índico','Door unlocked · Indian Ocean blue'))
+  s.blue=true;drawHome(s);save();chime(true);if(!s.blueMark)return show('fortCode');show('play');note(L('Porta desbloqueada · Azul do Índico','Door unlocked · Indian Ocean blue'))
  }
 }
 function editBuild(action){
@@ -132,6 +136,7 @@ function editBuild(action){
 }
 function act(a){
  chime()
+ if(a.startsWith('q-'))return questAction(a.slice(2))
  let s=game,k=parseInt(a.slice(-1)),cmd=a.slice(0,-1)
  if(cmd==='paint'){materialIndex=k;return show('play')}
  if(cmd==='mark'){chosen=k;return show('map')}
@@ -157,9 +162,9 @@ function act(a){
  case 'settings':returnMode=mode;return show(a)
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
  case 'rotate':createRot+=pi/2;return
- case 'begin':save();chime(true);return start(slot)
+ case 'begin':signal();save();chime(true);start(slot);advance(0);return show('arrival')
  case 'interact':return interact()
- case 'accept':s.request=true;s.roam=false;waypoint=-1;save();return show('play')
+ case 'accept':s.request=true;s.met=true;s.roam=false;waypoint=-1;save();return show('play')
  case 'fish':cast=-pi/2;return show('fishing')
  case 'pull':return pullLine()
  case 'sail':return embark()
@@ -170,13 +175,13 @@ function act(a){
  case 'freebuild':return toggleBuilding()
  case 'addCube':return changeBlock(false)
  case 'delCube':return changeBlock(true)
- case 'buy':if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
+ case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'orient':{
   waypoint=chosen===locationIndex()&&!s.roam?-1:chosen
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
- case 'reset':{const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
+ case 'reset':if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
  case 'save':return save(true)
  case 'leave':save();return show('title')
  case 'put':case 'turn':case 'undo':case 'exitbuild':return editBuild(a)

@@ -49,7 +49,7 @@ function embark(){
  returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
 }
 function arrive(){
- game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
+ game.area=returning?0:1;relight();game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
  hero.root.rotation.y=pi-game.yaw;tilt=game.first?.08:.23;jump=lift=0;save();show('play')
 }
 function sailing(dt,t){
@@ -62,15 +62,10 @@ function sailing(dt,t){
  camera.position.set(x+3,4.6,z+8);camera.lookAt(x,1,z)
  if(trip>=1)arrive()
 }
-function chapter(){
- if(game.roam)return L('Exploração livre','Free roam')
- if(game.request||game.cargo||!game.jobs)return L('I · A encomenda','I · The order')
- if(!game.entered)return L('II · Casa própria','II · A home of your own')
- return game.blue?L('Vida na Ilha','Island life'):L('III · Azul do Índico','III · Ocean blue')
-}
+function chapter(){return chapterName()}
 function activityPage(next){
+ const part=storyPage(next);if(part)return part
  const tripText=inland()?L('Regressar à Ilha','Return to the island'):L('Ir ao continente','Go to the mainland')
- if(next==='ferry')return panel(L('Cais · Transporte local','Pier · Local transport'),'<p>'+L('O barco faz a travessia de graça. Também podes ficar a pescar.','The crossing is free. You can also stay and fish.')+'</p>'+btn('sail',tripText,'full gold')+btn('fish',L('Pescar','Fish'),'full')+btn('play',L('Voltar','Back'),'full'))
  if(next==='sailing')return '<div class="hud task">'+tripText+'</div>'+btn('skip',L('Saltar viagem','Skip trip'),'hint gold')
  if(next==='fishing')return panel(L('Pesca à linha','Handline fishing'),'<p>'+L('Puxa quando a bóia estiver na faixa verde. A banca paga 60 MT por peixe.','Pull while the float is in the green zone. The stall pays 60 MT per fish.')+'</p><div class="waterline"><i id="float"></i></div>'+row(btn('play',L('Sair','Leave')),btn('pull',L('Puxar','Pull'),'gold')))
  if(next==='safina')return panel('Safina · '+label(0),speech(game.request?L('A Amina mandou-te? Deixei um cesto debaixo de cada mangueira marcada. Começa pela que fica junto à casa azul.','Amina sent you? There’s a basket under each marked tree. Start by the blue house.'):L('Estas mangas vão para o mercado da Ilha. A Amina trata das encomendas no cais.','The mangoes go to the island market. Amina takes orders at the pier.'))+btn(game.request?'harvest':'play',L('Entendi','Got it'),'full gold'),'dialog')
@@ -82,7 +77,7 @@ function localAction(i){
  if(i===5)return show('ferry')
  if(i===1)return act('fish')
  if(i===2)return show('guide')
- if(i===3){game.yaw=-pi/2;return toggleBuilding()}
+ if(i===3){game.yaw=-pi/2;return show('yard')}
  if(i===4){game.yaw=1.82;note(L('Miradouro · Ilha de Moçambique','Lookout · Ilha de Moçambique'));return}
  if(!game.harvest)return show('safina')
  game.harvest++
@@ -106,7 +101,7 @@ function goodBlock(p){
  return Array.isArray(p)&&p.length===4&&p.every(Number.isInteger)&&p[3]>=0&&p[3]<palette.length&&p[1]>=0&&p[1]<15&&parcel(p[0],p[2])
 }
 function parcel(x,z){
- return x>=-65&&x<=-51&&z>=10&&z<=18||
+ return x>=55&&x<=59&&z>=-6&&z<=-4||x>=-65&&x<=-51&&z>=10&&z<=18||
  x>=-6&&x<=-2&&z>=-3&&z<=1||
  x>=2&&x<=5&&z>=-6&&z<=-2||
  x>=-5&&x<=-2&&z>=8&&z<=13||

@@ -320,13 +320,15 @@ function drawHome(s,preview=false){
 }
 
 
+
                                                               
-                                                                                                                                                                                                                             
-const fresh=()     =>({...extraState(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:0,z:22.8,yaw:0,seconds:0,updated:0})
+                                                                                                                                                                                                                                                                                             
+const fresh=()     =>({...extraState(),...storyState(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
 function valid(g     ){
  // Old saves can be in transit with both baskets already loaded.
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(extraState()))if(g[k]===undefined)g[k]=v
+ if(g.area===undefined)Object.assign(g,storyState(),{area:g.x< -25?1:0,stall:!!g.jobs,met:!!(g.jobs||g.cargo||g.request)})
  if(!Array.isArray(g.blocks)||g.blocks.length>1000||!g.blocks.every(goodBlock))return false
  if(![g.request,g.first,g.roam].every(v=>typeof v==='boolean'))return false
  if(!Number.isInteger(g.harvest)||g.harvest<0||g.harvest>2)return false
@@ -334,7 +336,7 @@ function valid(g     ){
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(fresh()))if(typeof g[k]!==typeof v||typeof v==='number'&&!Number.isFinite(g[k]))return false
  let inside=(v,n)=>Number.isInteger(v)&&v>=0&&v<n
- return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought)*600&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&(Math.abs(g.x)<=13||g.x>=-74&&g.x<=-32)&&g.z<=30&&g.z>=-51&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
+ return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=30&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
@@ -374,35 +376,28 @@ function save(manual=false){
 const by=id=>document.getElementById(id),ui=by('ui')
 let noteTimer
 function note(msg){by('note').textContent=msg;by('note').className='show';clearTimeout(noteTimer);noteTimer=setTimeout(()=>by('note').className='',2800)}
-const inland=()=>game.x< -25
-function locationIndex(s=game){
- if(inland())return s.request&&!s.cargo?0:5
- return s.cargo?1:s.request?5:!s.jobs?0:!s.bought?2:!s.entered?3:!s.blue?4:0
-}
+const inland=()=>game.area===1
+function locationIndex(){return goalIndex()}
 function door(s=game){return [s.hx+sin(s.turn*pi/2)*2.59,s.hz+cos(s.turn*pi/2)*2.59]}
 function orchard(){return !game.request||game.harvest===0?[-48,1]:game.harvest===1?[-60,-4]:[-68,7]}
-function locations(){return inland()?[orchard(),[-68,22],[-57,23],[-49,14],[-43,-5],[-35,20]]:[[-2.51,16.55],[2.15,5.33],[2.1,-8.21],game.parts===6?door():[0,-23],[1,-43],[0,25]]}
-function label(i){return (inland()?[game.request&&game.harvest?L('Mangueira','Mango tree'):L('Pomar','Orchard'),L('Lagoa','Lagoon'),L('Banca','Stall'),L('Estaleiro','Yard'),L('Miradouro','Viewpoint'),L('Barco','Boat')]:['Amina',L('Mercado','Market'),L('Oficina','Workshop'),L('Talhão','Plot'),L('Fortaleza','Fortress'),L('Barco','Boat')])[i]}
+function locations(){if(town())return stops();return inland()?[orchard(),[-68,22],[-57,23],[-49,14],[-43,-5],[-35,20]]:[[-2.51,16.55],[2.15,5.33],[2.1,-8.21],game.parts===6?door():[0,-23],[1,-43],[0,25]]}
+function label(i){if(town())return stopName(i);return (inland()?[game.request&&game.harvest?L('Mangueira','Mango tree'):L('Pomar','Orchard'),L('Lagoa','Lagoon'),L('Banca','Stall'),L('Estaleiro','Yard'),L('Miradouro','Viewpoint'),L('Barco','Boat')]:['Amina',L('Mercado','Market'),L('Oficina','Workshop'),L('Talhão','Plot'),L('Fortaleza','Fortress'),L('Barco','Boat')])[i]}
 function dist(i){let [x,z]=locations()[i];return Math.hypot(game.x-x,game.z-z)}
 function nearest(){
+ if(town())return locations().findIndex((_,i)=>dist(i)<(i===5?3.1:2.3))
  if(salvageNear())return 6
  return locations().findIndex((_,i)=>dist(i)<(inland()?[3,3,3,3,3,3.5]:[3.4,3.5,3.5,game.parts===6?2:6.3,3.7,3.6])[i])
 }
 function free(x,z){
+ if(town())return townFree(x,z)
  if(!(x>=-71&&x<=-39.45&&z>=-8.4&&z<=28.4||x>=-39.6&&x<=-33.5&&z>=18&&z<=22||z<=18.92&&z>=-38.9&&x>=-7.27&&x<=13||z>18.9&&z<26.42&&Math.abs(x)<2.08||z<=-38.4&&z>=-50.1&&x>=-6.09&&x<=10))return false
  if(game.parts&&Math.abs(x-game.hx)<2.28&&Math.abs(z-game.hz)<2.28)return false
  if(occupied(x,z))return false
  return !blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
-function recover(){if(!free(game.x,game.z)){game.x=0;game.z=22;game.yaw=0}}
-function targetText(){
- if(game.roam)return L('Pesca, explora ou constrói.','Fish, explore or build.')
- if(inland())return !game.request||game.cargo?L('Barco de regresso no cais.','Return boat at the pier.'):game.harvest===0?L('Procura a Safina no pomar.','Meet Safina in the orchard.'):L('Recolhe os cestos nas mangueiras. ','Pick up the mango baskets. ')+(game.harvest-1)+'/2'
- if(game.request&&!game.cargo)return L('Embarca no cais para o continente.','Take the boat to the mainland.')
-
- return [L('Fala com a Amina no cais.','Talk to Amina at the pier.'),L('Leva os dois cestos à Celina.','Bring both baskets to Celina.'),L('Compra os materiais na oficina.','Buy supplies at the workshop.'),game.parts===6?L('Entra na tua casa.','Enter your home.'):L('Constrói a casa no talhão.','Build your house on the plot.'),L('Descobre o azul do Índico.','Discover Indian Ocean blue.')][locationIndex()]
-}
-function actionText(i){if(i===6)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
+function recover(){if(!free(game.x,game.z)){if(town())return townSpawn();game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}}
+function targetText(){return taskText()}
+function actionText(i){if(town())return label(i);if(i===6)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
 function exportSlot(i){
  const data=JSON.stringify(slots[i])
  if(native)return native('export_save',{data}).then(name=>note('Downloads / '+name)).catch(()=>note(L('Falha ao exportar','Export failed')))
@@ -422,6 +417,7 @@ by('importer').onchange=async e=>{
   await saveQueue;await write(i,copy);slots[i]=copy;show('slots');note(L('Partida importada','Game imported'))
  }catch{note(L('Não foi possível importar esta partida.','Could not import this save.'))}
 }
+
 
 
 // "Maré da Ilha" • original EKUMI score in D, 96 bpm.
@@ -626,9 +622,10 @@ function marketSound(dt){
  lastAmbience+=dt
  if(lastAmbience<.21)return
  lastAmbience=0
- const d=Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
+ const d=town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
  voices.gain.setTargetAtTime(sound&&!document.hidden?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
 }
+
 
 // One draw call for the Indian Ocean. Projected ripples stay anchored in world space.
 const tide={value:0},fidelity={value:1}
@@ -808,6 +805,7 @@ b(-13.4,5.35,-38.14,.58,.88,.12,0x493a32)
 b(-13.4,6.99,-39,.095,.81,.09,wood);b(-13.4,7.13,-39,.53,.096,.09,wood)
 flush(scene,mat,false)
 
+
 // A continuous crossing, two neighbourhoods and optional local work.
 function extraState(){return {request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
 b(-55.5,-.74,10,33,1.48,38,0xedc789)
@@ -859,7 +857,7 @@ function embark(){
  returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
 }
 function arrive(){
- game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
+ game.area=returning?0:1;relight();game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
  hero.root.rotation.y=pi-game.yaw;tilt=game.first?.08:.23;jump=lift=0;save();show('play')
 }
 function sailing(dt,t){
@@ -872,15 +870,10 @@ function sailing(dt,t){
  camera.position.set(x+3,4.6,z+8);camera.lookAt(x,1,z)
  if(trip>=1)arrive()
 }
-function chapter(){
- if(game.roam)return L('Exploração livre','Free roam')
- if(game.request||game.cargo||!game.jobs)return L('I · A encomenda','I · The order')
- if(!game.entered)return L('II · Casa própria','II · A home of your own')
- return game.blue?L('Vida na Ilha','Island life'):L('III · Azul do Índico','III · Ocean blue')
-}
+function chapter(){return chapterName()}
 function activityPage(next){
+ const part=storyPage(next);if(part)return part
  const tripText=inland()?L('Regressar à Ilha','Return to the island'):L('Ir ao continente','Go to the mainland')
- if(next==='ferry')return panel(L('Cais · Transporte local','Pier · Local transport'),'<p>'+L('O barco faz a travessia de graça. Também podes ficar a pescar.','The crossing is free. You can also stay and fish.')+'</p>'+btn('sail',tripText,'full gold')+btn('fish',L('Pescar','Fish'),'full')+btn('play',L('Voltar','Back'),'full'))
  if(next==='sailing')return '<div class="hud task">'+tripText+'</div>'+btn('skip',L('Saltar viagem','Skip trip'),'hint gold')
  if(next==='fishing')return panel(L('Pesca à linha','Handline fishing'),'<p>'+L('Puxa quando a bóia estiver na faixa verde. A banca paga 60 MT por peixe.','Pull while the float is in the green zone. The stall pays 60 MT per fish.')+'</p><div class="waterline"><i id="float"></i></div>'+row(btn('play',L('Sair','Leave')),btn('pull',L('Puxar','Pull'),'gold')))
  if(next==='safina')return panel('Safina · '+label(0),speech(game.request?L('A Amina mandou-te? Deixei um cesto debaixo de cada mangueira marcada. Começa pela que fica junto à casa azul.','Amina sent you? There’s a basket under each marked tree. Start by the blue house.'):L('Estas mangas vão para o mercado da Ilha. A Amina trata das encomendas no cais.','The mangoes go to the island market. Amina takes orders at the pier.'))+btn(game.request?'harvest':'play',L('Entendi','Got it'),'full gold'),'dialog')
@@ -892,7 +885,7 @@ function localAction(i){
  if(i===5)return show('ferry')
  if(i===1)return act('fish')
  if(i===2)return show('guide')
- if(i===3){game.yaw=-pi/2;return toggleBuilding()}
+ if(i===3){game.yaw=-pi/2;return show('yard')}
  if(i===4){game.yaw=1.82;note(L('Miradouro · Ilha de Moçambique','Lookout · Ilha de Moçambique'));return}
  if(!game.harvest)return show('safina')
  game.harvest++
@@ -916,7 +909,7 @@ function goodBlock(p){
  return Array.isArray(p)&&p.length===4&&p.every(Number.isInteger)&&p[3]>=0&&p[3]<palette.length&&p[1]>=0&&p[1]<15&&parcel(p[0],p[2])
 }
 function parcel(x,z){
- return x>=-65&&x<=-51&&z>=10&&z<=18||
+ return x>=55&&x<=59&&z>=-6&&z<=-4||x>=-65&&x<=-51&&z>=10&&z<=18||
  x>=-6&&x<=-2&&z>=-3&&z<=1||
  x>=2&&x<=5&&z>=-6&&z<=-2||
  x>=-5&&x<=-2&&z>=8&&z<=13||
@@ -972,18 +965,19 @@ function toggleBuilding(){
  building=!building;tilt=building?.55:.29;previousAim='';show('play')
 }
 
+
 // Both views use the same world coordinates. North is -Z.
 let waypoint=-1,chosen=0,route=[],lastPath='',lastRadar=-1,atlas,atlasKey='',pins=[]
 const destination=()=>waypoint<0?locationIndex():waypoint
-const spotName=i=>!inland()&&i===3&&game.parts===6?L('Casa','Home'):label(i)
-const islandKey=()=>[inland(),game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
+const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
+const islandKey=()=>[game.area,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>town()?(game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
  const {x,z}=game,[tx,tz]=locations()[id]
- const w=inland()?79:44,h=inland()?78:156,n=w*h,x0=inland()?-72:-7.5,z0=inland()?-9:-50.5
+ const [cx,cz]=centre(game.area),w=town()?66:inland()?79:44,h=town()?82:inland()?78:156,n=w*h,x0=town()?cx-16:inland()?-72:-7.5,z0=town()?cz-17:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
  const updated=islandKey()+(inland()?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
  if(fieldKey!==updated){
@@ -1035,7 +1029,7 @@ function makeAtlas(){
  atlasKey=islandKey()
  atlas=document.createElement('canvas');atlas.width=1430;atlas.height=1080
  const c=atlas.getContext('2d')
- c.setTransform(10,0,0,10,1010,670)
+ const [ax,az]=centre(game.area);c.setTransform(10,0,0,10,town()?710-ax*10:1010,town()?540-az*10:670)
  const rect=(x,z,w,h,ink)=>{c.fillStyle=ink;c.fillRect(x-w/2,z-h/2,w,h)}
  const path=(pts,col,w)=>{c.beginPath();pts.forEach(([x,z])=>c.lineTo(x,z));c.lineWidth=w;c.strokeStyle=col;c.stroke()}
  const shore=[[-8.6,19],[-9.8,16],[-9.4,4],[-10,-7],[-9.4,-24],[-9.6,-36],[-8.5,-37],[-8.5,-39],[-7.5,-39],[-7.5,-53.5],[12.5,-53.5],[12.5,-39],[14.5,-39],[14.5,19],[-8.6,19]]
@@ -1060,6 +1054,13 @@ function makeAtlas(){
  for(let j=0;j<6;j++)rect(-38.5+j,20,.16,4.9,'#e6a354')
  for(let x=-72;x<=6;x++)for(let z=-18;z<=18;z++)if(parcel(x,z))rect(x,z,1.01,1.01,'#7fbc73')
  for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
+ if(town()){
+  const dock=game.area===2
+  for(let i=0;i<=3;i++)rect(ax,az+(dock?-3:0),38-i*2,(dock?32:52)-i*2,['#199197','#29b8b4','#89dfca','#f1c382'][i])
+  rect(ax,az,4,dock?20:39,'#ffe5aa')
+  if(dock){rect(ax,az+15,5.3,10,'#a96a38');rect(ax-5,az-5,5,3,'#7fbc73')}
+  for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
+ }
  for(const o of blockers){
   const {x,z,w,d,h}=o
   if(h===1||h===2){
@@ -1077,15 +1078,15 @@ function makeAtlas(){
 function paintMap(el,full,id){
  makeAtlas()
  const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
- const theta=full?(inland()?0:wide?1.27:0):-game.yaw
- const cx=full?(inland()?-52:2):game.x,cz=full?(inland()?10:-13):game.z,k=full?inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
+ const theta=full?(town()||inland()?0:wide?1.27:0):-game.yaw
+ const cx=full?(town()?centre(game.area)[0]:inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+2:inland()?10:-13):game.z,k=full?town()?Math.min(w/43,h/49):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
  const point=(x,z)=>[w/2+k*((x-cx)*cos(theta)-(z-cz)*sin(theta)),h/2+k*((x-cx)*sin(theta)+(z-cz)*cos(theta))]
  const ink='#063a3e',sand='#fff2cd',yellow='#ffc036'
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
  const txt=(t,x,y,size,col)=>{c.font='bold '+size+'px Segoe UI, sans-serif';c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,y)}
  c.fillStyle='#097e91';c.fillRect(0,0,w,h);c.save()
  c.translate(w/2,h/2);c.rotate(theta);c.scale(k,k);c.translate(-cx,-cz)
- c.drawImage(atlas,-101,-67,143,108);c.restore()
+ c.drawImage(atlas,town()?centre(game.area)[0]-71:-101,town()?centre(game.area)[1]-54:-67,143,108);c.restore()
  const path=!full&&game.roam&&waypoint<0?[]:findRoute(id)
  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(...point(game.x,game.z))
  for(const p of path)c.lineTo(...point(p[0],p[1]))
@@ -1093,15 +1094,15 @@ function paintMap(el,full,id){
  const places=locations()
  if(full)pins=[]
  const [bx,bz]=beaches[game.beach%beaches.length]
- if((bx< -25)===inland()){
+ if(!town()&&(bx< -25)===inland()){
   const [x,y]=point(bx,bz)
   c.fillStyle=ink;c.fillRect(x-10,y-8,20,16);c.fillStyle='#f7b67e';c.fillRect(x-7,y-5,14,10);c.fillStyle=sand;c.fillRect(x-2,y-6,4,12)
  }
  for(let j=0;j<places.length;j++){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
-   const offX=inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offX=town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
+   const offY=town()?[48,-58,45,-48,-56,45][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const X=clamp(u+offX,86,w-86),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
    dot(u,v,11,ink);dot(u,v,7,active?yellow:sand)
@@ -1158,6 +1159,362 @@ function displayAtlas(){
 }
 addEventListener('resize',()=>{if(mode==='map')displayAtlas()})
 
+
+// Act I. Compact walkable neighbourhoods, linked by the public transport desks.
+function storyState(){
+ return {startedRide:false,heard:false,area:2,bagFound:false,clock:false,trust:0,stall:false,met:false,answer:0,
+  modelStep:0,blueMark:false,stamps:0,bike:false,tracks:0,broadcast:0,
+  beds:0,rattle:false,wood:0,clay:0,fibre:0,crafted:false}
+}
+function storyValid(g){
+ const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
+ for(const [k,m] of Object.entries({area:4,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
+ const [x,z]=centre(g.area)
+ return g.area>=2?Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23:g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
+}
+function centre(id){return [[0,0],[-55,10],[62,0],[62,-79],[-55,-85]][id]}
+const town=()=>game.area>=2
+function region(id=game.area){return ['Ilha de Moçambique',L('Baía do Pomar','Orchard Bay'),'Entreáguas','Mossuril','Nampula'][id]}
+function stops(){
+ const [x,z]=centre(game.area)
+ return [
+  [[1.6,11],[0,-7],[-5,2],[6,-1],[-7,-8],[0,18]],
+  [[-5,6],[6,4],[-6,-7],[6,-8],[10,11],[0,16]],
+  [[-5,3],[0,-7],[7,-6],[6,5],[-7,-9],[0,16]]
+ ][game.area-2].map(([a,b])=>[a+x,b+z])
+}
+function stopName(i){
+ return [
+ [L('Mala','Suitcase'),L('Relógio','Clock'),'Bina',L('Músico','Musician'),'Lia',L('Cais','Pier')],
+ ['Salimo',L('Carimbo','Stamp'),L('Maré','Tide'),L('Fita','Ribbon'),L('Mata','Grove'),L('Chapa','Minibus')],
+ ['Sara',L('Estúdio','Studio'),L('Antena','Aerial'),L('Linhas','Rail map'),L('Estação','Station'),L('Chapa','Minibus')]
+ ][game.area-2][i]
+}
+function townFree(x,z){
+ const [a,c]=centre(game.area),u=x-a,v=z-c
+ return (Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
+  !occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
+}
+function townSpawn(){
+ const [a,c]=centre(game.area)
+ game.x=a;game.z=c+(game.area===2?15.6:16);game.yaw=0
+}
+function enamel(x,y,z,word,w,ink='#fff5d4',bg='#085251'){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=96
+ const ct=cv.getContext('2d')
+ ct.fillStyle=bg;ct.fillRect(0,0,512,96);ct.fillStyle=ink;ct.font='900 62px Segoe UI, sans-serif'
+ ct.textAlign='center';ct.fillText(word,256,70,484)
+ const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace
+ const plaque=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshBasicMaterial({map}))
+ plaque.position.set(x,y,z);scene.add(plaque)
+}
+function kiosk(x,z,accent){
+ wall(x,z,3,1.46,2.6)
+ b(x,.5,z,3,1,1.32,wood)
+ for(let j of [-1,1])b(x+j*1.38,1.58,z,.11,2.5,.11,dark)
+ for(let j=0;j<9;j++)b(x+(j-4)*.37,2.81,z,.37,.23,2.24,j%2?white:accent,0,0,.12)
+ for(let j=0;j<3;j++){basket(x-.92+j*.92,1,z);b(x-.92+j*.92,.64,z+.68,.78,.5,.06,[teal,gold,red][j])}
+}
+function tower(x,z,radio){
+ wall(x,z,5,4,8)
+ b(x,3.41,z,4.7,6.88,4,0xffdb99)
+ for(const y of [.34,3.24,6.9])b(x,y,z,5.2,.32,4.3,white)
+ for(const i of [-1,1])b(x+i*2.06,3.46,z+2,.4,6.5,.25,white)
+ b(x,1.31,z+2,1.84,2.57,.17,teal)
+ for(let j=0;j<7;j++)b(x,7.15+.22*j,z,5.35-.69*j,.25,4.8-.6*j,red)
+ if(radio){
+  for(let j=0;j<11;j++)b(x,8.62+j*.54,z,.2,.55,.2,j%2?red:white)
+  for(let j=0;j<4;j++)b(x,10+j,z,2.6-j*.39,.13,.12,white)
+  b(x,5.05,z+2,3.5,2.45,.18,0x123745)
+  for(let j=-5;j<=5;j++)b(x+.28*j,5.05,z+2.12,.14,.3+1.37*Math.abs(sin(j*1.2+.62)),.08,gold)
+ }else{
+  for(let i=0;i<2;i++)b(x,5.13,z+2.08+i*.06,3.24-i*.25,3.24-i*.25,.14,i?white:teal)
+  for(let i=0;i<12;i++)b(x+sin(i*pi/6)*1.24,5.13+cos(i*pi/6)*1.24,z+2.23,.14,.23,.08,dark,0,-i*pi/6)
+  for(let [ang,r] of [[17*pi/30,1.14],[5.28*pi/6,.73]])b(x+sin(ang)*r*.5,5.13+cos(ang)*r*.5,z+2.32,.12,r,.13,dark,0,-ang)
+ }
+}
+const luggage=group()
+b(0,.41,0,1.25,.78,.52,0xb24a22)
+for(let j of [-1,1]){b(j*.39,.41,0,.13,.8,.55,0x59271c);b(j*.39,.57,.29,.15,.17,.06,gold);b(j*.17,.88,0,.08,.18,.1,dark)}
+b(0,.97,0,.4,.08,.1,dark);b(.13,.47,.29,.27,.33,.03,white,0,.26);flush(luggage)
+luggage.position.set(63.6,.025,11);wall(63.6,11,1.24,.5,.8)
+function neighbourhood(id){
+ const [x,z]=centre(id),dock=id===2,city=id===4
+ b(x,-.74,z-3,32,1.48,dock?26:46,city?0xd7a769:0xf3c580)
+ b(x,.004,z+(dock?0:3),4,.017,dock?20:33,city?0x87858a:0xffda96)
+ for(let j=0;j<160;j++)b(x-15+rnd()*30,.017,z-14+rnd()*(dock?23:31),.14+rnd()*.5,.012,.2,pick(paving))
+ for(let side of [-1,1]){
+  for(let j=0;j<3;j++)house(x+side*12.45,z-12+j*7.1,5.25,5.7,city?6+j:3.5+(j%2)*1.5,[teal,0x175594,red][j],j===1)
+  for(let j=0;j<3;j++)palm(x+side*[8.7,8.2,4.9][j],z-12+9*j,4.4+rnd()*1.8)
+  for(let j=-1;j<=1;j++)flowers(x+side*8.8,z+j*3.6)
+  if(!dock){
+   for(let k=0;k<8;k++)b(x+side*(13+rnd()*16),1.2,z-19-rnd()*9,8,4+rnd()*8,8,pick([0x879554,0x587958,0x9b985e]))
+   for(let k=0;k<6;k++)b(x+side*1.4,.031,z+1+k*3,.11,.019,1.45,white)
+  }
+ }
+ for(let i=-9;i<=9;i++){
+  b(x+i*.9,4.6+i*i*.005,z+4,.91,.054,.051,dark)
+  b(x+i*.9,4.33+i*i*.005,z+4,.48,.48,.06,[red,gold,teal,white][(i+9)%4],0,.785)
+ }
+ if(dock){
+  for(let j=0;j<30;j++)b(x,-.18,z+10.17+j*.35,5.35,.36,.34,j%3?wood:0xbe7542)
+  for(let j of [-1,1])for(let k=0;k<4;k++)b(x+j*2.57,.04,z+10.3+k*3.2,.26,1.25,.28,dark)
+  tower(x,z-10,false);enamel(x,3.28,z-7.75,'ENTREÁGUAS',5.7)
+  kiosk(x+6,z-2.45,gold);kiosk(x-5,z+.54,teal);enamel(x-5,2.51,z+1.76,'PENSÃO  •  BINA',3)
+  for(let j=0;j<4;j++)b(x-6+j*.41,.022,z-5.5,.4,.024,4.1,0x8fa946)
+  for(let j=0;j<4;j++)b(x-5.6,.022,z-4.6+j,5,.026,.55,0x97b65c)
+  flush();boat(x-5,z+15,.27);boat(x+9,z+14,-.4)
+ }else{
+  // Local minibus, wheels, painted stripe and roof rack.
+  wall(x-4,z+15,2.7,5.4,2.6)
+  b(x-4,1.39,z+15,2.63,2.09,5.32,white)
+  b(x-4,1.03,z+15,2.69,.29,5.36,teal)
+  b(x-4,1.86,z+17.69,2.32,.87,.08,0x184555)
+  for(let j of [-1,1]){
+   for(let k of [-1,1])b(x-4+1.28*j,.5,z+15+1.72*k,.31,.94,.91,0x302a29)
+   for(let k=-1;k<3;k++)b(x-4+j*1.33,1.84,z+14.4+k*1.23,.05,.87,1.08,0x254655)
+   b(x-4+j*.82,.78,z+17.73,.52,.24,.09,gold)
+  }
+  enamel(x-4,2.55,z+17.77,region(id).toUpperCase(),2.8)
+  kiosk(x+6,z+2.46,red)
+  if(city){
+   tower(x,z-10,true);enamel(x,3.28,z-7.75,'RÁDIO  •  91.7',5.3)
+   for(let j=0;j<18;j++)b(x+7,.45+j*.64,z-6,.28,.66,.28,j%2?white:red)
+   wall(x+7,z-6,.4,.4)
+   for(let j=-15;j<=15;j++)b(x+j,.04,z-14,.45,.1,2.6,wood)
+   for(let j of [-1,1])b(x,.15,z-14+j*.89,31,.13,.14,0x383839)
+   enamel(x-6,2.57,z-10,'NAMPULA',4)
+   b(x-6,1.23,z-10,.14,2.5,.2,wood)
+  }else{
+   house(x,z-12,9,5,3.7,teal);enamel(x,3.45,z-9.37,'MOSSURIL',5.6)
+   kiosk(x+6,z-9.7,teal)
+   for(let j=0;j<7;j++)b(x-6,.23+.37*j,z-7.8,.42,.37,.32,j%2?red:white)
+   wall(x-6,z-7.8,.4,.4)
+   for(let j of [0,1,2])b(x+10, .21+j*.22,z+11,2,.22,.32,wood)
+   for(let j of [-1,1])for(let k=0;k<12;k++)b(x-5+j*.85+cos(k*pi/6)*.56,.61+sin(k*pi/6)*.56,z+4.96,.12,.32,.12,dark,0,k*pi/6)
+   b(x-5,.94,z+4.96,1.8,.13,.12,red);b(x-5.7,1.21,z+4.96,.14,1.25,.1,teal,0,.18);b(x-4.48,1.28,z+4.96,.52,.12,.28,dark)
+  }
+ }
+ flush()
+}
+for(let id=2;id<=4;id++)neighbourhood(id)
+resident(57,2,1,1,2,1,'bina',.64);resident(68,-1,2,0,3,0,'music',-.7);resident(55,-8,3,3,1,1,'lia',.47)
+resident(57,-73,2,0,1,0,'salimo',.65);resident(-60,-82,3,2,3,1,'sara',.6)
+resident(68,-75,1,3,0,1,'post',-.5);resident(-49,-80,1,0,1,0,'clerk',-.8)
+function relight(){
+ const [x,z]=centre(mode==='create'?0:game.area)
+ sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
+ renderer.shadowMap.needsUpdate=true
+}
+const bicycle=group()
+for(const j of [-1,1]){
+ for(let k=0;k<12;k++)b(0,.375+.336*cos(k*pi/6),j*.58+.336*sin(k*pi/6),.097,.104,.186,0x232237,0,0,-k*pi/6)
+ b(0,.546,j*.351,.12,.12,.72,red,0,0,j*.55)
+ b(0,.74,j*.56,.077,.8,.08,teal)
+}
+b(0,.76,0,.127,.13,1.15,teal);b(0,1.18,.56,.83,.095,.091,dark);b(0,1,-.17,.23,.115,.42,wood)
+flush(bicycle);bicycle.visible=false
+function cyclePose(){
+ bicycle.visible=riding&&!building
+ if(!bicycle.visible)return
+ bicycle.position.copy(hero.root.position);bicycle.rotation.y=hero.root.rotation.y
+ hero.body.position.y+=.125
+ hero.body.rotation.x=.14
+ for(let j=0;j<2;j++){
+  hero.legs[j].rotation.x=-.84+cos(step*.6+j*pi)*.36
+  hero.arms[j].rotation.x=-.86
+ }
+}
+
+// One source of truth for HUD, route, journal and the next interaction.
+// Facts survive out-of-order exploration, including deliveries made on 0.4.
+function headlines(){return en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']}
+function mission(g=game){
+ if(!g.bagFound)return [1,2,0,L('Investiga a mala no pontão.','Inspect the suitcase on the pier.')]
+ if(!g.clock)return [1,2,1,L('Confere a hora na torre.','Read the clock on the tower.')]
+ if(!g.trust)return [1,2,2,L('Mostra o bilhete à Bina.','Show Bina the ticket.')]
+ if(!g.met)return [2,0,0,L('Pergunta à Amina pela mala.','Ask Amina about the case.')]
+ if(!g.stall)return [2,0,1,L('Procura o toldo amarelo da Celina.','Find Celina’s yellow awning.')]
+ if(!g.request&&!g.cargo&&!g.jobs)return [2,0,0,L('Volta à Amina para aceitar a entrega.','Return to Amina to take the job.')]
+ if(!g.cargo&&!g.jobs)return [3,1,0,g.harvest?L('Cestos nas mangueiras','Baskets under the trees')+' · '+(g.harvest-1)+'/2':L('Fala com Safina no pomar.','Meet Safina at the orchard.')]
+ if(!g.answer)return [4,0,1,g.jobs?L('Compara o recibo com a fotografia.','Compare receipt and photo.'):L('Entrega os cestos à Celina.','Bring the baskets to Celina.')]
+ if(g.parts<6&&g.modelStep<3)return [5,0,g.bought?3:2,g.bought?L('Monta a casa ou usa a maquete da Lina.','Build your home or try Lina’s model.'):L('Oficina da Lina · Casa ou maquete grátis.','Lina’s workshop · House or free model.')]
+ if(!g.blueMark)return [6,0,4,L('Compara o símbolo na fortaleza.','Check the symbol at the fort.')]
+ const stop=g.startedRide?[1,2,3].find(i=>!(g.stamps&(1<<(i-1))))||0:0
+ if(!g.bike)return [7,3,stop,!g.startedRide?L('Encontra Salimo na oficina.','Meet Salimo at the workshop.'):g.stamps===7?L('Volta a falar com Salimo.','Go back to Salimo.'):L('Confere as três paragens da encomenda.','Check the three stops on the parcel route.')]
+ if(!g.broadcast)return [8,4,g.tracks===3?3:g.heard?1:0,g.tracks===3?L('Compara o mapa das linhas.','Compare the rail lines.'):g.heard?L('Ordena os sons no estúdio.','Sequence the sounds in the studio.'):L('Encontra Sara na rádio.','Meet Sara at the radio.')]
+ return [9,g.area,5,L('Acto I concluído · Explora livremente.','Act I complete · Explore freely.')]
+}
+function goalIndex(){const [m,a,i]=mission();return game.area===a?i:5}
+function taskText(){
+ const [m,a,i,desc]=mission()
+ if(game.roam)return region()+' · '+L('Exploração livre','Free roam')
+ return game.area===a?desc:L('No terminal, segue para ','At the terminal, head to ')+region(a)+'.'
+}
+function chapterName(){
+ const [m]=mission()
+ return game.roam||m>8?region():'M0'+m+' · '+headlines()[m-1]
+}
+function signal(){
+ for(const i of [0,.52]){tone(394,.97,.092,i,1.035);tone(521,1,.058,i,1.02);tone(790,.8,.015,i,1.05)}
+}
+function sampleTape(i){
+ if(i===0)signal()
+ if(i===1){tone(1046,.31,.052,0,.66);tone(830,.38,.033,.24,1.2)}
+ if(i===2){tone(1468,.47,.085);tone(2172,.3,.018,.02);tone(1468,.43,.062,.19)}
+}
+const closeCard=()=>btn('play',L('Voltar','Back'))
+const storyBtn=(id,pt,eng,gold=true)=>btn('q-'+id,L(pt,eng),gold?'gold':'')
+function talk(title,pt,eng,...opts){return panel(title,speech(L(pt,eng))+row(closeCard(),...opts),'dialog')}
+function keep(page='play',msg=''){
+ waypoint=-1;save();show(page);if(msg)note(msg)
+}
+function respect(){return (game.beds===2?8:0)+(game.rattle?8:0)+(game.jobs?5:0)}
+function book(){
+ const g=game,[m,a,i]=mission()
+ const done=[
+  g.trust===1?L('Bina guardou a mala. O bilhete tem a letra A.','Bina kept the case. The ticket bears an A.'):L('Ficaste com a mala. Bina guardou a fotografia.','You kept the case. Bina has the photo.'),
+  L('A mala era da locutora Rosa. Safina conhece estes furos.','The case belonged to Rosa. Safina knows these punch marks.'),
+  L('As duas etiquetas encaixam no bilhete.','Both labels fit the ticket.'),
+  g.answer===1?L('Celina confidenciou que o rapaz é Dário, seu irmão.','Celina confided the boy is her brother Dário.'):L('O livro da banca identifica Dário, irmão de Celina.','The register identifies Celina’s brother Dário.'),
+  L('O rodapé da estação tem um quadrado azul.','The station skirting has a blue square.'),
+  L('O relógio de Mossuril anda para trás.','The clock in Mossuril runs backwards.'),
+  L('A campainha foi gravada na rádio de Nampula.','The bell was recorded at Nampula radio.'),
+  L('Montagem confirmada. Um recado aponta para Nacala.','Edited tape confirmed. A message points to Nacala.')
+ ]
+ return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' +'+respect()+'</span></div><ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'')+'M0'+(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
+ (g.area!==a&&m<9?'<p class="mini">'+region(a)+' · '+mission()[3]+'</p>':'')+
+ (m===6&&g.blue?btn('oldBlue',L('Consultar desenho da fortaleza','Check fort sketch'),'gold full'):'')+
+ (m===4&&g.jobs?btn('q-report',L('Consultar recibo da Celina','Review Celina’s receipt'),'gold full'):'')+
+ (g.broadcast?btn('q-end',L('Rever o final','Replay ending'),'gold full'):'')+
+ '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · Uma cama a mais — ','S01 · One more bed — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
+ (g.bike?'<p class="mini">'+L('Bicicleta disponível em Mossuril e Nampula.','Bicycle available in Mossuril and Nampula.')+'</p>':'')+
+ row(closeCard(),btn('roam',g.roam?L('Mostrar missão','Track story'):L('Explorar livremente','Free roam')),btn('map',L('Mapa','Map'),'gold')),'center journal')
+}
+function departures(){
+ const [m,a]=mission()
+ return panel(region(),'<p>'+L('Ligações gratuitas · Podes regressar a qualquer hora.','Free connections · Come back any time.')+'</p>'+
+ [2,0,1,3,4].filter(j=>j!==game.area).map(j=>{
+ const route=(game.area===1&&j===0||game.area===0&&j===1)?'sail':'q-go'+j
+ const vehicle=j<3&&game.area<3?L('Barco','Boat'):L('Chapa','Minibus')
+ return btn(route,'<span>'+region(j)+'</span><small>'+vehicle+(j===a&&m<9&&!game.roam?'  ◆':'')+'</small>','ticket full '+(j===a&&m<9&&!game.roam?'gold':''))
+ }).join('')+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
+}
+function travel(area){
+ if(area===game.area||!Number.isInteger(area)||area<0||area>4)return
+ game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
+ if(town())townSpawn()
+ else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
+ else{game.x=0;game.z=24}
+ hero.root.rotation.y=pi-game.yaw
+ relight();recover();keep('play',region())
+}
+function storyPage(next){
+ const g=game
+ if(next==='book')return book()
+ if(next==='ferry')return departures()
+ if(next==='case')return talk('Entreáguas   /   05h17','Um apito de comboio? Aqui nunca houve carris. A rede trouxe uma mala com um bilhete sem destino, uma fotografia e uma cassete com a data de hoje.','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
+ if(next==='tower')return talk('05h17','Os ponteiros pararam. No verso do bilhete, alguém desenhou este relógio com duas datas. Uma é de há doze anos. A outra é hoje.','The hands have stopped. On the ticket someone drew this clock twice. One date is twelve years ago. The other is today.',storyBtn('clock','Copiar o desenho','Copy sketch'))
+ if(next==='bina'){
+ const offer=!g.beds?storyBtn('bed','Ajudar na pensão','Help at the inn',false):null
+ if(g.bagFound&&g.clock&&!g.trust)return talk('Bina   /   Pensão','O meu relógio também parou às 05h17. A fita diz «Não deixem a carruagem zero chegar vazia». Este A é da Amina. Vive na Ilha. Queres que guarde a mala?','My clock stopped at 05:17 too. The tape says “Don’t let carriage zero arrive empty.” A stands for Amina on the island. Shall I keep the case?',storyBtn('trust1','Guardar com Bina','Leave with Bina'),storyBtn('trust2','Levar a mala','Take the case',false),...(offer?[offer]:[]))
+ return talk('Bina',g.beds===1?'A Lia espera junto à torre, do lado esquerdo. Leva-lhe a chave.':g.beds===2?'Há sempre uma cama para ti. Viste o músico na banca amarela?':'Se a mala for tua, confere as horas na torre. E se tiveres um minuto, perdi uma reserva e preciso de ajuda.',g.beds===1?'Lia is to the left of the tower. Give her the key.':g.beds===2?'You always have a bed here. Seen the musician by the yellow stall?':'If that case is yours, check the tower clock. I lost a reservation, could you lend a hand?',...(offer?[offer]:[]))
+ }
+ if(next==='bed')return talk('S01 · Bina','No quarto 3 só há um hóspede. No 4, uma família de cinco. Como abrimos mais um lugar?','One guest in room 3, five in room 4. How can we make space?',storyBtn('room','Trocar os quartos','Swap rooms'),storyBtn('screen','Montar um biombo','Set up a screen',false))
+ if(next==='lia')return talk('Lia',g.beds===1?'A Bina encontrou um quarto? A minha irmã já adormeceu aqui no banco.':'Gosto de passar a manhã a desenhar a torre. A Bina trabalha na pensão.',g.beds===1?'Did Bina find us a room? My sister has fallen asleep on this bench.':'I spend mornings sketching this tower. Bina runs the inn.',...(g.beds===1?[storyBtn('lia','Dar a chave · 45 MT','Hand over key · 45 MT')]:[]))
+ if(next==='music')return talk('S02 · '+L('A mala que canta','The singing case'),g.rattle?'O chocalho já é teu. Toca comigo?':'Trocaram as malas. A minha soa assim, duas pancadas curtas e uma longa. Escolhe pelo desenho ou pelo som.',g.rattle?'The shaker is yours. Play along?':'The bags got mixed up. Mine has two short beats and a long one. Use the pattern or listen.',storyBtn('listen','Ouvir','Listen',false),...(g.rattle?[]:[storyBtn('wrong','— • •','— • •'),storyBtn('right','• • —','• • —'),storyBtn('wrong2','• — •','• — •')]))
+ if(next==='arrival')return panel('Entreáguas   /   05h17','<p>'+L('Ouve-se um apito. A Bina chama da pensão.','A whistle sounds. Bina calls from the inn.')+'</p><blockquote>'+L('«Olha a rede! Veio lá uma mala. Vais abri-la ou tens um barco para apanhar?»','“Look at the net! A case just washed up. Will you open it or do you have a boat to catch?”')+'</blockquote>'+row(btn('roam',L('Explorar primeiro','Explore first')),btn('play',L('Investigar','Investigate'),'gold')),'dialog')
+ if(next==='letter')return talk('Amina','Reconheço o fecho. Esta mala era da Rosa, a locutora que desapareceu há doze anos. Não quero falar aqui. Reconheces a banca da Celina pelo toldo amarelo?','I recognise that clasp. Rosa, the radio host who disappeared twelve years ago, owned this case. Not here. Can you find Celina’s yellow awning?',storyBtn('met',g.stall?'Já conheço a banca':'Vou procurá-la',g.stall?'I know the stall':'I’ll look for her'))
+ if(next==='stall')return talk('Celina','Viste os cestos vazios? A Safina usa etiquetas furadas como esse bilhete. Mostra este talão à Amina.','See the empty baskets? Safina punches her labels just like that ticket. Show this slip to Amina.',storyBtn('stall','Guardar o talão','Save the slip'))
+ if(next==='receipt')return talk('Celina   /   '+L('Duas pesagens','Two weighings'),'A caixa vazia pesa o mesmo nas duas balanças. Mas esta linha do recibo é para um passageiro. Na foto há um rapaz sentado no chão do barco.','The empty box weighs the same on both scales. But this line on the receipt is for a passenger. The photo shows a boy sitting on the boat floor.',storyBtn('private','Perguntar em privado','Ask privately'),storyBtn('ledger','Ver o livro da banca','Read the ledger',false))
+ if(next==='photo')return talk('Celina',g.answer===1?'É o Dário, meu irmão. Pediu-me para te dizer que guardou o outro bilhete. A varanda atrás dele é da Lina.':'O registo identifica o Dário, irmão da Celina. No verso, a morada da oficina da Lina.',g.answer===1?'That’s Dário, my brother. He says he kept the other ticket. Behind him is Lina’s balcony.':'The register identifies Celina’s brother Dário. Lina’s address is on the back.')
+ if(next==='model'){
+ const order=[L('Piso','Floor'),L('Paredes e fachada','Walls and front'),L('Telhado','Roof')]
+ return panel('Lina   /   '+L('Maquete','Scale model'),'<p>'+L('Esta madeira veio de uma estação desmontada. Alinha as peças de baixo para cima para leres a marca. A maquete não gasta materiais.','This wood came from a dismantled station. Fit the pieces from bottom to top to see its mark. The model costs nothing.')+'</p><div class="model step'+g.modelStep+'"><i></i><i></i><i></i></div>'+[2,0,1].map(j=>j>=g.modelStep?btn('q-model'+j,order[j],'full'):'').join('')+closeCard())
+ }
+ if(next==='mark')return talk('Lina','Um quadrado azul no rodapé. A guia Zena tem uma cópia deste símbolo no miradouro da fortaleza.','A blue square on the skirting. Zena has a copy at the fort lookout.')
+ if(next==='fortCode')return talk('Zena   /   '+L('Fortaleza','Fort'),'A marca do rodapé encaixa no desenho desta varanda. Vês a ponte? Na margem do papel lê-se «O relógio de Mossuril anda para trás». Procura o Salimo.','The mark fits this sketch of a balcony. See the bridge? The margin reads “The clock in Mossuril runs backwards.” Look for Salimo.',storyBtn('blue','Guardar o desenho','Keep sketch'))
+ if(next==='salimo')return talk('Salimo',g.stamps===7?'Os horários não batem. Admito, gravei a campainha de uma emissão de ontem na rádio de Nampula. Podes ficar com a bicicleta.':'A bicicleta desceu a rua sozinha com uma encomenda da Rosa! Confere o carimbo, a tábua das marés e a fita da caixa. Podes usar a minha bicicleta ou caminhar.',g.stamps===7?'The times do not match. I recorded the bell off yesterday’s Nampula broadcast. You can borrow the bike.':'A bicycle rolled down the road with Rosa’s parcel! Check the stamp, tide gauge and ribbon. Ride my bicycle or walk.',...(g.stamps===7?[storyBtn('bike','Guardar a frequência','Save frequency')]:[storyBtn('ride','Pedalar','Cycle'),storyBtn('walk','Seguir a pé','Walk',false)]))
+ if(next==='sara')return talk('Sara   /   Rádio 91.7','Esta é a voz da Rosa. Ela anuncia um comboio de Nacala a Maputo sem mudar de linha. Reconstitui os três cortes no estúdio. Repara no segundo som.','This is Rosa’s voice. She announces a direct train from Nacala to Maputo. Rebuild the three cuts in the studio. Listen for the second sound.',storyBtn('hear','Ver a fita','Inspect tape'))
+ if(next==='tape'){
+ const names=[L('Apito','Whistle'),L('Gaivota','Gull'),L('Campainha','Bell')]
+ return panel(L('Mesa de montagem','Mixing desk'),'<p>'+L('Ordena os cortes do mais antigo ao mais recente. Cada botão toca o som e tenta encaixá-lo.','Order the cuts from earliest to latest. Each button plays a sound and tries to splice it in.')+'</p><div class="spools">'+[0,1,2].map(i=>'<b>'+(i<g.tracks?'✓':'0'+(i+1))+'</b>').join('')+'</div>'+[1,2,0].map(i=>btn('q-clip'+i,'▶　00:0'+(i*3+1)+'　'+names[i],i<g.tracks?'full gold':'full')).join('')+closeCard())
+ }
+ if(next==='rail')return panel('Sara   /   05h17','<div class="raillist"><span>Nacala ━ Nampula ━ Cuamba</span><span>Beira ━ Dondo ━ Chimoio</span><span>Maputo ━ Chókwè</span></div><p>'+L('Uma gaivota numa estação de montanha. Três redes diferentes. O que ouves nesta cassete?','A gull at a mountain station. Three different networks. What are you hearing?')+'</p>'+btn('q-direct',L('Um comboio directo','One direct train'),'full')+btn('q-edit',L('Várias gravações coladas','Several recordings spliced together'),'full')+closeCard())
+ if(next==='decision')return talk('Sara','Alguém montou a voz da Rosa. Posso anunciar que procuramos testemunhas ou deixar um contacto reservado. Tu decides.','Someone edited Rosa’s voice. I can ask for witnesses on air or leave a private contact. You decide.',storyBtn('public','Anunciar na rádio','Go on air'),storyBtn('quiet','Contacto reservado','Private contact',false))
+ if(next==='finale')return panel(L('Fim do Acto I','End of Act I'),'<h2>05h17   /   '+L('A voz de ontem','Yesterday’s voice')+'</h2><p>'+(g.broadcast===1?L('O telefone toca onze vezes. Dez pessoas reconhecem a voz. A última só diz…','Eleven calls. Ten recognise the voice. The last one simply says…'):L('À porta do estúdio, alguém deixa um envelope sem nome. Lá dentro há uma única frase.','Someone leaves an unsigned envelope outside the studio. It contains a single sentence.'))+'</p><blockquote>'+L('«Em Nacala, a plataforma flutua. Não procures carris.»','“In Nacala the platform floats. Don’t look for tracks.”')+'</blockquote><p class="mini">'+L('A viagem a Nacala fica para o Acto II. As cinco zonas continuam abertas.','Nacala awaits in Act II. All five areas remain open.')+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar a explorar','Keep exploring'),'gold')))
+ if(next==='oldBlue')return talk('Zena', 'Já encontraste o Azul do Índico. Na cópia do teu desenho vejo uma frase sobre o relógio de Mossuril. Procura Salimo por lá.', 'You already found Indian Ocean blue. Your sketch mentions a clock in Mossuril. Look for Salimo there.',storyBtn('blue','Guardar a pista','Keep clue'))
+ if(next==='supply')return panel('Lina   /   '+L('Oficina','Workshop'),'<p>'+L('Recolhe madeira caída na mata de Mossuril. No estaleiro da Baía do Pomar há argila e fibra. As ferramentas são emprestadas.','Gather fallen timber in the Mossuril grove. Get clay and fibre at the Orchard Bay yard. Tools are provided.')+'</p>'+line(L('Madeira','Timber'),g.wood+' / 12')+line(L('Argila','Clay'),g.clay+' / 6')+line(L('Fibra','Fibre'),g.fibre+' / 4')+row(closeCard(),storyBtn('craft','Fabricar as seis peças','Make six parts')))
+ if(next==='yard')return panel(L('Estaleiro','Boat yard'),row(closeCard(),storyBtn('gather','Recolher argila e fibra','Collect clay and fibre'),btn('freebuild',L('Blocos','Blocks'))))
+ return ''
+}
+function townAction(i){
+ if(i===5)return show('ferry')
+ if(game.area===2){
+  if(i===0&&game.bagFound)return show('book')
+  if(i===0)signal()
+  return show(['case','tower','bina','music','lia'][i])
+ }
+ if(game.area===3){
+  if(i===0)return show('salimo')
+  if(i===4){game.wood=Math.min(12,game.wood+4);hammer();return keep('play',L('Madeira · ','Timber · ')+game.wood+'/12')}
+  game.stamps|=1<<(i-1);sampleTape(i-1)
+  return keep('play',[L('Carimbo · ontem, 17h05','Stamp · yesterday, 17:05'),L('Maré alta · 05h17','High tide · 05:17'),L('Fita · Rádio 91.7','Ribbon · Radio 91.7')][i-1])
+ }
+ if(i===0)return show(game.broadcast?'finale':'sara')
+ if(i===1)return show(game.tracks===3?'rail':'tape')
+ if(i===2){signal();return note(L('91.7 · Repete-se um apito.','91.7 · A whistle repeats.'))}
+ if(i===3)return game.broadcast?show('finale'):game.tracks===3?show('rail'):note(L('Três linhas separadas. Ouve a fita no estúdio.','Three separate lines. Check the studio tape.'))
+ return note(L('Nampula · A linha para Nacala abre no Acto II.','Nampula · The line to Nacala opens in Act II.'))
+}
+let riding=false
+function questAction(a){
+ const g=game,k=Number(a.slice(-1))
+ if(a.startsWith('go'))return travel(k)
+ if(a.startsWith('model')){
+  if(k!==g.modelStep)return note(L('Começa pela base.','Start from the base.'))
+  g.modelStep++;hammer();return keep(g.modelStep===3?'mark':'model')
+ }
+ if(a.startsWith('clip')){
+  sampleTape(k)
+  if(k<g.tracks)return
+  if(k!==g.tracks)return note(L('Há um corte anterior. Confere os segundos.','An earlier cut is missing. Check the times.'))
+  g.tracks++;return keep(g.tracks===3?'rail':'tape')
+ }
+ switch(a){
+ case 'case':g.bagFound=true;signal();break
+ case 'clock':g.clock=true;break
+ case 'trust1':case 'trust2':g.trust=k;break
+ case 'bed':return show('bed')
+ case 'room':case 'screen':g.beds=1;return keep('play',L('Entrega a chave à Lia junto à torre.','Give Lia the key by the tower.'))
+ case 'lia':if(g.beds===1){g.beds=2;g.coins+=45;chime(true)}return keep('play','S01  ·  +45 MT')
+ case 'listen':tone(410,.12,.1);tone(410,.12,.1,.22);tone(410,.65,.09,.44);return
+ case 'wrong':case 'wrong2':return note(L('O som longo é o último.','The long note comes last.'))
+ case 'right':g.rattle=true;return keep('play',L('S02 · Chocalho recebido','S02 · Shaker received'))
+ case 'met':g.met=true;if(g.cargo||g.jobs||g.request)g.stall=true;break
+ case 'stall':g.stall=true;break
+ case 'private':case 'ledger':g.answer=a==='private'?1:2;return keep('photo')
+ case 'blue':g.blueMark=true;g.blue=true;drawHome(g);break
+ case 'ride':case 'walk':g.startedRide=true;riding=a==='ride';break
+ case 'bike':g.bike=true;g.startedRide=true;break
+ case 'mount':riding=!riding;return show('play')
+ case 'hear':g.heard=true;break
+ case 'direct':return note(L('As três redes não se tocam.','The three networks do not meet.'))
+ case 'edit':return show('decision')
+ case 'public':case 'quiet':
+  if(mission()[0]!==8)return note(L('Resolve as pistas anteriores no diário.','Finish the earlier clues in the journal first.'))
+  g.broadcast=a==='public'?1:2;signal();return keep('finale')
+ case 'report':return show('receipt')
+ case 'end':return show('finale')
+ case 'gather':g.clay=Math.min(6,g.clay+2);g.fibre=Math.min(6,g.fibre+2);return keep('play',L('Argila ','Clay ')+g.clay+'/6 · '+L('Fibra ','Fibre ')+g.fibre+'/4')
+ case 'craft':
+  if(g.bought||g.wood<12||g.clay<6||g.fibre<4)return note(L('Ainda faltam materiais.','Materials still needed.'))
+  g.wood-=12;g.clay-=6;g.fibre-=4;g.bought=g.crafted=true;hammer();break
+ }
+ keep()
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -1172,7 +1529,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">◆ &nbsp; Ilha de Moçambique</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -1220,53 +1577,57 @@ function show(next){
  }else if(next==='play'){
   let title=chapter()
   html='<div class="hud task">'+title+'<small>'+targetText()+'</small></div><div class="hud cash">'+money()+'</div><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(s.area>=3&&s.startedRide&&!building?btn('q-mount',riding?L('A pé','Walk'):L('Bici','Bike')):'')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
   if(building)html+=buildBar()
-  if(s.seconds<12&&!building)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
+  if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
  }else if(next==='build'){
   const pieces=[L('Piso','Floor'),L('Parede','Wall'),L('Fachada','Front'),L('Telhado','Roof')]
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(next==='sailing'?'':'<div class="dim"></div>')+activityPage(next)
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.4</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.5 · '+L('Acto I','Act I')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
-  if(next==='map')html+=panel(inland()?L('Continente · Baía do Pomar','Mainland · Orchard Bay'):'Ilha de Moçambique',mapView(),'center mapbox')
+  if(next==='map')html+=panel(region(),mapView(),'center mapbox')
   if(next==='bag')html+=panel(L('Mochila','Bag'),line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
-  if(next==='builderTalk')html+=panel('Lina · '+label(2),speech(L('Para mudar a posição de uma peça, usa Z. Assim aproveitas os materiais que já tens.','Use Z to undo a piece. That way you can reuse the materials you have.'))+btn('play',L('Entendi','Got it'),'gold full'),'dialog')
   if(next==='reminder')html+=panel('Amina · '+label(0),speech(L('Segue a rua junto ao mar. A banca da Celina é a do toldo amarelo.','Follow the street along the sea. Look for Celina’s yellow canopy.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
-  if(next==='shop')html+=panel('Lina · '+label(2),'<h2>'+L('A primeira casa','Your first home')+'</h2><p>'+L('Piso, três paredes, fachada e telhado.','Floor, three walls, front and roof.')+'</p>'+line(L('Saldo','Balance'),money())+line(L('Materiais','Materials'),'600 MT')+line(L('Saldo final','Final balance'),(s.coins-600)+' MT')+row(btn('play',L('Cancelar','Cancel')),btn('buy',L('Comprar','Buy'),'gold')))
+  if(next==='shop'||next==='builderTalk')html+=panel('Lina · '+label(2),'<h2>'+L('A primeira casa','Your first home')+'</h2><p>'+L('Piso, três paredes, fachada e telhado.','Floor, three walls, front and roof.')+'</p>'+line(L('Saldo','Balance'),money())+line(L('Materiais','Materials'),'600 MT')+line(L('Saldo final','Final balance'),(s.coins-600)+' MT')+(s.bought?'':row(btn('supply',L('Fabricar','Craft')),btn('buy',L('Comprar','Buy'),'gold')))+row(closeCard(),s.modelStep<3?btn('model',L('Maquete grátis','Free model')):btn('mark',L('Ver símbolo','View symbol'))))
   if(next==='home')html+=panel(L('Já tens casa na Ilha!','You have a home on the island!'),'<p>'+L('Este é o teu novo ponto de regresso. Podes continuar a explorar a Ilha e a fazer entregas.','This is your new home base. Keep exploring the island and making deliveries.')+'</p>'+row(btn('play',L('Explorar','Explore'),'gold'),btn('leave',L('Guardar e sair','Save and exit'))))
  }
  ui.innerHTML=html;startLine();setMix();if(next==='map')displayAtlas()
  if(hero)hero.root.visible=next==='sailing'||next!=='build'&&(!building&&!game.first||next==='create')
  homePreview.visible=next==='build'
- if(next==='play'){refreshWorld();delivery.visible=s.jobs>0;updateHints()}
+ if(next==='create')relight()
+ if(next==='play'){luggage.visible=!s.bagFound;refreshWorld();delivery.visible=s.jobs>0;updateHints()}
  fit()
 }
 function start(i){
- waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);recover();show('play')
+ waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play')
 }
 function interact(){
  const s=game,i=nearest();if(waypoint===i)waypoint=-1
  if(i<0)return note(targetText())
+ if(town())return townAction(i)
  if(i>=5||inland())return localAction(i)
  if(i<3)hero.root.rotation.y=Math.atan2(people[i].root.position.x-game.x,people[i].root.position.z-game.z)
- if(i===0){if(s.request)return note(L('O barco está na ponta do cais.','The boat is at the end of the pier.'));if(s.cargo)return show('reminder');show('amina')}
+ if(i===0){if(s.trust&&!s.met)return show('letter');if(s.met&&!s.stall&&!s.cargo&&!s.jobs)return note(L('Procura a banca amarela.','Find the yellow stall.'));if(s.request)return note(L('O barco está na ponta do cais.','The boat is at the end of the pier.'));if(s.cargo)return show('reminder');show('amina')}
  if(i===1){
-  if(!s.cargo)return show('marketTalk')
-  s.cargo=false;s.jobs++;s.coins+=150;delivery.visible=true;save();chime(true);show('celina')
+  if(!s.cargo){
+   if(s.jobs&&!s.answer)return show('receipt')
+   if(!s.stall)return show('stall')
+   return show('marketTalk')
+  }
+  s.stall=true;s.cargo=false;s.jobs++;s.coins+=150;delivery.visible=true;save();chime(true);show(s.answer?'celina':'receipt')
  }
  if(i===2){
   if(s.bought)return show('builderTalk')
-  if(s.coins<600)return note(L('Precisas de 600 MT. Procura a Amina.','You need 600 MT. Find Amina.'))
   show('shop')
  }
  if(i===3){
@@ -1275,7 +1636,7 @@ function interact(){
   s.x=0;s.z=-18.52;s.yaw=0;drawHome(s,true);show('build')
  }
  if(i===4){
-  s.blue=true;drawHome(s);save();chime(true);show('play');note(L('Porta desbloqueada · Azul do Índico','Door unlocked · Indian Ocean blue'))
+  s.blue=true;drawHome(s);save();chime(true);if(!s.blueMark)return show('fortCode');show('play');note(L('Porta desbloqueada · Azul do Índico','Door unlocked · Indian Ocean blue'))
  }
 }
 function editBuild(action){
@@ -1292,6 +1653,7 @@ function editBuild(action){
 }
 function act(a){
  chime()
+ if(a.startsWith('q-'))return questAction(a.slice(2))
  let s=game,k=parseInt(a.slice(-1)),cmd=a.slice(0,-1)
  if(cmd==='paint'){materialIndex=k;return show('play')}
  if(cmd==='mark'){chosen=k;return show('map')}
@@ -1317,9 +1679,9 @@ function act(a){
  case 'settings':returnMode=mode;return show(a)
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
  case 'rotate':createRot+=pi/2;return
- case 'begin':save();chime(true);return start(slot)
+ case 'begin':signal();save();chime(true);start(slot);advance(0);return show('arrival')
  case 'interact':return interact()
- case 'accept':s.request=true;s.roam=false;waypoint=-1;save();return show('play')
+ case 'accept':s.request=true;s.met=true;s.roam=false;waypoint=-1;save();return show('play')
  case 'fish':cast=-pi/2;return show('fishing')
  case 'pull':return pullLine()
  case 'sail':return embark()
@@ -1330,13 +1692,13 @@ function act(a){
  case 'freebuild':return toggleBuilding()
  case 'addCube':return changeBlock(false)
  case 'delCube':return changeBlock(true)
- case 'buy':if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
+ case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'orient':{
   waypoint=chosen===locationIndex()&&!s.roam?-1:chosen
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
- case 'reset':{const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
+ case 'reset':if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
  case 'save':return save(true)
  case 'leave':save();return show('title')
  case 'put':case 'turn':case 'undo':case 'exitbuild':return editBuild(a)
@@ -1376,6 +1738,7 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
   if(k==='KeyG')return toggleBuilding()
@@ -1387,7 +1750,7 @@ addEventListener('keydown',e=>{
   if(k==='KeyM')show('map')
   if(k==='KeyI')show('bag')
   if(k==='KeyB')nearest()===3&&!building?interact():toggleBuilding()
- }else if((mode==='map'&&k==='KeyM'||mode==='bag'&&k==='KeyI')&&!e.repeat)show('play')
+ }else if((mode==='book'&&k==='KeyJ'||mode==='map'&&k==='KeyM'||mode==='bag'&&k==='KeyI')&&!e.repeat)show('play')
  else if(mode==='build'&&!e.repeat){
   if(k==='KeyR')editBuild('turn')
   if(k==='KeyZ')editBuild('undo')
@@ -1446,7 +1809,7 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- pin.hidden=near===i||building||game.roam&&waypoint<0
+ pin.hidden=game.broadcast>0&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -1456,7 +1819,7 @@ function advance(dt){
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
  const sprint=Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight')
- let speed=(sprint?6:3.7)*dt/Math.max(1,d)
+ let speed=(riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
  if(free(g.x+dx,g.z))g.x+=dx
@@ -1471,12 +1834,12 @@ function advance(dt){
   if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);stepSound(g.x,g.z,true)}
  }
  stomp=Math.max(0,stomp-dt)
- if(!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
+ if(!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  hero.root.position.set(g.x,0,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
- hero.body.position.y+=jump-stomp*.4
+ cyclePose();hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
  let len=zoom*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
  // Pull the camera forward rather than passing through a house.
@@ -1501,6 +1864,7 @@ function frame(ms){
  if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
+ if(mode!=='play')bicycle.visible=false
  if(mode==='create'){
   let portrait=innerWidth/innerHeight<.8
   hero.root.position.set(-.1,0,21.9);hero.root.rotation.y=createRot;hero.pose(0,0)
@@ -1555,4 +1919,5 @@ function frame(ms){
 fit()
 load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
 if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>note(L('Modo offline indisponível','Offline mode unavailable')))
+
 
