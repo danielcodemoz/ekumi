@@ -53,12 +53,13 @@ function itinerary(){return localizedTrips[+en]??= [
  L('De quem era o lugar vazio?','Whose seat was empty?'),[L('Da mãe de Dário','Dário’s mother’s'),L('Da Rosa','Rosa’s'),L('Do Dário','Dário’s')],0,
  L('Dário baixa a pasta da Horizonte. «Passei a vida a pensar que ela me tinha deixado ir sozinho.» Da dobra cai um recibo. A mãe pagou duas refeições em Chimoio no dia seguinte. Para quem era a segunda?','Dário lowers his Horizonte folder. “I thought she sent me away alone.” A receipt falls out. His mother paid for two meals in Chimoio the next day. Who was the other one for?')]
 ]}
-const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio','Dondo']
-function northDefaults(){return {reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
-function caseNumber(g){return g.area===15?11:g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
-function marks(g,id=caseNumber(g)+5){return id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
+const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio','Dondo','Beira']
+function northDefaults(){return {reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,beira:0,disc:0,supply:0,session:0,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
+function caseNumber(g){return g.area===16?12:g.area===15?11:g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
+function marks(g,id=caseNumber(g)+5){return id===17?g.beira:id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
 function northMission(g){
- if(g.reports===12)return [21,g.area,5,L('A próxima emissão vem da Beira. Continua a explorar.','The next broadcast is from Beira. Keep exploring.')]
+ if(g.reports===13)return [22,g.area,5,L('Em breve · Quem pôs a mala na água?','Coming up · Who put the case in the water?')]
+ if(g.reports===12)return beiraMission(g)
  if(g.reports===11)return dondoMission(g)
  if(g.reports===10)return canteenMission(g)
  const id=Math.min(13,g.reports+5),r=itinerary()[g.reports],bits=marks(g,g.reports+5)
@@ -73,6 +74,7 @@ function northHint(){
 function northStops(){
  if(game.area===14)return manicaStops
  if(game.area===15)return dondoStops
+ if(game.area===16)return beiraStops
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
  if(game.area===11||game.area===13)p[4]=[3.81,5]
@@ -83,6 +85,7 @@ function northStops(){
 function northLabel(i){
  if(game.area===14)return manicaLabel(i)
  if(game.area===15)return dondoLabel(i)
+ if(game.area===16)return beiraLabel(i)
  const data=itinerary()[caseNumber(game)]
  if(i===0)return data[1]
  if(i<4)return data[4][i-1][0]
@@ -95,6 +98,7 @@ function northInteract(i){
  if(i===5)return show('ferry')
  if(g.area===14)return enterManica(i)
  if(g.area===15)return enterDondo(i)
+ if(g.area===16)return show(beiraModes[i])
  if(i===4){
   if([5,6,11,12].includes(g.area))return act('fish')
   if(g.wood>=12)return note(L('Madeira suficiente para a casa.','Enough timber for a house.'))
@@ -112,7 +116,7 @@ function northPage(next){
   const n=g.reports-1,entry=itinerary()[n]
   return panel((n===7?L('Fim do Acto II','End of Act II'):missionCode(n+9)+'  ✓')+' · '+entry[0],'<h2>'+entry[2]+'</h2><blockquote>'+entry[8]+'</blockquote><p>'+ (n===7?L('Acto III · Vai de chapa a Tete e mostra o bilhete à Dalila.','Act III · Take a minibus to Tete and show Dalila the ticket.'):taskText())+'</p>'+row(btn('book',L('Diário','Journal')),btn('play',L('Continuar','Continue'),'gold')))
  }
- if(idx<0)return ''
+ if(idx<0||idx>=itinerary().length)return ''
  const r=itinerary()[idx],mask=marks(g),start=!!(mask&1)
  if(next==='buoy')return talk('Yara','A chapa está mesmo por baixo da bóia. Queres mergulhar ou preferes que eu fotografe?','The plate is right under the buoy. Dive in or shall I take the photo?',btn('dive',L('Mergulhar','Dive'),'gold'),btn('photoHelp',L('Pedir fotografia','Ask for photo')))
  if(next==='contact'){
@@ -127,7 +131,7 @@ function northPage(next){
 }
 function northAct(a){
  const g=game,idx=caseNumber(g)
- if(idx<0&&a!=='surface')return
+ if((idx<0||idx>=itinerary().length)&&a!=='surface')return
  if(a==='dive'){g.yaw=Math.atan2(-g.x,g.z-68);park();submerged=true;return show('play')}
  if(a==='surface')return setDiving(false)
  if(a==='photoHelp'){evidence=1;return show('evidence')}
@@ -147,14 +151,14 @@ function northAct(a){
  }
 }
 function travelDesk(){
- const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15].filter(n=>n!==game.area)
- const active=!game.roam&&(game.tracking||m<=20)
+ const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16].filter(n=>n!==game.area)
+ const active=!game.roam&&(game.tracking||m<=21)
  if(active)dest.sort((x,y)=>Number(y===a)-Number(x===a))
  return panel(region(),'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
  const train=['4-5','4-8','5-8','8-9'].includes(pair)
- const kind=pair==='14-15'?L('Comboio','Train'):j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
+ const kind=pair==='14-15'||pair==='15-16'?L('Comboio','Train'):j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
  return btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':''))
  }).join('')+'</div>'+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
 }

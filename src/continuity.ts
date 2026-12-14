@@ -12,6 +12,7 @@ function leadIn(m,g=game){
  case 9:return (g.broadcast===1?L('A gravação foi para o ar.','The recording aired.'):L('Protegeste a fonte.','You protected the source.'))+' '+L('O recado menciona uma plataforma em Nacala. A Yara conhece o porto.','The message mentions a platform in Nacala. Yara knows the port.')
  case 20:return recordSummary()
  case 21:return dondoSummary()
+ case 22:return beiraSummary()
  default:return itinerary()[m-10][8]
  }
 }

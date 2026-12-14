@@ -29,7 +29,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<16;area++){
+ for(let area=0;area<17;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -88,6 +88,23 @@ hit(0,'d-sales');checkpoint(20)
 const railReady=structuredClone(game)
 click('d-radio');click('d-invite');checkpoint(21);assert.equal(game.invite,1);assert.equal(game.coins,after)
 assert(!valid({...game,dondo:7}));assert(!valid({...game,invite:0}));click('book');assert(ui.innerHTML.includes(dondoSummary()))
+const saved20=structuredClone(game)
+for(const key of ['beira','disc','supply','session'])delete saved20[key]
+assert(valid(saved20)&&saved20.beira===0)
+assert(!valid({...saved20,beira:7}))
+for(const route23 of [3,4]){
+ game=structuredClone(saved20);game.invite=route23===3?1:2;show('play');journey(16)
+ hit(1);act('br-bed');assert.equal(game.beira,0);click('play')
+ hit(0,'br-start');hit(1,'br-disc0');assert.equal(game.disc,0)
+ click('br-disc2');assert(valid(JSON.parse(JSON.stringify(game))));click('br-disc0');click('br-disc1')
+ click('br-full');assert.equal(game.beira,1);click('br-bed');hit(2,'br-hear');click('br-a');assert.equal(game.beira,3);click('br-b')
+ hit(route23,'br-power');assert.equal(game.supply,5-route23)
+ hit(0,'br-cut');click(route23===3?'br-commentary':'br-interview');checkpoint(22)
+ assert(!valid({...game,supply:0}));assert(!valid({...game,session:0}));assert.equal(game.coins,after)
+ click('book');assert(ui.innerHTML.includes(beiraSummary()));click('play');journey(15)
+}
+console.log('PASS M21, both supplies, both endings, legacy save')
+
 game=railReady;show('play');hit(0,'d-radio');click('d-wait');assert.equal(game.invite,2);checkpoint(21)
 click('play');hit(4,'d-start')
 for(let j=0;j<5;j++){
@@ -96,7 +113,7 @@ for(let j=0;j<5;j++){
 }
 assert.equal(mode,'finalGoal');assert.equal(game.best,5);click('d-start');click('play');assert(!shootout&&valid(game))
 console.log('PASS M20, two choices, v0.8 migration, penalty shootout')
-console.log('PASS Act II, evidence, 10 decisions, 16 regions');scout()
+console.log('PASS Act II, evidence, 10 decisions, 17 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
@@ -154,12 +171,12 @@ for(const i of postOrder){
  click('l-letters');en=true;show('letters');click('l-read'+i)
  assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
 }
-assert.equal(game.letters,65535);assert(valid(game));assert(!valid({...game,letters:65536}))
+assert.equal(game.letters,131071);assert(valid(game));assert(!valid({...game,letters:131072}))
 for(const [i,x,z] of [[0,4,22],[2,66,15],[5,1,73],[6,1,73]]){
  travel(i);game.x=x;game.z=z;assert(free(x,z)&&swimming());advance(.05)
  click('l-depth');advance(.05);assert(submerged&&shoal.visible&&valid(game));click('l-depth');assert(!submerged)
 }
-console.log('PASS 16 papers PT/EN and 4 dive spots')
+console.log('PASS 17 papers PT/EN and 4 dive spots')
 park();surfaceNow();game=fresh();show('play')
 for(let [i,[a,x,z]] of toolsAt.entries()){
  if(game.area!==a)travel(a)
@@ -179,13 +196,13 @@ const pre16=structuredClone(game)
 for(const k in dailyDefaults())delete pre16[k]
 assert(valid(pre16));assert.equal(pre16.air,100);assert.equal(pre16.wear[2],100)
 assert(!valid({...game,hp:101}));assert(!valid({...game,stock:[-1]}))
-for(let a=0;a<16;a++){
+for(let a=0;a<17;a++){
  if(game.area!==a)travel(a)
  fleetArea=-1;advance(.01)
  assert(roadside.slice(1).every(o=>o.visible),'fleet '+a)
  assert(valid(game),'area '+a)
 }
-console.log('PASS 0.9 migration, 16 fleets, malformed vital signs')
+console.log('PASS 0.9 migration, 17 fleets, malformed vital signs')
 game=fresh();travel(3);game.kit=1;game.x=57;game.z=-70;advance(.01);fieldUse()
 assert.equal(game.wear[0],95);assert.equal(game.loot.length,1)
 workTick(.6);assert.equal(game.wood,4);assert.equal(game.loot.length,0)
@@ -194,7 +211,7 @@ show('equipment');workAct('service');assert.equal(game.wear[0],100)
 show('play');wildTick(.01);game.x=bushPig.o.position.x;game.z=bushPig.o.position.z;wildTick(.01);assert(game.hp<100)
 assert(valid(game));console.log('PASS drops, regrowth, wear, wildlife')
 game=fresh();show('play');park()
-for(let i=0;i<16;i++){
+for(let i=0;i<17;i++){
  if(i!==game.area)travel(i)
  let base=[game.x,game.z]
  for(const [j,[x,z]] of locations().entries()){
@@ -217,9 +234,9 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=21;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=22;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
-console.log('PASS streets, alleys and doors in all 16 areas')
+console.log('PASS streets, alleys and doors in all 17 areas')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')
