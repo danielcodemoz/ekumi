@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.23 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.24 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.24 · As janelas da Beira
+
+Depois da M21, procura a carrinha laranja, a Lurdes e o arquivo da estação pela ordem que preferires. Usa E para reunir as três provas. Conversa com a Sara no farol do Macúti e escolhe como corrigir a emissão. A decisão fica no diário.
+
+Os trabalhos S33 e S34 podem começar antes da M22. Usa J → Secundárias ou procura a Célia junto da exposição e o Simão ao lado da rádio. Ao concluir a S33, abre o Estúdio em Mossuril com G e escolhe Q → Casas → Sobre pés. A casa da Beira é uma demonstração. A versão habitável é construída no Pomar. Para rever o concerto da S34, abre o diário na Beira ou regressa ao maestro.
 
 ## 0.23 · Beira e M21
 
@@ -58,7 +64,7 @@ O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Es
 
 Q → Pista mostra o próximo passo. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
 
-A campanha cobre M01–M21. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
+A campanha cobre M01–M22. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
 Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se já entregaste as mangas, lê o recado da Bina e investiga o recibo pelo diário. O pagamento é único. Também podes visitar Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
 
@@ -117,7 +123,7 @@ Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais 
 
 ## 0.9 · O banco número oito
 
-A história vai até M21. Há 17 zonas, 21 missões principais, 14 trabalhos locais e 17 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
+A história vai até M22. Há 17 zonas, 22 missões principais, 16 trabalhos locais e 17 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
 
 - E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
 - J → Secundárias dá acesso a S31 e S32. E regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.

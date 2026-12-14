@@ -13,6 +13,7 @@ function leadIn(m,g=game){
  case 20:return recordSummary()
  case 21:return dondoSummary()
  case 22:return beiraSummary()
+ case 23:return saraSummary()
  default:return itinerary()[m-10][8]
  }
 }

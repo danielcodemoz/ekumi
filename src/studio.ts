@@ -2,14 +2,14 @@
 // Two low bits are quarter turns, next four the finish, high bits the profile.
 const glazes=[0,0xf4deb2,0xb3402c,0xdf842e,0x0b8277,0x205597,0x5e8537,0x784331,0x293148,0xdb6282,0xfaca3d,0xfffaf2]
 const glazeNames=()=>en?['Natural','Sand','Hibiscus','Clay','Lagoon','Indigo','Leaf','Coffee','Night','Coral','Sun','Pearl']:['Natural','Areia','Hibisco','Argila','Lagoa','Índigo','Folha','Café','Noite','Coral','Sol','Pérola']
-const profileNames=()=>en?['Cube','Slab','Steps','Column','Fence','Roof','Lattice','Mosaic']:['Cubo','Laje','Degraus','Coluna','Cerca','Telhado','Treliça','Mosaico']
+const profileNames=()=>en?['Cube','Slab','Steps','Column','Fence','Roof','Lattice','Mosaic','Stilts','Ramp']:['Cubo','Laje','Degraus','Coluna','Cerca','Telhado','Treliça','Mosaico','Pilares','Rampa']
 const brushNames=()=>en?['Single','Line','Floor','Wall','Paint','Sample','Copy area','Paint area','Paste','Designs']:['Peça','Linha','Piso','Parede','Pintar','Copiar','Copiar área','Pintar área','Colar','Modelos']
 let brush=0,profile=0,glaze=0,quarterTurn=0,bandHeight=3,originCell=null,blueprint=[],previewKey='',editSession=null
 const undoStack=[],redoStack=[],blueGhost=group(),glassPreview=new T.MeshBasicMaterial({transparent:true,opacity:.53,depthWrite:false})
 const anchorGlow=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffb718,depthTest:false}))
 anchorGlow.visible=blueGhost.visible=false;scene.add(anchorGlow)
 const validFinish=(t,n)=>Number.isInteger(n)&&n>=0&&n<2048&&((n>>2)&15)<glazes.length&&
- (t<9?n<512:n<64||(n&~63)===FITTED||t===12&&(n&~63)===(FITTED|SWITCHED_OFF))
+ (t<9?n<640:n<64||(n&~63)===FITTED||t===12&&(n&~63)===(FITTED|SWITCHED_OFF))
 function blockStyle(t){return quarterTurn+glaze*4+(t<9?profile*64:0)}
 function startTools(){
  if(editSession!==game){
@@ -62,7 +62,7 @@ function builderAction(a){
    if(brush===9&&game.belt){game.belt=0;materialIndex=0}
   }
   if(/^model[0-2]$/.test(a))modelId=Number(a.slice(5))
-  if(/^shape[0-7]$/.test(a))profile=Number(a.slice(5))
+  if(/^shape[0-9]$/.test(a))profile=Number(a.slice(5))
   if(/^dye([0-9]|1[01])$/.test(a))glaze=Number(a.slice(3))
   if(a==='more'||a==='less')bandHeight=clamp(bandHeight+(a==='more'?1:-1),1,8)
  }
@@ -176,7 +176,8 @@ function groupAction(){
   if(error)return note(error)
   if(brush===10){
    commitEdit([],blueprint)
-   return note(L('G sai da construção · E abre a porta · R muda a luz','G exits build mode · E opens the door · R toggles the light'))
+   if(homePlan.layout===2)return note(L('G sai da construção · Sobe pela rampa','G exits build mode · Walk up the ramp'))
+    return note(L('G sai da construção · E abre a porta · R muda a luz','G exits build mode · E opens the door · R toggles the light'))
   }
   return commitEdit([],blueprint)
  }

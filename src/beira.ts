@@ -1,14 +1,17 @@
 // Beira • the four bits correspond to briefing, edit, tape comparison and power.
 // The stop chosen for backup power and the interview survive separate save cycles.
 const beiraStops=[[6,91],[3,71],[-10,76],[-8,91],[9,91],[0,98]]
-const beiraModes=['lurdes','pressings','macuti','relayVan','relayDesk']
+const beiraModes=['lurdes','pressings','macuti','relayVan','relayDesk','','','','celia','choir']
 function beiraLabel(i){
+ if(i===8)return L('Casa da Célia','Célia’s house')
+ if(i===9)return L('Coro','Choir')
+ if(i===2&&game.reports>=13)return 'Sara · Macúti'
  return ['Lurdes',L('Arquivo da estação','Station archive'),L('Farol do Macúti','Macúti lighthouse'),L('Estúdio móvel','Mobile studio'),L('Mesa de reserva','Backup desk'),L('Viagens','Departures')][i]
 }
 function validBeira(g){
  return [0,1,3,7,15].includes(g.beira)&&[0,1,2,3].includes(g.disc)&&[0,1,2].includes(g.supply)&&[0,1,2].includes(g.session)&&
  (!g.beira||g.reports>=12)&&(!g.disc||g.beira>0)&&(g.beira<3||g.disc===3)&&
- (g.beira===15)===!!g.supply&&!!g.session===(g.reports===13)
+ (g.beira===15)===!!g.supply&&!!g.session===(g.reports>=13)
 }
 function beiraMission(g){
  const i=g.beira===1?1:g.beira===3?2:g.beira===7?4:0
@@ -29,7 +32,7 @@ function beiraPage(n){
  const g=game,i=beiraModes.indexOf(n)
  if(n==='offAir'&&g.area===16&&g.beira===15)return panel(L('Fora do ar','Off air'),'<p>'+L('O sinal foi cortado. A ouvinte agradece. A Lurdes abre o livro de registos. Como queres reconstituir a sessão de ontem?','The signal is off. The listener thanks you. Lurdes opens the logbook. How will you reconstruct yesterday’s session?')+'</p>'+btn('br-interview',L('Entrevistar a Lurdes','Interview Lurdes'),'gold full')+btn('br-commentary',L('Ouvir a sessão comentada','Listen to the commentary'),'full')+row(closeCard()))
  if(n==='rainEnd'&&g.session)return panel('M21 ✓ · Beira','<blockquote>'+beiraSummary()+'</blockquote><p>'+(
- g.session===1?L('Lurdes tira a chave da cabine. «A Sara pediu-me a sala por dez minutos. Devolveu a chave molhada.»','Lurdes takes out the booth key. “Sara asked for ten minutes in the booth. The key came back wet.”'):L('Na pista isolada ouves a Sara respirar fundo. Depois, um fecho de mala e um mergulho.','On the isolated track you hear Sara take a breath. Then a suitcase zip and a splash.'))+'</p><p>'+L('M22 · Quem pôs a mala na água? — Em breve','M22 · Who put the case in the water? — Coming soon')+'</p>'+row(closeCard(),btn('book',L('Diário','Journal'),'gold')))
+ g.session===1?L('Lurdes tira a chave da cabine. «A Sara pediu-me a sala por dez minutos. Devolveu a chave molhada.»','Lurdes takes out the booth key. “Sara asked for ten minutes in the booth. The key came back wet.”'):L('Na pista isolada ouves a Sara respirar fundo. Depois, um fecho de mala e um mergulho.','On the isolated track you hear Sara take a breath. Then a suitcase zip and a splash.'))+'</p><p>'+L('M22 · Quem pôs a mala na água?','M22 · Who put the case in the water?')+'</p>'+row(closeCard(),btn('book',L('Diário','Journal'),'gold')))
  if(i<0||g.area!==16)return ''
  const action=(a,t,accent=true)=>btn('br-'+a,t,accent?'gold full':'full')
  const card=(body,buttons='')=>panel(beiraLabel(i),'<p>'+body+'</p>'+buttons+row(closeCard()))
@@ -150,7 +153,7 @@ function beiraStreet(){
  // Boardwalk, mangrove roots and water on either side of the bridge.
  for(const s of [-1,1]){
   const w=s===1?7.65:13,x=s*(2.5+w/2)
-  wall(x,83,w,3.25,.89);b(x,.071,83,w,.08,3.27,0x207a79)
+  wall(x,83,w,3.25,3.1);b(x,.071,83,w,.08,3.27,0x207a79)
   for(let j=0;j<23;j++){
    const u=x+(rnd()-.5)*(w-.9),z=82+rnd()*2
    b(u,.13,z,.78,.04,.092,0x8bc5a8)
@@ -198,13 +201,14 @@ function beiraStreet(){
  }
  for(const [x,z] of [[-6,72],[13,74],[-13,87],[-12,96],[11,99],[-6,100]])palm(x,z,4.5+rnd()*2)
  for(let j=0;j<56;j++)b(rnd()*24-12,.06,68+rnd()*32,.36+rnd(),.016,.23,0x97aa9d)
+ const stage=bayStage()
  refreshStreetSigns();flush()
  const lamp=group(scene,X,11.83,Z)
  b(0,0,1.02,.5,.51,.41,0xfff3ba);flush(lamp,mat,false)
  const rain=group()
  for(let j=0;j<390;j++)b(rnd()*31-15,rnd()*11,69+rnd()*32,.017,.36,.017,0xc4e0e6,0,.16)
  flush(rain,mat,false)
- beiraWeather={rain,lamp}
+ beiraWeather={rain,lamp,...stage}
  resident(6,91,2,3,1,1,'visitor',-.6)
  if(game.invite===1)resident(7.52,89.87,3,1,3,0,'visitor',-.6)
  resident(-9,75,3,2,3,0,'visitor',.41)
@@ -214,6 +218,7 @@ function beiraFrame(){
  if(!beiraWeather)return
  const {rain,lamp}=beiraWeather
  lamp.rotation.y=game.seconds*1.75
+ beiraWeather.ramp.visible=!!(game.errands&4096)
  rain.visible=game.reports===12&&game.beira!==15
  rain.position.y=-((game.seconds*9)%3)
  rain.position.x=-rain.position.y*.16

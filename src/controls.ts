@@ -138,7 +138,7 @@ function nearbyActions(near=nearest()){
  const list=[],add=(id,title)=>list.push({id,title})
  const door=riding?null:nearDoor(),light=riding?null:houseLight()
  const shop=streetDoor(near),spot=fieldSpot()
- if(sideNear())add('l-stop',L('Registar paragem','Check in'))
+ if(sideNear())add('l-stop',game.side>=13?jobPrompt():L('Registar paragem','Check in'))
  const items=roomItems()
  // Keep doors in reach, but prefer a closer bed, table or shelf.
  const furnitureFirst=items.length&&(!door||items[0].d+.05<Math.hypot(game.x-door[0],game.z-door[2]))
@@ -237,7 +237,7 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===13&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===14&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -317,6 +317,7 @@ function frame(ms){
   taxi.rotation.y=inland()?0:pi/2
  }
  if(mode==='penalties')pitchFrame(dt)
+ if(mode==='concert')choirFrame(dt)
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
  sky.position.copy(camera.position)

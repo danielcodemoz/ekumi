@@ -5,7 +5,7 @@ const fitted=p=>p[3]>=9&&!!(p[4]&FITTED)
 const handcrafted=p=>p[3]>=9&&!fitted(p)
 const houseDefaults=()=>({layout:1,roof:0,wall:11,tiles:2,furniture:1,light:1})
 let homePlan=houseDefaults()
-function homeName(){return homePlan.layout?L('Casa do Pomar','Orchard house'):L('Estúdio','Studio')}
+function homeName(){return homePlan.layout===2?L('Casa sobre pés','House on stilts'):homePlan.layout?L('Casa do Pomar','Orchard house'):L('Estúdio','Studio')}
 function homePieces(){
  const {layout,roof,wall,tiles,furniture,light}=homePlan
  const r=layout?3:2,d=layout?5:4,entry=layout?-1:0,out=[]
@@ -47,6 +47,14 @@ function homePieces(){
    if(edge||front||end)add(x,4,z,7,wall,4,edge?1:0)
   }
  }
+ if(layout===2){
+  // A one-unit deck, an open doorway and ramp. Reflect the room plan chosen for Célia.
+  const sign=game.bedroom===2?-1:1
+  const lifted=out.filter(p=>p[3]!==9).map(([x,y,z,t,s])=>[sign*x,y+1,z,t,s])
+  for(let z=-d;z<=0;z++)for(let x=-r;x<=r;x++)lifted.push([x,0,z,0,8*64+28])
+  lifted.push([sign*entry,0,1,0,9*64+28])
+  return lifted
+ }
  return out
 }
 function homeSketch(pieces){
@@ -54,7 +62,8 @@ function homeSketch(pieces){
  const {layout,wall,tiles}=homePlan
  const r=layout?3:2,d=layout?5:4,ox=114,oy=158
  let cells='',lights=''
- for(const [x,y,z,t,s] of pieces){
+ for(const [x,h,z,t,s] of pieces){
+  const y=h-(layout===2?1:0)
   const u=ox+x*25,v=oy+z*25
   const rect=(a,b,w,h,c)=>'<rect x="'+(u+a)+'" y="'+(v+b)+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
   if(y===2&&t===12)lights+='<circle cx="'+u+'" cy="'+v+'" r="6" fill="'+col((s>>2)&15)+'" stroke="#804220" stroke-width="2"/>'
@@ -65,7 +74,7 @@ function homeSketch(pieces){
   if(t===15&&((s>>2)&15)===4)cells+=rect(-8,-9,16,18,col(4))
   if(t>=11&&t!==15)cells+=rect(-9,-9,18,18,col((s>>2)&15))+(t===17?rect(-6,-7,12,5,'white'):'')
  }
- const door=ox-(layout?25:0)
+ const door=ox+(layout===2&&game.bedroom===2?25:layout?-25:0)
  return '<svg viewBox="0 0 228 198" role="img" aria-label="'+L('Planta vista de cima','Floor plan')+'"><rect x="'+(ox-r*25-15)+'" y="'+(oy-d*25-15)+'" width="'+(r*50+30)+'" height="'+(d*25+30)+'" fill="'+col(tiles)+'"/>'+cells+lights+'<path d="M'+door+' 176l7 8h-4v8h-6v-8h-4Z" fill="#ffc238"/></svg>'
 }
 function housePanel(){
@@ -73,8 +82,8 @@ function housePanel(){
  const option=(name,label,values)=>'<div class="hOption"><strong>'+label+'</strong><div>'+values.map((v,i)=>btn('b-h-'+name+i,v,cfg[name]===i?'gold':'')).join('')+'</div></div>'
  const colours=(name,title)=>'<div class="hOption"><strong>'+title+' · '+glazeNames()[cfg[name]]+'</strong><div>'+[11,1,3,2,4,5,6,8].map(i=>'<button data-act="b-h-'+name+i+'" aria-label="'+title+' · '+glazeNames()[i]+'" style="background:#'+glazes[i].toString(16).padStart(6,'0')+'" class="homeColour '+(cfg[name]===i?'chosen':'')+'">'+(cfg[name]===i?'✓':'')+'</button>').join('')+'</div></div>'
  const left=1000-game.blocks.length
- return panel(L('Planta da casa','House plan'),'<div class="homeGrid"><div class="sketch">'+homeSketch(items)+'<b>'+homeName()+' · '+(cfg.layout?'7 × 6':'5 × 5')+'</b><small>'+items.length+' '+L('peças','pieces')+' · '+left+' '+L('disponíveis','available')+'</small><small>'+L('A seta indica a entrada.','The arrow marks the entrance.')+'</small></div><div>'+
- option('layout',L('Divisões','Rooms'),[L('Estúdio','Studio'),L('Sala e quarto','Living room & bedroom')])+
+ return panel(L('Planta da casa','House plan'),'<div class="homeGrid"><div class="sketch">'+homeSketch(items)+'<b>'+homeName()+' · '+(cfg.layout===2?'7 × 7':cfg.layout?'7 × 6':'5 × 5')+'</b><small>'+items.length+' '+L('peças','pieces')+' · '+left+' '+L('disponíveis','available')+'</small><small>'+L('A seta indica a entrada.','The arrow marks the entrance.')+'</small></div><div>'+
+ option('layout',L('Divisões','Rooms'),[L('Estúdio','Studio'),L('Sala e quarto','Living room & bedroom'),...(game.errands&4096?[L('Sobre pés','On stilts')]:[])])+
  option('roof',L('Cobertura','Roof'),[L('Duas águas','Gable'),L('Plana','Flat'),L('Sem tecto','Open')])+
  colours('wall',L('Paredes','Walls'))+(cfg.roof===2?'':colours('tiles',L('Telhado','Roof colour')))+
  option('furniture',L('Mobiliário','Furniture'),[L('Vazia','Empty'),L('Mobilada','Furnished')])+
@@ -88,7 +97,7 @@ function homeAction(a){
  const change=/^h-(layout|roof|wall|tiles|furniture|light)(\d+)$/.exec(a)
  if(change){
   const name=change[1],value=Number(change[2])
-  if(['wall','tiles'].includes(name)?[11,1,3,2,4,5,6,8].includes(value):value<=(['light','roof'].includes(name)?2:1))homePlan[name]=value
+  if(['wall','tiles'].includes(name)?[11,1,3,2,4,5,6,8].includes(value):value<=(['light','roof'].includes(name)||name==='layout'&&(game.errands&4096)?2:1))homePlan[name]=value
   return show('houseplan')
  }
  if(!['manual','orchard'].includes(a))return
@@ -100,6 +109,7 @@ function homeAction(a){
  let site=null
  for(const z of [16,17,15,18,14]){
   for(const offset of offsets){
+   if(homePlan.layout===2&&z>17)continue
    const x=-58+offset,eyeZ=z+5.6
    if(occupied(x,eyeZ)||blockers.some(o=>Math.abs(x-o.x)<o.w/2+.30&&Math.abs(eyeZ-o.z)<o.d/2+.30))continue
    const cells=stampPieces([x,0,z])

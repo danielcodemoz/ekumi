@@ -101,9 +101,24 @@ for(const route23 of [3,4]){
  hit(route23,'br-power');assert.equal(game.supply,5-route23)
  hit(0,'br-cut');click(route23===3?'br-commentary':'br-interview');checkpoint(22)
  assert(!valid({...game,supply:0}));assert(!valid({...game,session:0}));assert.equal(game.coins,after)
- click('book');assert(ui.innerHTML.includes(beiraSummary()));click('play');journey(15)
+ click('book');assert(ui.innerHTML.includes(beiraSummary()));click('play')
+ const old21=structuredClone(game)
+ for(const k in windowDefaults())delete old21[k]
+ assert(valid(old21)&&!old21.proof&&!old21.correction)
+ game=old21;show('play');assert.equal(mission()[0],22)
+ hit(2);assert(!ui.innerHTML.includes('bay-date'));act('bay-public');assert(!game.correction);click('play')
+ for(const idx of route23===3?[0,3,1]:[1,0,3]){
+  hit(idx,'bay-save');assert(valid(structuredClone(game)))
+ }
+ assert.equal(game.proof,7);assert(!valid({...game,proof:9}))
+ hit(2,'bay-date');assert.equal(game.proof,15)
+ click(route23===3?'bay-private':'bay-public');checkpoint(23)
+ assert.equal(game.correction,route23===3?2:1);assert(!valid({...game,proof:7}));assert(!valid({...game,correction:0}))
+ click('book');assert(ui.innerHTML.includes(saraSummary()));click('play')
+
+ journey(15)
 }
-console.log('PASS M21, both supplies, both endings, legacy save')
+console.log('PASS M21 + M22, both supplies, both corrections, legacy save')
 
 game=railReady;show('play');hit(0,'d-radio');click('d-wait');assert.equal(game.invite,2);checkpoint(21)
 click('play');hit(4,'d-start')
@@ -234,9 +249,45 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=22;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=23;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
-console.log('PASS streets, alleys and doors in all 17 areas')
+for(const bedroom of [1,2]){
+ game=fresh();show('play');travel(16)
+ assert(!valid({...game,proof:1}))
+ hit(8,'l-job12');click('l-follow');hit(8,null,true)
+ click('bay-left');assert.equal(game.progress,0);click('bay-right')
+ click(bedroom===1?'bay-right':'bay-left');assert.equal(game.bedroom,bedroom)
+ click(bedroom===1?'bay-right':'bay-left');assert.equal(game.progress,2)
+ const resume=structuredClone(game)
+ click('play');click('book');click('l-jobs');click('l-cancel');assert(!game.bedroom&&valid(game))
+ game=resume;show('play');hit(8,null,true);click(bedroom===1?'bay-left':'bay-right')
+ assert.equal(game.coins,640);assert.equal(game.errands,4096);assert(!valid({...game,bedroom:0}))
+ act('bay-left');assert.equal(game.coins,640);click('play')
+ hit(9,'l-job13');click('l-follow');hit(9,null,true)
+ click('bay-cue0');assert.equal(game.progress,0)
+ click('bay-demo');click('bay-cue1');click('bay-cue0');click('bay-cue2')
+ assert.equal(game.errands,12288);assert.equal(mode,'concert')
+ const oldTime=game.dayMinute
+ for(let n=0;n<150&&mode==='concert';n++)choirFrame(.08)
+ assert.equal(mode,'encore');assert.equal(game.dayMinute,oldTime);click('bay-replay');click('play')
+ assert.equal(game.coins,640);assert.equal(game.reports,0);assert(valid(game))
+ click('book');click('bay-replay');click('play')
+ travel(1);startTools();homePlan={...houseDefaults(),layout:2};brush=10;quarterTurn=0
+ const pieces=stampPieces([-58,0,16]);assert(!editError(pieces))
+ commitEdit([],pieces);assert(valid(game))
+ const door=-58+(bedroom===1?-1:1)
+ assert(!occupied(door,16));assert.equal(deckLevel(door,16),1)
+ assert(deckLevel(door,17.3)<deckLevel(door,16.7))
+ assert(!occupied(door,17));game.x=door;game.z=16;advance(.04);assert.equal(hero.root.position.y,1)
+ const bed=game.blocks.find(b=>b[3]===17)
+ assert.equal(bed[1],1);assert.equal(bed[0]>-58,bedroom===1)
+ game.x=bed[0];game.z=bed[2]+1;assert(roomItems().some(r=>r.id==='room-17'))
+ game.x=-58;game.z=22;replayEdit(false);assert(!game.blocks.length);replayEdit(true);assert(valid(game))
+ homePlan=houseDefaults();brush=0;game=fresh();rebuildBlocks()
+}
+console.log('PASS S33, both raised homes, 140 MT once, ramp, furniture, undo + S34 cues, concert, encore')
+
+ console.log('PASS streets, alleys and doors in all 17 areas')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

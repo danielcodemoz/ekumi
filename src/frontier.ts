@@ -111,8 +111,10 @@ function deckLevel(x,z){
  const u=Math.round(x),v=Math.round(z),n=deckCells.get(u*256+v)
  if(!n)return 0
  if(n>>6===1)return .5
+ if(n>>6===8)return 1
  if(n>>6===7)return .088
  const theta=(n&3)*pi/2,along=(u-x)*sin(theta)+(v-z)*cos(theta)
+ if(n>>6===9)return clamp(along+.5,0,1)
  return clamp(Math.floor((along+.5)*4)+1,1,4)*.25
 }
 function occupied(x,z){
