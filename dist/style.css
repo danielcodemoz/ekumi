@@ -69,6 +69,17 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 @media(max-width:540px){.bayShow.seaShot{inset:auto 1.5% 6%;gap:5px;flex-wrap:wrap}.bayShow.seaShot b,.bayShow.seaShot button{padding:12px 9px;font-size:13px}}
 
 
+.stub,.restBars,.pierShow{display:flex;align-items:center;justify-content:center}
+.stub{background:#f8e3af;color:#61351c;border-radius:5px;padding:6px;margin:10px 0;gap:3px}
+.stub>div{border:2px dashed #a7784977;border-radius:4px;padding:6px 1px;flex:1}
+.stub>.focus{background:#154948;color:#fff6ce;border-color:#edaf35}
+.restBars{display:inline-flex;gap:.18em;vertical-align:middle;font-size:1.12em}
+.restBars i{font-style:normal;min-width:1.06em;line-height:1.35;text-align:center}
+.restBars .space{background:#f1ac39;color:#3e270e;border-radius:3px}
+.pierShow{position:absolute;left:50%;transform:translateX(-50%);bottom:max(5%,env(safe-area-inset-bottom));width:max-content;max-width:94vw;gap:9px;flex-wrap:wrap;padding:9px 12px;background:#102b32e8;color:#fff5d5;border:1px solid #f6d17e80;border-radius:10px;pointer-events:auto}
+.pierShow b{text-align:center;padding:0 6px}.marinePrint img{width:100%;max-height:32vh;object-fit:contain;border-radius:4px;margin:4px auto 9px}
+@media(max-width:580px){.pierShow b{flex-basis:100%}.stub{font-size:14px}.pierShow button{padding:10px}}
+
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 

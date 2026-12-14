@@ -2,9 +2,10 @@
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>23)return L('Podes explorar as 18 zonas e completar o álbum. A M24 está prevista para Inhambane.','Explore all 18 areas and complete your album. M24 is planned for Inhambane.')
+ if(m>24)return L('As 19 zonas estão abertas. A M25 está prevista para a Maxixe.','All 19 areas are open. M25 is planned for Maxixe.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
  if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
+ if(m===24)return pierHint(i)
  if(m===23)return glassHint(i)
  if(m===22)return saraHint(i)
  if(m===21)return beiraHint(i)
@@ -23,8 +24,8 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>23
- return '<div class="current"><strong>'+ (finished?L('Acto III · Até Vilankulo','Act III · Through Vilankulo'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ const g=game,[m,a,i,goal]=mission(),finished=m>24
+ return '<div class="current"><strong>'+ (finished?L('Acto III · Até Inhambane','Act III · Through Inhambane'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+
@@ -42,6 +43,7 @@ function helpPage(next){
 }
 function followStory(){
  game.tracking=game.roam=false;waypoint=-1;building=false
+ if(game.area===18&&[1,2,3].includes(goalIndex()))park()
  if(game.area===15&&[2,3].includes(goalIndex()))park()
  if(game.area===14&&[0,2,3].includes(goalIndex()))park()
  const [u,w]=findRoute(goalIndex())[1]||locations()[goalIndex()]

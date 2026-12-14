@@ -106,4 +106,8 @@ A M22 reúne três provas na Beira e dá ao jogador duas maneiras de responder �
 
 A nova zona costeira prolonga a investigação até à M23. A guia pode assumir a câmara se o jogador ficar sem ar. A fotografia e a forma de a obter ficam na partida. A S35 usa vistas subaquáticas do posto. A S36 permite recolher resíduos, separar materiais e fazer a bandeira da regata. O passeio de barco e a regata são sequências automáticas. O cenário não inclui canoagem livre nem desembarque nas ilhas.
 
-Segue-se a M24, «O que a maré devolveu», em Inhambane.
+## 0.26 · Inhambane
+
+A M24, «O que a maré devolveu», termina o Acto III. As três placas podem ser lidas por qualquer ordem. As pausas têm equivalentes visuais e a decisão entre o coro e a Amélia a solo fica guardada. A S37 atribui a autoria do refrão e paga 100 MT uma vez. A S38 abre o álbum e o passeio guiado. A carta da Amélia e o postal do Arquivo Sonoro completam a visita.
+
+A M25, «O nome escolhido», abrirá o Acto IV na Maxixe.
