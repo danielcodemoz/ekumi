@@ -192,7 +192,7 @@ function groundShadow(p){
  p.shade.position.set(p.root.position.x+.45,.024,p.root.position.z+.71)
 }
 function avatar(style,role=''){
- const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
+ const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
  const legs=[],arms=[],knees=[],elbows=[],feet=[],denim=model?0xd9964c:0x115969
  for(let i of [-1,1]){
   const leg=group(body,i*.128,.84,0),arm=group(body,i*.326,1.36,0)
@@ -200,8 +200,8 @@ function avatar(style,role=''){
   b(0,-.18,0,.214,.43,.245,denim);b(i*.101,-.21,.01,.043,.16,.176,denim);b(i*.109,-.147,.01,.044,.058,.185,0x197274);flush(leg,mat,false)
   b(0,-.089,0,.205,.26,.229,denim);b(0,-.202,0,.221,.067,.246,denim);b(0,-.274,0,.16,.16,.164,face)
   flush(knee,mat,false)
-  b(0,-.012,.055,.21,.114,.33,white);b(0,.036,-.14,.217,.113,.064,white);b(0,.01,-.177,.15,.036,.02,0xd78e56);b(0,.022,-.047,.22,.15,.218,white);for(let j=0;j<3;j++)b(0,.045,.088+j*.041,.147,.021,.026,0xeabfa4)
-  b(0,-.078,.058,.229,.044,.37,0xf5d9c3);flush(foot,mat,false)
+  b(0,-.012,.055,.21,.114,.33,style.shoes?laces[style.shoes]:white);b(0,.036,-.14,.217,.113,.064,white);b(0,.01,-.177,.15,.036,.02,0xd78e56);b(0,.022,-.047,.22,.15,.218,white);for(let j=0;j<3;j++)b(0,.045,.088+j*.041,.147,.021,.026,0xeabfa4)
+  b(0,-.078,.058,.229,.044,.37,style.shoes?laces[style.shoes]:0xf5d9c3);flush(foot,mat,false)
   b(0,-.234,0,.132,.31,.154,face);b(0,-.09,0,.21,.31,.247,fabric);b(0,-.21,0,.21,.066,.25,0x881e1c);for(let j=-2;j<=2;j++)b(i*.1,-.207,j*.049,.022,.042,.036,j%2?gold:dark,0,0,.62)
   flush(arm,mat,false)
   b(0,-.116,0,.134,.3,.145,face);b(0,-.319,.01,.152,.154,.15,face);b(-i*.068,-.32,.086,.066,.096,.075,face);for(let j=-1;j<=1;j++)b(i*.026,-.39,j*.05,.097,.06,.041,face)
@@ -209,6 +209,7 @@ function avatar(style,role=''){
   legs.push(leg);arms.push(arm);knees.push(knee);feet.push(foot);elbows.push(elbow)
  }
  const head=group(body,0,1.525,0);head.scale.set(.9,.97,.91)
+ if(style.outfit&&!style.jersey)for(let k=-2;k<=2;k++)b(k*.083,1.19,0,.054,.39,.333,k%2?fabric:gold,0,.18)
  if(style.jersey){for(let x of [-.145,0,.145])b(x,1.14,0,.064,.53,.333,white);b(0,1.36,0,.53,.07,.34,gold)}
  b(0,1.14,0,.469,.6,.317,fabric);b(0,1.34,0,.516,.22,.323,fabric);b(0,.89,0,.487,.133,.336,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
  flush(body,mat,false);b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face);b(0,1.71,.26,.093,.074,.064,face)
@@ -328,8 +329,8 @@ function drawHome(s,preview=false){
 
 
                                                               
-                                                                                                                                                                                                                                                                                                                                                                  
-const fresh=()     =>({...extraState(),...storyState(),...northDefaults(),...lifeDefaults(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
+                                                                                                                                                                                                                                                                                                                                                                                                     
+const fresh=()     =>({...extraState(),...storyState(),...northDefaults(),...lifeDefaults(),...dailyDefaults(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
 function valid(g     ){
  // Old saves can be in transit with both baskets already loaded.
  if(!g||typeof g!=='object')return false
@@ -337,7 +338,8 @@ function valid(g     ){
  const fromIsland=g.area===undefined
  for(const [k,v] of Object.entries(northDefaults()))if(g[k]===undefined)g[k]=k==='legacy'?fromIsland||(!g.trust&&g.area!==2):v
  for(const [k,v] of Object.entries(lifeDefaults()))if(g[k]===undefined)g[k]=v
- if(!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
+ for(const [k,v] of Object.entries(dailyDefaults()))if(g[k]===undefined)g[k]=v
+ if(!dailyValid(g)||!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
  if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>12||g.reports&&!g.broadcast)return false
  if(!Number.isInteger(g.chimoio)||g.chimoio<0||g.chimoio>15||![0,1,2].includes(g.record)||(g.reports>=11)!==!!g.record||typeof g.dusk!=='boolean')return false
  if(!Number.isInteger(g.dondo)||g.dondo<0||g.dondo>15||![0,1,2].includes(g.invite)||(g.reports===12)!==!!g.invite)return false
@@ -355,7 +357,7 @@ function valid(g     ){
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(fresh()))if(typeof g[k]!==typeof v||typeof v==='number'&&!Number.isFinite(g[k]))return false
  let inside=(v,n)=>Number.isInteger(v)&&v>=0&&v<n
- return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+lifeMoney(g)+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=(g.area>=5?105:30)&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
+ return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+lifeMoney(g)-g.spent+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=(g.area>=5?105:30)&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
@@ -923,7 +925,7 @@ function activityPage(next){
  const part=storyPage(next);if(part)return part
  const tripText=inland()?L('Regressar à Ilha','Return to the island'):L('Ir ao continente','Go to the mainland')
  if(next==='sailing')return '<div class="hud task">'+tripText+'</div>'+btn('skip',L('Saltar viagem','Skip trip'),'hint gold')
- if(next==='fishing')return panel(L('Pesca à linha','Handline fishing'),'<p>'+L('Puxa quando a bóia estiver na faixa verde. A banca paga 60 MT por peixe.','Pull while the float is in the green zone. The stall pays 60 MT per fish.')+'</p><div class="waterline"><i id="float"></i></div>'+row(btn('play',L('Sair','Leave')),btn('pull',L('Puxar','Pull'),'gold')))
+ if(next==='fishing')return fishHud()
  if(next==='safina')return panel('Safina · '+label(0),speech(game.request?L('A Amina mandou-te? Deixei um cesto debaixo de cada mangueira marcada. Começa pela que fica junto à casa azul.','Amina sent you? There’s a basket under each marked tree. Start by the blue house.'):L('Estas mangas vão para o mercado da Ilha. A Amina trata das encomendas no cais.','The mangoes go to the island market. Amina takes orders at the pier.'))+btn(game.request?'harvest':'play',L('Entendi','Got it'),'full gold'),'dialog')
  if(next==='guide')return panel('Mussa',speech(L('Os molhos de madeira com fitas claras valem 25 MT. Vai à praia, apanha um e a oficina paga-te logo. Se preferes pescar, procura a lagoa.','Bundles of timber with white straps fetch 25 MT each. The workshop pays on collection. Try the lagoon if you prefer fishing.'))+btn('play',L('Obrigado','Thanks'),'full gold'),'dialog')
  return ''
@@ -940,15 +942,11 @@ function localAction(i){
  if(game.harvest===3){game.cargo=true;game.request=false;game.harvest=0}
  chime(true);save();show('play');note(game.cargo?L('Dois cestos. Regressa à Ilha.','Two baskets. Return to the island.'):L('Um cesto. Falta mais um.','One basket. One more to go.'))
 }
-function pullLine(){
- const hit=Math.abs(sin(cast))<.26
- if(hit){game.catchCount++;game.coins+=60;save();chime(true)}
- show('play');note(hit?L('Peixe vendido · +60 MT','Fish sold · +60 MT'):L('Escapou! Tenta outra vez.','It got away! Try again.'))
-}
+
 
 // Player blocks stay separate from scenery. Only player blocks can be removed.
-const palette=[0xc17b45,0xf5d59b,0x0b9a95,0xcd4530,0xffad1f,0x477d42]
-const materialName=i=>[L('Madeira','Wood'),L('Pedra','Stone'),L('Turquesa','Turquoise'),L('Barro','Clay'),L('Ocre','Ochre'),L('Folha','Leaf')][i]
+const palette=[0xc17b45,0xf5d59b,0x0b9a95,0xcd4530,0xffad1f,0x477d42,0xcd7257,0xffead6,0x204b56,0x98552c,0x7ac9d2,0x774127,0xffda55,0x138878,0xd38242,0x9f3462,0x6d993b,0x2663a5]
+const materialName=i=>[L('Madeira','Wood'),L('Pedra','Stone'),L('Turquesa','Turquoise'),L('Barro','Clay'),L('Ocre','Ochre'),L('Folha','Leaf'),L('Tijolo','Brick'),L('Cal','Lime'),L('Basalto','Basalt'),L('Porta','Door'),L('Janela','Window'),L('Mesa','Table'),L('Lanterna','Lantern'),L('Cadeira','Chair'),L('Estante','Shelf'),L('Tapete','Rug'),L('Vaso','Planter'),L('Cama','Bed')][i]
 let building=false,materialIndex=0,placed,blockVersion=0,aimCell=null,hitIndex=-1,previousAim=''
 const builds=group(),busy=new Set(),castRay=new T.Raycaster(),floorPlane=new T.Plane(new T.Vector3(0,1,0),0)
 const outline=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}))
@@ -971,11 +969,10 @@ function occupied(x,z){
 }
 function rebuildBlocks(){
  clearGroup(builds);busy.clear();blockVersion++
- for(const [x,y,z,t] of game.blocks){
-  b(x,y+.5,z,.993,.993,.993,palette[t])
-  if(y<2)busy.add(x*256+z)
- }
- placed=flush(builds);renderer.shadowMap.needsUpdate=true
+ for(const [x,y,z,t] of game.blocks)b(x,y+.5,z,.997,.997,.997,palette[t])
+ placed=flush(builds);if(placed)placed.visible=false
+ for(const [x,y,z,t] of game.blocks)furnish(x,y,z,t)
+ flush(builds);renderer.shadowMap.needsUpdate=true
 }
 function blockAim(){
  if(!building||mode!=='play')return
@@ -989,29 +986,16 @@ function blockAim(){
   const valid=goodBlock([x,y,z,materialIndex])&&!(y<2&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)
     &&!game.blocks.some(p=>p[0]===x&&p[1]===y&&p[2]===z)
     &&!blockers.some(o=>Math.abs(x-o.x)<o.w/2+.49&&Math.abs(z-o.z)<o.d/2+.49)
-  if(valid)aimCell=[x,y,z,materialIndex]
+  if(valid&&(!tallDoor(materialIndex)||y===0&&doorFits(x,z)))aimCell=[x,y,z,materialIndex]
   outline.position.set(x,y+.5,z);outline.visible=true
-  outline.material.color.set(valid?0x72ffbe:0xff603e)
+  outline.material.color.set(aimCell?0x72ffbe:0xff603e)
  }
  const txt=aimCell?materialName(materialIndex)+' · '+game.blocks.length+'/1000':hit?L('Remover bloco','Remove block'):L('Aponta para o terreno verde no mapa','Aim at a green plot on the map')
  if(by('aimText')&&txt!==previousAim){by('aimText').textContent=txt;previousAim=txt}
 }
-function changeBlock(remove=false){
- if(!building)return
- blockAim()
- if(remove&&hitIndex!==-1)game.blocks.splice(hitIndex,1)
- else if(!remove&&aimCell&&game.blocks.length<1000)game.blocks.push(aimCell)
- else return note(L('Escolhe outro ponto.','Choose another spot.'))
- hammer();rebuildBlocks();save();blockAim()
-}
-function buildBar(){
- return '<div class="cross">+</div><div class="blockbar"><strong id="aimText"></strong><div>'+
- palette.map((c,i)=>'<button aria-label="'+materialName(i)+'" data-act="paint'+i+'" class="swatch '+(materialIndex===i?'selected':'')+'" style="background:#'+c.toString(16).padStart(6,'0')+'">'+(i+1)+'</button>').join('')+'</div><div>'+
- btn('addCube','+ '+L('Colocar','Place'),'gold')+btn('delCube','− '+L('Retirar','Remove'))+btn('freebuild',L('Sair','Exit'))+'</div></div>'
-}
 function toggleBuilding(){
  if(swimming())return note(L('Volta à terra para construir.','Return to land to build.'))
- park();building=!building;tilt=building?.55:.29;previousAim='';show('play')
+ by('note').className='';dismount();building=!building;materialIndex=game.belt*9;chip=null;tilt=building?.55:.29;previousAim='';show('play')
 }
 
 
@@ -1375,7 +1359,7 @@ resident(57,-73,2,0,1,0,'salimo',.65);resident(-60,-82,3,2,3,1,'sara',.6)
 resident(68,-75,1,3,0,1,'post',-.5);resident(-49,-80,1,0,1,0,'clerk',-.8)
 function relight(){
  cityPlaques.forEach(update=>update())
- loadRegion()
+ loadRegion();heritageStage()
  const [x,z]=centre(mode==='create'?0:game.area)
  sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
  setDistrictLight()
@@ -1466,7 +1450,7 @@ function book(){
 function departures(){return travelDesk()}
 function travel(area){
  if(area===game.area||!Number.isInteger(area)||area<0||area>15)return
- park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
+ resetLocal();park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
  else{game.x=0;game.z=24}
@@ -2071,7 +2055,7 @@ function lifePage(next){
  const g=game
  if(next==='jobs')return sidePage()
  if(next==='garage')return panel(L('Transportes','Transport')+' · '+money(),'<p class="mini">'+L('Usa W e S para acelerar e recuar. A e D viram. T para descer. As viagens entre cidades fazem-se no terminal.','W and S accelerate and reverse. A and D steer. T to get off. Use the terminal for intercity travel.')+'</p>'+
- [1,2,3].map(i=>btn('l-ride'+i,vehicleName(i)+' · '+(owns(i)?i===1?L('Grátis','Free'):L('Conduzir','Drive'):L('Comprar','Buy')+' '+price[i]+' MT'),'full')).join('')+closeCard())
+ [1,2,3].map(i=>btn('l-ride'+i,vehicleName(i)+' · '+(owns(i)||hired(i)?i===1?L('Grátis','Free'):L('Conduzir','Drive'):L('Comprar','Buy')+' '+price[i]+' MT'),'full')).join('')+closeCard())
  if(next==='phone'){
   if(!g.phone)return panel(L('Loja de celulares','Phone shop')+' · '+money(),'<p>'+L('Banco, câmara e diário no bolso. Disponível em Nampula, Nacala, Quelimane e Tete.','Bank, camera and journal in your pocket. Available in Nampula, Nacala, Quelimane and Tete.')+'</p>'+row(closeCard(),stores.includes(g.area)?btn('l-buy',L('Comprar · 120 MT','Buy · 120 MT'),'gold'):btn('l-route',L('Marcar terminal','Mark terminal'),'gold')))
   return panel(who()+'   /   '+region(),'<div class="phone"><strong>'+L('Saldo','Balance')+' · '+money()+'</strong><small>'+L('Dívida','Debt')+' · '+g.debt+' MT</small></div><div class="apps">'+btn('l-shoot',L('Tirar foto','Take photo')+' ↓ PNG')+btn('l-bank',L('Banco','Bank'))+btn('map',L('Mapa','Map'))+btn('book',L('Diário','Journal'))+btn('l-jobs',L('Trabalhos','Jobs'))+btn('l-garage',L('Transportes','Transport'))+'</div><p class="mini">'+L('Enquadra a cena antes de abrir o celular. A foto fica nas transferências do dispositivo.','Frame your shot before opening the phone. Photos go to device downloads.')+'</p>'+closeCard())
@@ -2233,17 +2217,17 @@ function fieldUse(){
  const spot=fieldSpot(),g=game
  if(!spot)return show('equipment')
  const {i,type}=spot
- if(!type){g.kit|=1<<i;chime(true);return keep('play',toolTitle(i)+' ✓')}
+ if(!type){g.kit|=1<<i;if(i<3)g.tool=i+1;chime(true);return keep('play',toolTitle(i)+' ✓')}
  const t=resources[i][0]
  if(!(g.kit&(1<<t)))return show('equipment')
- const gains=[[4,0,0],[0,3,0],[1,0,2]][t],keys=['wood','clay','fibre'],caps=[12,6,6]
- const msg=gains.map((v,j)=>{
-  const k=keys[j],gain=Math.min(v,caps[j]-g[k])
-  g[k]+=gain
-  return gain?'+'+gain+' '+[L('madeira','wood'),L('argila','clay'),L('fibra','fibre')][j]:''
- }).filter(Boolean)
- if(!msg.length)return note(L('Já tens material suficiente.','You already have enough.'))
- g.harvested|=1<<i;swing=.43;hammer();keep('play',msg.join(' · '))
+ g.tool=t+1
+ const reward=[[4,0,0],[0,3,0],[1,0,2]][t]
+ if(!reward.some((v,j)=>v&&g[['wood','clay','fibre'][j]]<[12,6,6][j]))return note(L('Mochila cheia','Bag full'))
+ if(!g.wear[t])return show('equipment')
+ g.wear[t]=Math.max(0,g.wear[t]-5)
+ g.harvested|=1<<i;g.timers[i]=g.seconds+100;g.loot.push([i,...reward])
+ swing=.43;toolNoise(t);dustAt(resources[i][2],.94,resources[i][3],t===1?red:wood)
+ save();note(L('Aproxima-te para recolher','Move closer to collect'))
 }
 function neighbours(){
  if(riding||building||swimming())return
@@ -2258,8 +2242,8 @@ const trustScore=()=>clamp(50+respect()+game.conduct,0,100)
 function fieldPage(next){
  const g=game
  if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com U. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press U to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
- toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
- '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+row(closeCard(),btn('bag',L('Mochila','Bag'))))
+ toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i)+(i<3&&g.kit&(1<<i)?' · '+g.wear[i]+'%':''),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
+ '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+btn('w-service',L('Manutenção gratuita dos utensílios','Free tool maintenance'),'full')+row(closeCard(),btn('bag',L('Mochila','Bag'))))
  if(next==='conduct'){
   const score=trustScore(),person=neighbours()
   return panel(L('Respeito','Respect')+' · '+score+'/100','<p>'+(score<35?L('Os moradores estão de pé atrás.','People are wary of you.'):score>=70?L('A comunidade confia em ti.','The community trusts you.'):L('Os vizinhos ainda te estão a conhecer.','The neighbours are getting to know you.'))+' '+L('Concluir trabalhos ajuda. Junto de um morador podes oferecer madeira para as reparações do bairro.','Finish jobs to earn trust. Near a resident you can donate timber for neighbourhood repairs.')+'</p>'+
@@ -2284,32 +2268,47 @@ const sleeves=group(camera)
 scene.add(camera)
 let shadeKey=-1
 function showHands(){
- sleeves.visible=game.first&&mode==='play'&&motor!==3
+ sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
- const code=game.skin*4+game.shirt+(game.jersey?32:0)
+ const heldTool=building?3:riding||swimming()?0:game.tool
+ const code=game.skin*4+game.shirt+(game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
    const arm=group(sleeves)
-   b(0,0,.11,.109,.109,.215,game.jersey?0x175ac3:shirts[game.shirt]);b(0,0,.002,.11,.11,.025,0xa43423)
+   b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
    b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)
+   if(i===1&&heldTool){
+    b(0,.065,-.205,.027,.29,.03,wood,0,0,-.23)
+    const metal=0xa7c3bf
+    if(heldTool===1){b(-.034,.186,-.239,.115,.056,.049,metal);b(-.095,.181,-.239,.032,.096,.056,0xd3e4da)}
+    if(heldTool===2){b(0,.206,-.244,.127,.12,.025,metal);b(0,.267,-.244,.075,.043,.026,metal)}
+    if(heldTool===3){b(0,.194,-.238,.16,.062,.067,0x344452);b(-.087,.194,-.238,.042,.076,.08,metal)}
+   }
    flush(arm,mat,false)
   }
  }
  sleeves.children.forEach((arm,j)=>{
   const i=j?1:-1,t=sin(step*.93)*i*walkMix,motion=j?sin(pi*swing/.43):0
-  arm.position.set(i*Math.min(.227,.214*camera.aspect),-.218+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
-  arm.rotation.set(.34+.11*motion,i*.24,i*.1)
+  arm.position.set(i*Math.min(.227,.214*camera.aspect),(heldTool&&j?-.184:-.218)+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
+  arm.rotation.set(.34+(heldTool?[.11,-.89,-.51,-1.12][heldTool]:.11)*motion,i*.24,i*.1)
  })
 }
 function fieldFrame(dt){
  swing=Math.max(0,swing-dt);flinch=Math.max(0,flinch-dt)
- if(swing&&!game.first)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
+ if(swing&&!game.first&&!building)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
  showHands()
  kits.forEach((o,i)=>{const [id,x,z]=toolsAt[i];o.visible=id===game.area&&!(game.kit&(1<<i));o.position.set(x,0,z)})
- props.forEach((o,i)=>o.visible=resources[i][1]===game.area&&!(game.harvested&(1<<i)))
+ props.forEach((o,i)=>{
+  const age=game.seconds-game.timers[i]+100,fall=age>=0&&age<.48&&game.timers[i]>0
+  o.visible=resources[i][1]===game.area&&(!(game.harvested&(1<<i))||fall)
+  if(!o.visible)return
+  const t=fall?age/.48:0
+  o.rotation.z=resources[i][0]===0?t*t*1.5:0
+  o.scale.setScalar(1-t*t*.78)
+ })
  const use=by('usekit'),person=by('person'),spot=fieldSpot()
  if(use){
   use.hidden=!spot
@@ -2353,7 +2352,7 @@ function buildRide(car){
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
  riding=false;motor=throttle=banking=chase=0
- bicycle.visible=scooter.visible=auto.visible=false
+ bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
 function clearRide(x,z,yaw,id){
  if(!free(x,z)||seaAt(game.area,x,z))return false
@@ -2365,17 +2364,18 @@ function clearRide(x,z,yaw,id){
  return true
 }
 function rideSelect(i){
- if(!i){park();return show('play')}
+ if(!i){dismount();return keep('play')}
  if(building||swimming()||i!==1&&!clearRide(game.x,game.z,game.yaw,i))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
- if(!owns(i)){
+ if(!owns(i)&&!hired(i)){
   if(game.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
   game.garage|=1<<(i-2);game.coins-=price[i]
  }
- park();riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
+ park();fleetArea=-1;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
  return keep('play',vehicleName(i))
 }
 function drive(dt,f,r){
  const g=game,car=motor===3
+ if(!g.fuel||!g.condition)f=throttle=0
  const delta=clamp(f,-1,1)*(f<0?4:car?12:10)-throttle
  throttle+=clamp(delta,-dt*14,dt*(f?8:12))
  const y=g.yaw+clamp(r,-1,1)*dt*(car?1.95:2.4)*(throttle<-.2?-1:1)
@@ -3053,6 +3053,705 @@ function pitchFrame(dt){
  }
 }
 
+// Survival advances only during live play. Stored decimal values keep short frames accurate.
+function dailyDefaults(){return {hp:100,air:100,energy:100,food:100,meals:2,meds:1,spent:0,falls:0,
+ fuel:100,condition:100,wardrobe:0,outfit:0,shoes:0,usedRide:0,parked:[],rental:0,leaseArea:0,
+ savings:0,wear:[100,100,100],stock:[0,0,0,0,0,0,0,0,0],timers:Array(10).fill(0),loot:[],openDoors:[],belt:0,tool:0}}
+function dailyValid(g){
+ const int=(x,n)=>Number.isInteger(x)&&x>=0&&x<=n,bar=x=>Number.isFinite(x)&&x>=0&&x<=100
+ const list=(a,n,ok)=>Array.isArray(a)&&a.length<=n&&a.every(ok)
+ return [g.hp,g.air,g.energy,g.food,g.fuel,g.condition].every(bar)&&[g.spent,g.falls,g.savings].every(n=>int(n,1e8))&&g.savings<=g.spent&&
+ int(g.meals,20)&&int(g.meds,20)&&int(g.wardrobe,255)&&int(g.outfit,4)&&int(g.shoes,3)&&(!g.outfit||!!(g.wardrobe&(1<<(g.outfit-1))))&&(!g.shoes||!!(g.wardrobe&(1<<(g.shoes+3))))&&
+ int(g.rental,3)&&int(g.leaseArea,15)&&int(g.usedRide,3)&&int(g.tool,3)&&(!g.tool||!!(g.kit&(1<<(g.tool-1))))&&int(g.belt,1)&&
+ list(g.parked,3,p=>Array.isArray(p)&&p.length===5&&int(p[0],3)&&p[0]>0&&int(p[1],15)&&p.slice(2).every(Number.isFinite)&&Math.abs(p[2])<100&&Math.abs(p[3])<108)&&
+ list(g.wear,3,bar)&&g.wear.length===3&&list(g.stock,9,x=>int(x,999))&&g.stock.length===9&&list(g.timers,10,x=>Number.isFinite(x)&&x>=0)&&g.timers.length===10&&
+ list(g.loot,10,p=>Array.isArray(p)&&p.length===4&&int(p[0],9)&&p.slice(1).every(x=>int(x,5)))&&list(g.openDoors,1000,p=>typeof p==='string'&&p.length<=18)
+}
+let tired=false,bruise=0,lastHurt='',lastAir=0
+function resetLocal(){chip=null;fleetArea=-1;hazardArea=-1;clearDust();if(game.rental)game.rental=0;dropDelay=0}
+function resetTransient(){
+ tired=false;bruise=0;lastHurt='';lastAir=0;dropDelay=0;chip=null;fleetArea=hazardArea=-1;clearDust();swing=0
+}
+function charge(cost){
+ if(game.coins<cost){note(L('Saldo insuficiente.','Insufficient balance.'));return false}
+ game.coins-=cost;game.spent+=cost;return true
+}
+function vitalHUD(){
+ const bars=['hp','food','energy','air'].map((n,i)=>'<span id="bar'+n+'" class="metric '+n+'"><b>'+['♥','◆','ϟ','O₂'][i]+'</b><i><em id="val'+n+'"></em></i><small id="num'+n+'"></small></span>').join('')
+ return '<button hidden id="doorKey" data-act="w-door">'+L('Porta','Door')+'</button><button class="healthBox" data-act="z-pack" aria-label="'+L('Saúde, fome, energia e oxigénio','Health, hunger, energy and oxygen')+'">'+bars+'</button><div id="hurt"></div><output id="danger" hidden></output>'+
+ (building?'':'<div class="district">'+btn('shop-open',key('O')+L('Lojas','Shops'))+'<button hidden id="board" data-act="car-local"></button></div>')
+}
+function dailyPage(n){
+ const g=game
+ if(n==='fainted')return panel(L('Perdeste a vida','You died'),'<p>'+lastHurt+'</p><p>'+L('A equipa de socorro levou-te ao posto local. Manténs as pistas, os bens e o dinheiro.','The rescue team brought you to the local clinic. Your clues, belongings and money are safe.')+'</p>'+btn('z-revive',L('Renascer no posto','Respawn at clinic'),'gold full'))
+ if(n==='pack')return panel(L('Saúde e provisões','Health and supplies'),['hp','food','energy','air'].map((k,i)=>line([L('Saúde','Health'),L('Alimentação','Food'),L('Energia','Energy'),L('Oxigénio','Oxygen')][i],Math.ceil(g[k])+'/100')).join('')+
+ '<p class="mini">'+L('Q abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
+ row(btn('z-meal',L('Comer','Eat')+' × '+g.meals),btn('z-med',L('Usar penso','Use dressing')+' × '+g.meds))+
+ row(closeCard(),btn('shop-open',L('Lojas e hospital','Shops and hospital')),btn('w-craft',L('Fabricar','Craft'))))
+ return ''
+}
+function dailyAct(a){
+ const g=game
+ if(a==='revive'&&mode==='fainted'){
+  park();surfaceNow();building=false;jump=lift=bruise=0;resetLocal()
+  if(town())townSpawn();else Object.assign(g,inland()?{x:-36,z:20,yaw:-pi/2}:{x:0,z:24,yaw:0})
+  g.hp=g.air=g.energy=100;g.food=Math.max(g.food,65)
+  save();return openStreet(9)
+ }
+ if(a==='pack')return show('pack')
+ if(mode!=='pack')return
+ if(a==='meal'&&g.meals&&g.food<100){g.meals--;g.food=Math.min(100,g.food+45);g.energy=100;return keep('pack')}
+ if(a==='med'&&g.meds&&g.hp<100){g.meds--;g.hp=Math.min(100,g.hp+48);return keep('pack')}
+ note(L('Verifica o nível e as reservas.','Check the meter and your stock.'))
+}
+function hurtPlayer(amount,why){
+ if(game.hp<=0)return
+ game.hp=Math.max(0,game.hp-amount);lastHurt=why
+ if(bruise<=0){bruise=.48;noiseHit(.14,.08,260)}
+}
+function lifeTick(dt,sprint,moving){
+ const g=game,wet=swimming(),deep=wet&&submerged
+ bruise=Math.max(0,bruise-dt)
+ g.food=clamp(g.food-dt*(moving&&!riding?(sprint?.17:.096):.04),0,100)
+ if(g.food===0)hurtPlayer(dt*1.25,L('Ficaste sem alimento.','You ran out of food.'))
+ g.energy=clamp(g.energy+dt*(moving&&sprint&&!tired?-8.5:wet&&moving?-1.8:6.4),0,100)
+ if(g.energy<5)tired=true
+ if(g.energy>=30)tired=false
+ g.air=clamp(g.air+dt*(deep?-4:22),0,100)
+ if(deep&&g.air<=0)hurtPlayer(14*dt,L('Ficaste sem oxigénio.','You ran out of oxygen.'))
+ if(wet&&moving&&!g.energy)hurtPlayer(2.5*dt,L('Ficaste sem forças na água.','Exhaustion in the water.'))
+ const risk=wildTick(dt)
+ if(g.hp<=0){
+  g.falls++;park();building=false;save();show('fainted');return true
+ }
+ const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q para comer','Hungry · Q to eat'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
+ if(deep&&g.air<30&&g.seconds-lastAir>1.45){tone(187,.17,.07);lastAir=g.seconds}
+ if(by('danger')){
+  by('danger').hidden=!alert;by('danger').textContent=alert
+  by('hurt').style.opacity=String(bruise)
+  by('barair').hidden=!wet&&g.air>=100
+  for(const n of ['hp','food','energy','air']){
+   const el=by('num'+n),v=Math.ceil(g[n])
+   if(el.textContent!==String(v)){el.textContent=String(v);by('val'+n).style.width=v+'%'}
+  }
+ }
+}
+
+// Each slot in the second belt represents an actual object in storage.
+const recipes=[[2,0,0],[1,1,0],[2,0,0],[0,1,1],[1,0,0],[2,0,0],[0,0,2],[0,2,0],[2,0,2]]
+const supplyNames=()=>[L('Madeira','Wood'),L('Argila','Clay'),L('Fibra','Fibre')]
+const mats=['wood','clay','fibre']
+const tallDoor=t=>t===9
+const doorFits=(x,z)=>!game.blocks.some(p=>p[0]===x&&p[2]===z&&p[1]===1)
+function nearDoor(){
+ return game.blocks.find(([x,y,z,t])=>t===9&&Math.hypot(game.x-x,game.z-z)<2.2)
+}
+function furnish(x,y,z,t){
+ const c=palette[t],open=t===9&&game.openDoors.includes(x+','+z)
+ if(y<2&&!open&&t!==15)busy.add(x*256+z)
+ function box(u,v,a,w,h,d,col=c){b(x+u,y+v,z+a,w,h,d,col)}
+ if(t<9){
+  box(0,.5,0,.993,.993,.993)
+  if(t===0||t===6)for(let j of [1,2])box(0,j/3,0,.998,.02,.998,t?0xad4936:wood)
+  if(t===6)for(let j=0;j<3;j++)box(j%2?.19:-.19,.167+j/3,0,.02,.33,.998,0xad4936)
+ }
+ if(t===9){
+  for(let j of [-1,1])box(j*.46,1,0,.076,2,.27)
+  box(0,1.96,0,1,.08,.27)
+  box(open?-.43:0,.95,open?.39:0,open?.11:.87,1.92,open?.83:.11,teal)
+  box(open?-.34:.32,.94,open?.75:0,.11,.11,.24,gold)
+ }
+ if(t===10){
+  for(const j of [-1,0,1]){box(j*.453,.5,0,.08,1,.18,white);box(0,.5+j*.45,0,1,.08,.18,white)}
+ }
+ if(t===11||t===13||t===17){
+  const h=t===11?.87:.43
+  for(const i of [-1,1])for(const j of [-1,1])box(i*.36,h/2,j*.36,.09,h,.09,wood)
+  box(0,h,0,.98,.14,.92)
+  if(t===13)box(0,.74,-.4,.92,.57,.1)
+  if(t===17)box(0,.56,-.26,.73,.16,.34,white)
+ }
+ if(t===12){
+  box(0,.48,0,.46,.59,.43,0xffee78)
+  for(const j of [-1,1])box(0,.48+j*.32,0,.59,.09,.52,teal)
+  box(0,.9,0,.25,.16,.09,wood)
+ }
+ if(t===14){box(0,.5,-.28,.98,1,.19);for(const j of [0,1,2])box(0,.08+j*.43,0,1,.12,.7)
+  for(let j=0;j<5;j++)box(-.34+j*.17,.3,.04,.12,.32,.35,[red,gold,teal,white,wood][j])}
+ if(t===15){box(0,.045,0,1,.08,1);for(let j of [-1,0,1])box(j*.33,.091,0,.13,.018,.92,gold)}
+ if(t===16){box(0,.24,0,.55,.48,.55,red);box(0,.69,0,.51,.49,.46);box(0,.94,0,.19,.19,.19,0xf64e73)}
+}
+const lamp=new T.PointLight(0xffaf46,0,5.8,1.5)
+scene.add(lamp)
+let chip=null,dropDelay=0
+const splinters=Array.from({length:12},()=>{const part=group();b(0,0,0,.095,.114,.093,white);const mesh=flush(part,mat,false);part.visible=false;return {part,mesh,time:0}})
+const looseItems=resources.map(([t,a,x,z])=>{const part=group(scene,x,.33,z);b(0,0,0,.47,.32,.39,t===1?red:wood);b(0,0,0,.12,.36,.43,gold);flush(part);part.visible=false;return part})
+function clearDust(){for(const s of splinters){s.time=0;s.part.visible=false}dropDelay=0}
+function dustAt(x,y,z,col){
+ dropDelay=.48
+ splinters.forEach(({part,mesh},j)=>{
+  part.visible=true;part.position.set(x,y,z);splinters[j].time=.66
+  mesh.setColorAt(0,new T.Color(j%3?col:white));mesh.instanceColor.needsUpdate=true
+ })
+}
+function toolNoise(t){if(t===2)return hammer();noiseHit(.18,.13,t===1?2500:980);tone(t===1?92:151,.16,.1,0,.48)}
+function workTick(dt){
+ dropDelay=Math.max(0,dropDelay-dt)
+ splinters.forEach((v,j)=>{
+  if(!v.time)return
+  const p=v.part;v.time=Math.max(0,v.time-dt);p.visible=v.time>0
+  p.position.x+=cos(7*j)*dt*1.4;p.position.z+=sin(7*j)*dt*1.4;p.position.y+=dt*(v.time*11-5+j%3*.33)
+  p.rotation.z+=dt*10;p.scale.setScalar(v.time*1.45)
+ })
+ const g=game
+ for(const [j,[t,a,x,z]] of resources.entries()){
+  const drop=g.loot.find(d=>d[0]===j),o=looseItems[j]
+  o.visible=!!drop&&g.area===a
+  if(!drop&&g.timers[j]&&g.seconds>=g.timers[j]){g.timers[j]=0;g.harvested&=~(1<<j)}
+  if(!o.visible)continue
+  o.rotation.y=g.seconds*1.8;o.position.y=.39+.08*sin(g.seconds*4)
+  if(!dropDelay&&Math.hypot(g.x-x,g.z-z)<1.74){
+   const news=[]
+   for(let k=0;k<3;k++){
+    const key=mats[k],amount=Math.min(drop[k+1],[12,6,6][k]-g[key])
+    if(amount>0){news.push('+'+amount+' '+supplyNames()[k]);g[key]+=amount;drop[k+1]-=amount}
+   }
+   if(!drop.slice(1).some(Boolean))g.loot=g.loot.filter(d=>d!==drop)
+   if(news.length){save();note(news.join(' · '));tone(578,.12,.065)}
+  }
+ }
+ let closest=7;lamp.intensity=0
+ for(const [x,y,z,t] of g.blocks)if(t===12){const d=Math.hypot(g.x-x,g.z-z);if(d<closest){closest=d;lamp.position.set(x,y+1.16,z);lamp.intensity=5.2}}
+ const door=by('doorKey');if(door)door.hidden=!nearDoor()||riding
+ const meter=by('chip')
+ if(meter)meter.style.width=(chip&&chip.id===hitIndex?100*chip.hits/chip.need:0)+'%'
+}
+function workPage(n){
+ if(n!=='craft')return ''
+ const g=game
+ return panel(L('Bancada de trabalho','Workbench'),'<p>'+mats.map((k,i)=>supplyNames()[i]+' '+g[k]).join(' · ')+'</p><p class="mini">'+L('Usa U nas marcas, aproxima-te do material e fabrica aqui. G abre a construção. Z troca de barra. O martelo acelera a remoção.','Press U at marked resources, approach the drop and craft here. G builds, Z switches bars. A hammer speeds removal.')+'</p>'+
+ recipes.map((recipe,i)=>btn('w-make'+i,materialName(i+9)+' × '+g.stock[i]+'<small>'+recipe.map((n,j)=>n?n+' '+supplyNames()[j]:'').filter(Boolean).join(' · ')+'</small>','full job')).join('')+
+ row(closeCard(),btn('l-equipment',L('Utensílios','Tools'))))
+}
+function workAct(a){
+ const g=game
+ if(a==='service'&&mode==='equipment'){g.wear.fill(100);hammer();return keep('equipment',L('Utensílios prontos','Tools ready'))}
+ if(a==='craft')return show('craft')
+ if(a==='door'){
+  const d=nearDoor();if(!d)return
+  const key=d[0]+','+d[2]
+  if(g.openDoors.includes(key)){
+   if(Math.abs(g.x-d[0])<.8&&Math.abs(g.z-d[2])<.8)return note(L('Afasta-te da porta.','Step away from the door.'))
+   g.openDoors=g.openDoors.filter(k=>k!==key)
+  }else g.openDoors.push(key)
+  rebuildBlocks();tone(145,.21,.07,0,1.7);return keep()
+ }
+ if(a==='belt'&&building){g.belt=1-g.belt;materialIndex=g.belt*9;return show('play')}
+ if(/^make[0-8]$/.test(a)&&mode==='craft'){
+  const i=Number(a[4]),r=recipes[i]
+  if(g.stock[i]>=999||r.some((n,j)=>g[mats[j]]<n))return note(L('Verifica os materiais e o espaço.','Check supplies and storage.'))
+  r.forEach((n,j)=>g[mats[j]]-=n);g.stock[i]++;hammer();return keep('craft',materialName(i+9)+' +1')
+ }
+}
+function changeBlock(remove=false){
+ if(!building)return
+ blockAim()
+ if(remove&&hitIndex!==-1){
+  const [x,y,z,t]=game.blocks[hitIndex]
+  const need=Math.max(1,(t>=9?2:[3,5,3,3,3,1,4,3,6][t])-((game.kit&4)&&game.wear[2]?2:0))
+  if(!chip||chip.id!==hitIndex)chip={id:hitIndex,hits:0,need}
+  chip.hits++;swing=.43;dustAt(x,y+.6,z,palette[t]);hammer()
+  if(chip.hits<need)return
+  if(game.kit&4)game.wear[2]=Math.max(0,game.wear[2]-2)
+  game.blocks.splice(hitIndex,1)
+  if(t===9)game.openDoors=game.openDoors.filter(k=>k!==x+','+z)
+  if(t>=9)game.stock[t-9]=Math.min(999,game.stock[t-9]+1)
+ }else if(!remove&&aimCell&&game.blocks.length<1000){
+  const [x,y,z,t]=aimCell
+  if(t>=9&&!game.stock[t-9])return show('craft')
+  if(y===1&&game.blocks.some(p=>p[0]===x&&p[2]===z&&p[3]===9))return note(L('Há uma porta aqui.','A door occupies this space.'))
+  if(t>=9)game.stock[t-9]--
+  game.blocks.push(aimCell);swing=.36;hammer()
+ }else return note(L('Escolhe outro ponto.','Pick another spot.'))
+ chip=null;rebuildBlocks();save();show('play');previousAim='';blockAim()
+}
+function buildBar(){
+ return '<div class="cross">+</div><div class="blockbar"><strong id="aimText"></strong><div class="wear"><i id="chip"></i></div><div>'+
+ palette.slice(game.belt*9,game.belt*9+9).map((c,i)=>'<button aria-label="'+materialName(i+game.belt*9)+'" data-act="paint'+i+'" class="swatch '+(materialIndex===i+game.belt*9?'selected':'')+'" style="background:#'+c.toString(16).padStart(6,'0')+'">'+(i+1)+(game.belt?'·'+game.stock[i]:'')+'</button>').join('')+'</div><div>'+
+ btn('addCube','+ E','gold')+btn('delCube','− R')+btn('w-belt','Z ⇄')+btn('w-craft','K '+L('Fabricar','Craft'))+btn('freebuild',L('Sair','Exit'))+'</div></div>'
+}
+
+// Walkable interiors share a small off-street scene. Outdoor coordinates never change here.
+const fabrics=[0x17767b,0x973770,0xf07a2b,0x235299],laces=[0xfcebd4,0x173b41,0xec5638,0x3b65c2]
+function fabricFor(s){return s.jersey?0x175ac3:s.outfit?fabrics[s.outfit-1]:shirts[s.shirt]}
+function redress(){const yaw=hero.root.rotation.y;rebuildHero(game);hero.root.rotation.y=yaw;shadeKey=-1}
+function businessNames(){return en?['Clothing & shoes','Barber','Hair salon','Grocer','Restaurant','Food stall','Mechanic','Petrol station','Electronics','Hospital','Bank & ATM','Building supplies']:
+ ['Roupa e calçado','Barbearia','Salão','Supermercado','Restaurante','Barraca','Oficina mecânica','Bomba de combustível','Electrónica','Hospital','Banco e ATM','Materiais de construção']}
+function clothingNames(){return en?['Lagoon','Hibiscus','Tangerine','Indigo','Dark trainers','Coral trainers','Blue trainers']:['Lagoa','Hibisco','Tangerina','Índigo','Ténis escuros','Ténis coral','Ténis azuis']}
+const retail=[85,105,90,115,60,65,70]
+let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
+function shopPage(n){
+ const g=game
+ if(n==='arcade')return '<div class="cup"><span>'+businessNames()[shopId]+'</span>'+btn('shop-open',L('Rua','Street'))+'</div><div class="shopMove">'+btn('shop-step','▲')+btn('shop-counter',L('Balcão','Counter'),'gold')+btn('play',L('Sair','Exit'))+'</div>'
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+L('Rua comercial · Escolhe uma porta. Dentro, aproxima-te do balcão.','Shopping street · Pick a doorway. Walk up to the counter inside.')+'</p><div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n!=='retail'&&n!=='closet')return ''
+ const closet=n==='closet',id=closet?0:shopId
+ let body=''
+ const option=(a,t,price=0)=>btn('shop-'+a,t+(price?' · '+price+' MT':''),'full')
+ if(!id){
+  body='<div class="routes">'+clothingNames().map((t,j)=>{
+   const have=!!(g.wardrobe&(1<<j)),wear=j<4?g.outfit===j+1&&!g.jersey:g.shoes===j-3
+   if(closet&&!have)return ''
+   return btn('shop-wear'+j,'<i class="sample" style="background:#'+(j<4?fabrics[j]:laces[j-3]).toString(16).padStart(6,'0')+'"></i>'+t+'<small>'+(wear?'✓':have?L('Vestir','Wear'):retail[j]+' MT')+'</small>','ticket')
+  }).join('')+'</div>'+option('original',L('Roupa inicial','Original outfit'))+(g.errands&2048?option('team',L('Camisola do Dondo','Dondo shirt')):'')
+ }else if(id===1||id===2){
+  body=(en?['Short curls','High bun','Braids','Side puffs']:['Caracóis curtos','Coque alto','Tranças','Dois puxos']).map((t,i)=>option('hair'+i,t+(i===g.hair?' ✓':''),i===g.hair?0:35)).join('')
+ }else if(id===3)body=option('food',L('Manga · mochila','Mango · backpack'),15)+option('med',L('Penso · mochila','Dressing · backpack'),25)
+ else if(id===4)body=option('eat',L('Matapa e arroz · refeição completa','Matapa and rice · full meal'),35)
+ else if(id===5)body=option('snack',L('Badjia · +30 alimentação','Badjia · +30 food'),10)+option('water',L('Água · recuperar energia','Water · recover energy'))
+ else if(id===6)body=line(L('Estado do motor','Engine condition'),Math.ceil(g.condition)+'%')+option('repair',L('Revisão da frota','Service vehicles'),45)+btn('l-garage',L('Comprar transporte','Buy transport'),'full')
+ else if(id===7)body=line(L('Combustível','Fuel'),Math.ceil(g.fuel)+'%')+option('fuel',L('Encher o depósito','Fill the tank'),30)
+ else if(id===8)body=g.phone?btn('l-phone',L('Abrir celular','Open phone'),'full'):stores.includes(g.area)?btn('l-buy',L('Comprar celular','Buy phone')+' · 120 MT','gold full'):'<p>'+L('O celular vende-se em Nampula, Nacala, Quelimane e Tete.','Buy a phone in Nampula, Nacala, Quelimane or Tete.')+'</p>'
+ else if(id===9)body=line(L('Saúde','Health'),Math.ceil(g.hp)+'/100')+option('rest',L('Consulta e recuperação gratuita','Free check-up and recovery'))+option('med',L('Penso · mochila','Dressing · backpack'),25)
+ else if(id===10)body=line(L('Poupança','Savings'),g.savings+' MT')+row(btn('shop-deposit',L('Depositar','Deposit')+' 50'),btn('shop-take',L('Levantar','Withdraw')+' 50'))+(g.phone?btn('l-bank',L('Crédito','Loans'),'full'):'')
+ else body=supplyNames().map((t,i)=>option('mat'+i,t+' +2',20)).join('')+btn('w-craft',L('Fabricar','Craft'),'full')
+ return panel((closet?L('Guarda-roupa','Wardrobe'):businessNames()[id])+' · '+money(),body+row(closeCard(),btn('shop-open',L('Outras lojas','More shops'))))
+}
+function shopAct(a){
+ const g=game
+ if(a==='open'){
+  if(swimming())return note(L('Regressa a terra.','Return to shore.'))
+  dismount();building=false;return show('business')
+ }
+ if(a==='closet')return show('closet')
+ if(mode==='business'&&/^enter([0-9]|1[01])$/.test(a))return openStreet(Number(a.slice(5)))
+ if(mode==='arcade'){
+  if(a==='step')shopZ=Math.max(-1.3,shopZ-1.4)
+  if(a==='counter'){if(shopZ>.15||Math.abs(shopX)>2.9){shopX=0;shopZ=-.66;return note(L('Usa o balcão','Use the counter'))}return show('retail')}
+  return
+ }
+ if(!['retail','closet'].includes(mode))return
+ const id=mode==='closet'?0:shopId,j=Number(a.slice(-1))
+ if(id===0&&/^wear[0-6]$/.test(a)){
+  if(!(g.wardrobe&(1<<j))){if(mode==='closet'||!charge(retail[j]))return;g.wardrobe|=1<<j}
+  if(j<4){g.outfit=j+1;g.jersey=false}else g.shoes=j-3
+  redress()
+ }else if(id===0&&a==='original'){g.outfit=g.shoes=0;g.jersey=false;redress()}
+ else if(id===0&&a==='team'&&g.errands&2048){g.jersey=true;redress()}
+ else if([1,2].includes(id)&&/^hair[0-3]$/.test(a)&&g.hair!==j&&charge(35)){g.hair=j;redress()}
+ else if(id===3&&a==='food'&&g.meals<20&&charge(15))g.meals++
+ else if([3,9].includes(id)&&a==='med'&&g.meds<20&&charge(25))g.meds++
+ else if(id===4&&a==='eat'&&g.food<100&&charge(35))g.food=g.energy=100
+ else if(id===5&&a==='snack'&&g.food<100&&charge(10))g.food=Math.min(100,g.food+30)
+ else if(id===5&&a==='water')g.energy=100
+ else if(id===6&&a==='repair'&&g.condition<100&&charge(45))g.condition=100
+ else if(id===7&&a==='fuel'&&g.fuel<100&&charge(30))g.fuel=100
+ else if(id===9&&a==='rest')g.hp=g.energy=g.air=100
+ else if(id===10&&a==='deposit'&&charge(50))g.savings+=50
+ else if(id===10&&a==='take'&&g.savings>=50){g.savings-=50;g.spent-=50;g.coins+=50}
+ else if(id===11&&/^mat[0-2]$/.test(a)&&g[mats[j]]+2<=[12,6,6][j]&&charge(20))g[mats[j]]+=2
+ else return note(L('Verifica o saldo, a capacidade ou o nível actual.','Check your balance, capacity or current level.'))
+ chime(true)
+ if(id===0||id===1||id===2)return keep('play',L('Visual actualizado','Look updated'))
+ keep(mode)
+}
+function openStreet(id){
+ if(streetRoom){
+  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat)o.material.dispose()}})
+ }
+ shopId=id;shopZ=4;shopX=shopWalk=0
+ const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
+ const tile=0xffe4bd
+ for(let j=0;j<13;j++)b(0,-.09,j-6,14,.18,.99,j%2?tile:0xf8d8a4)
+ b(0,3,-6,14,6,.32,c);b(0,5.6,-5.72,14,.26,.38,gold)
+ for(const j of [-1,1]){
+  b(6.68*j,2.7,0,.44,5.4,12,tile);b(6.37*j,.7,0,.24,1.4,12,c)
+  b(j*4.6,2.53,-5.8,2.7,3.91,.33,wood)
+  for(let n=0;n<4;n++){
+   b(j*4.6,.96+n*.88,-5.47,2.97,.14,.79,tile)
+   for(let i=-1;i<=1;i++)b(j*4.6+i*.79,1.34+n*.88,-5.43,.54,.61,.45,[red,white,gold,teal][(i+n+id+1)%4])
+  }
+  b(j*5,.57,1,1.5,1.14,6,wood);b(j*5,1.13,1,1.65,.16,6.21,c)
+  for(let i=-1;i<=1;i++){
+   const x=j*5,z=1+i*1.8
+   if(id===0){b(x,1.91,z,.53,1.39,.55,fabrics[i+1]);b(x,2.3,z,.69,.4,1.07,fabrics[i+1]);b(x,2.72,z,.36,.47,.36,wood)}
+   else if(id===1||id===2){b(x,2.34,z,.15,2.4,1.57,c);b(x-j*.11,2.34,z,.1,2.15,1.38,0x90cdd0);b(x-j*.4,1.41,z,.28,.49,.29,gold)}
+   else if(id===8||id===10||id===7){b(x,1.99,z,.69,1.74,1.26,c);b(x-j*.36,2.19,z,.08,.82,1.01,0x132944);b(x-j*.42,1.61,z,.06,.11,.74,white)}
+   else if(id===6){for(let l=0;l<5;l++)b(x,1.96,z,.45,.42,1.37,0x273539,0,0,l*pi/5);b(x,1.96,z,.54,.61,.61,white)}
+   else if(id===9){b(x,1.44,z,.97,.44,.96,white);b(x,1.69,z,.62,.08,.18,c);b(x,1.69,z,.18,.08,.62,c)}
+   else for(let l=-1;l<=1;l++)b(x+.36*l,1.43,z,.34,.37,.85,id===11?wood:[gold,red,teal][l+1])
+  }
+ }
+ b(0,.57,-2.44,6,1.14,.93,c);b(0,1.23,-2.44,6.29,.18,1.16,wood)
+ for(let j=-3;j<=3;j++)b(j*.8,.62,-1.94,.33,.33,.05,j%2?white:gold,0,.785)
+ b(2.14,1.56,-2.47,.75,.69,.46,0x20313c);b(2.14,1.61,-2.19,.64,.36,.1,0x83d5bd)
+ if(id===9){b(0,3.46,-5.69,2,.57,.22,white);b(0,3.46,-5.69,.57,2,.22,white)}
+ else for(let l=-2;l<=2;l++)b(l*.86,3.73,-5.78,.49,1.55-.25*Math.abs(l),.14,l%2?gold:white,0,.36)
+ flush(root,mat,false)
+ const walk=avatar(game),vendor=avatar({skin:id%5,shirt:id%4,hair:(id+2)%4,model:id%2},'visitor')
+ for(const p of [walk,vendor]){root.add(p.root);root.add(p.shade);p.shade.visible=false}
+ vendor.root.position.set(-.8,0,-3.71)
+ streetRoom={root,cam,walk,vendor}
+ show('arcade')
+}
+function arcadeKey(e){
+ if(e.code==='Escape')return show('play')
+ if(e.code==='KeyE'||e.code==='Enter')return shopAct('counter')
+ keys.add(e.code)
+}
+function arcadeFrame(dt){
+ const {root,cam,walk,vendor}=streetRoom
+ const f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
+ shopX=clamp(shopX+dt*r*3.6,-3.46,3.46);shopZ=clamp(shopZ-dt*f*3.6,-1.3,5.4)
+ if(shopZ>5.26)return show('play')
+ shopWalk+=dt*Math.hypot(f,r)*10
+ walk.root.position.set(shopX,0,shopZ);walk.root.rotation.y=pi-Math.atan2(r,f||.001)
+ walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,game.seconds)
+ vendor.pose(0,0,0,0,performance.now()*.001);vendor.head.rotation.y=shopX*.08
+ cam.aspect=camera.aspect;cam.position.set(shopX*.6,3.2,shopZ+5.16);cam.lookAt(shopX*.72,1.31,shopZ-2.3)
+ cam.updateProjectionMatrix();renderer.render(root,cam)
+}
+
+// A local hire expires when crossing a region boundary. Private vehicles can be recalled with T.
+let fleetArea=-1,carChoice=0,enginePulse=0
+const hireFees=[0,0,24,45],roadside=[null,bicycle.clone(),scooter.clone(),auto.clone()]
+for(const o of roadside.slice(1)){scene.add(o);o.visible=false}
+function hired(i){return game.rental===i&&game.leaseArea===game.area}
+function dismount(){
+ if(!riding)return
+ const g=game,id=motor||1
+ g.parked=g.parked.filter(p=>p[0]!==id);g.parked.push([id,g.area,g.x,g.z,g.yaw])
+ park();fleetArea=-1
+ for(const a of [1,-1]){const x=g.x+a*1.53*cos(g.yaw),z=g.z+a*1.53*sin(g.yaw)
+  if(free(x,z)&&!seaAt(g.area,x,z)){g.x=x;g.z=z;break}}
+ noiseHit(.18,.07,500)
+}
+function layoutFleet(){
+ const g=game,[tx,tz]=locations()[5],spots=[]
+ fleetArea=g.area
+ for(const i of [3,2,1]){
+  const obj=roadside[i],p=g.parked.find(p=>p[0]===i&&p[1]===g.area)
+  obj.visible=false
+  function place(x,z,yaw){
+   if(!clearRide(x,z,yaw,i)||spots.some(q=>Math.hypot(x-q[0],z-q[1])<2.23))return false
+   obj.position.set(x,0,z);obj.rotation.y=pi-yaw;obj.visible=true;spots.push([x,z]);return true
+  }
+  if(p&&place(...p.slice(2)))continue
+  outer:for(let d=0;d<14;d++)for(const side of [-3.4,3.4,6,-6,8.6,-8.6]){
+   const inlandBay=g.area===1
+   if(place(tx+(inlandBay?-7-d:side),tz+(inlandBay?side:-(g.area===0?9:3)-d),inlandBay?-pi/2:0))break outer
+  }
+ }
+}
+function nearestRide(){
+ let best=2.85,found=0
+ for(const [i,obj] of roadside.entries())if(obj?.visible){
+  const d=Math.hypot(obj.position.x-game.x,obj.position.z-game.z)
+  if(d<best){found=i;best=d}
+ }
+ return found
+}
+function fleetPage(n){
+ if(n!=='roadside')return ''
+ const i=carChoice
+ return panel(vehicleName(i)+' · '+money(),'<p class="mini">'+L('Y ou T para sair. A renda termina quando sais da zona ou alugas outro veículo.','Y or T to get out. A rental ends when leaving the area or hiring another vehicle.')+'</p>'+
+ (owns(i)||hired(i)?btn('car-drive',L('Entrar','Get in'),'gold full'):btn('car-rent',L('Alugar','Hire')+' · '+hireFees[i]+' MT','gold full')+btn('car-buy',L('Comprar','Buy')+' · '+price[i]+' MT','full'))+closeCard())
+}
+function fleetAct(a){
+ if(a==='local'){
+  if(riding)return rideSelect(0)
+  carChoice=nearestRide()
+  if(!carChoice)return note(L('Procura os veículos junto ao terminal.','Look for vehicles near departures.'))
+  return show('roadside')
+ }
+ const g=game,i=carChoice
+ if(mode!=='roadside'||i!==nearestRide()||!i)return
+ const {position:p,rotation:r}=roadside[i],y=pi-r.y
+ if(!clearRide(p.x,p.z,y,i))return
+ if(a==='rent'&&!owns(i)&&!hired(i)){if(!charge(hireFees[i]))return;g.rental=i;g.leaseArea=g.area}
+ if(!owns(i)&&!hired(i)&&g.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
+ g.x=p.x;g.z=p.z;g.yaw=y;rideSelect(i)
+}
+const cockpit=group(camera),steering=group(cockpit,0,-.175,-.344)
+b(0,-.26,-.51,1.74,.18,.21,0x1a3439)
+b(0,-.23,-.715,1.85,.14,.16,gold)
+for(const j of [-1,1])b(.47*j,.02,-.55,.037,.9,.06,0x163238,0,-.17*j)
+flush(cockpit,mat,false)
+for(let i=0;i<12;i++)b(.118*cos(i*pi/6),.118*sin(i*pi/6),0,.023,.072,.023,0x362823,0,i*pi/6)
+b(0,0,0,.211,.029,.025,0x473332);b(0,0,.012,.06,.046,.022,gold)
+flush(steering,mat,false);cockpit.visible=false
+function fleetTick(dt){
+ cockpit.visible=motor===3&&game.first
+ steering.rotation.z=banking*11
+ const g=game
+ if(fleetArea!==g.area)layoutFleet()
+ if(riding)roadside[motor||1].visible=false
+ const i=riding?motor||1:nearestRide(),e=by('board')
+ if(e){e.hidden=!i||swimming();if(i)e.textContent='Y · '+(riding?L('Sair','Exit'):vehicleName(i))}
+ if(!motor)return
+ const speed=Math.abs(throttle)
+ g.fuel=Math.max(0,g.fuel-speed*dt*(motor===3?.048:.028))
+ g.condition=Math.max(0,g.condition-speed*dt*.012)
+ const s=by('speedo')
+ if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('T → O · Oficina / combustível','T → O · Service / fuel'))
+ enginePulse-=dt
+ if(enginePulse<=0&&g.condition&&g.fuel){
+  enginePulse=.095-speed*.003
+  tone((motor===3?49:76)+speed*5,.21,.027,0,1.035);noiseHit(.14,.024,400+speed*33)
+ }
+}
+
+// Two low-poly roaming species. Danger requires close contact and stops at the shoreline.
+let hazardArea=-1,animalTime=0,animalStrike=0
+function wildModel(sea){
+ const o=group(),hide=sea?0x537d8b:0x826242
+ b(0,0,0,.86,.74,1.64,hide);b(0,-.22,.2,.73,.38,1.91,sea?0xcbdad1:0x6c4b35)
+ b(0,.02,.95,.64,.55,.65,hide);b(0,-.04,1.36,.49,.27,.36,sea?0x70949a:dark)
+ for(const j of [-1,1]){
+  b(j*.316,.12,1.12,.085,.09,.09,0x131e27)
+  if(sea)b(j*.58,-.07,.16,.78,.11,.46,hide,j*.42)
+  else {b(j*.25,.34,.92,.18,.38,.25,dark,0,-j*.34);b(j*.229,-.06,1.47,.09,.21,.09,creamWild)}
+ }
+ if(sea){b(0,.51,-.16,.12,.6,.55,hide,0,0,-.41);b(0,0,-1,.53,.47,.64,hide)}
+ flush(o,mat,false)
+ const tail=group(o,0,0,sea?-1.29:-.82)
+ b(0,0,-.26,.25,.24,.59,hide)
+ if(sea)for(const j of [-1,1])b(0,j*.22,-.56,.13,.64,.23,hide,0,0,-j*.52)
+ flush(tail,mat,false)
+ const legs=[]
+ if(!sea)for(const j of [-1,1])for(const a of [-1,1]){
+  const leg=group(o,.29*j,-.19,.54*a);b(0,-.25,0,.18,.52,.22,dark);flush(leg,mat,false);legs.push(leg)
+ }
+ o.visible=false;return {o,tail,legs}
+}
+const creamWild=0xffebbf,shark=wildModel(true),bushPig=wildModel(false)
+function wildTick(dt){
+ const g=game,a=g.area,sea=[0,2,5,6].includes(a),jungle=[3,7,10,11].includes(a)
+ shark.o.visible=bushPig.o.visible=false
+ if(!sea&&!jungle)return ''
+ const {o,tail,legs}=sea?shark:bushPig
+ const [x,z]=sea?(a===0?[8,24]:a===2?[70,17]:[5,70]):[centre(a)[0]+7,centre(a)[1]+5]
+ if(hazardArea!==a){hazardArea=a;animalStrike=0;animalTime=.2}
+ animalTime+=dt;animalStrike-=dt
+ const t=animalTime*(sea?.49:.41),xx=x+cos(t)*(sea?2.4:1.8),zz=z+sin(t)*1.32
+ o.position.set(xx,sea?(submerged?-3.66:-.82)+.17*sin(t*4):.72,zz)
+ o.rotation.y=Math.atan2(-sin(t)*(sea?2.4:1.8),cos(t)*1.32);o.visible=true
+ tail.rotation.y=sin(7*t)*.5
+ legs.forEach((l,i)=>l.rotation.x=.39*sin(t*10+(i===1||i===2?pi:0)))
+ const d=Math.hypot(g.x-xx,g.z-zz)
+ if(riding||sea&&!swimming()||d>4.1)return ''
+ if(d<1.48&&animalStrike<=0){
+  animalStrike=2.25;hurtPlayer(sea?26:17,sea?L('Um tubarão apanhou-te.','A shark caught you.'):L('Foste atingido por um porco-bravo.','A bushpig knocked you down.'))
+ }
+ return sea?L('Tubarão · Afasta-te da barbatana','Shark · Swim away from the fin'):L('Porco-bravo · Mantém a distância','Bushpig · Keep your distance')
+}
+function smallStage(bg){
+ const root=new T.Scene(),cam=new T.PerspectiveCamera(54,1,.04,90)
+ root.background=new T.Color(bg)
+ root.add(new T.HemisphereLight(0xfff1cf,0xffbfa0,1.94))
+ const keyLight=new T.DirectionalLight(0xffe2af,2.1)
+ keyLight.position.set(-6,10,4);root.add(keyLight)
+ return {root,cam}
+}
+let fishSet=null,castAge=0,reeling=0,landed=false
+function startCast(){
+ if(!fishSet){
+  const {root,cam}=smallStage(0xffbe88)
+  b(0,-.2,0,80,.4,68,0x16858f)
+  for(let n=0;n<110;n++)b(sin(n*31)*11,.018,-3+cos(n*3.46)*11,.3+n%4*.31,.03,.058,n%3?0x3eb9b4:0xfac891)
+  for(let n=0;n<10;n++)b(0,.19,3.05+n*.39,7,.45,.368,n%2?0xad6533:0xc87c46)
+  for(let j of [-1,1])b(j*2.92,.54,3.27,.33,1.5,.33,wood)
+  for(let i=0;i<15;i++)b(-22+i*3,0,-19,4,2+4*Math.abs(cos(i*.75)),6,0x44886f)
+  b(-6,5,-18,2.35,2.35,.4,0xfff49c)
+  flush(root)
+  const rod=group(root,1.33,.91,3.91)
+  for(let j=0;j<9;j++)b(0,.21+j*.392,0,.116-j*.009,.4,.116-j*.009,j<2?wood:j%2?0x28343f:gold)
+  b(0,.37,0,.33,.29,.22,ironFish);flush(rod)
+  const bob=group(root);b(0,.08,0,.22,.23,.22,white);b(0,.24,0,.22,.12,.22,red);b(0,.42,0,.046,.3,.046,red)
+  b(0,-.17,0,.028,.36,.028,ironFish);b(.048,-.35,0,.12,.03,.03,ironFish);b(.104,-.312,0,.027,.1,.027,ironFish);flush(bob)
+  const cord=group(root);b(0,0,0,.019,1,.019,white);flush(cord)
+  const fish=group(root)
+  b(0,0,0,.97,.45,.34,0xef873c);b(.04,-.17,0,.84,.19,.34,creamWild)
+  b(0,.24,0,.39,.18,.12,red);b(.35,.05,.18,.08,.08,.04,ironFish)
+  b(-.61,0,0,.35,.39,.12,gold,0,.73);flush(fish)
+  const ripples=new T.Mesh(new T.RingGeometry(.88,1,20),new T.MeshBasicMaterial({color:0x94ebdc,side:T.DoubleSide}))
+  ripples.rotation.x=-pi/2;root.add(ripples)
+  fishSet={root,cam,bob,rod,cord,fish,ripples}
+ }
+ by('note').className='';castAge=reeling=0;landed=false;cast=-pi/2;show('fishing')
+}
+const ironFish=0x293c48
+function endCast(){reeling=0}
+function reelFish(){
+ if(mode!=='fishing'||reeling||castAge<.85)return
+ reeling=.001;landed=Math.abs(sin(cast))<.26
+ noiseHit(.26,.09,930);const e=by('reelMsg');if(e)e.textContent=landed?L('Apanhaste um peixe!','You caught one!'):L('Escapou…','It got away…')
+}
+function fishHud(){return '<div class="cup"><span>'+L('Pesca à linha','Handline fishing')+' · 60 MT</span>'+closeCard()+'</div><div class="reel"><b id="reelMsg">'+L('Puxa na faixa verde','Pull in the green zone')+'</b><div class="waterline"><i id="float"></i></div>'+btn('pull',key('E')+L('Puxar','Pull'),'gold')+'</div>'}
+function castFrame(dt){
+ const {root,cam,bob,rod,cord,fish,ripples}=fishSet
+ castAge+=dt
+ const u=clamp(castAge/.85,0,1),r=clamp(reeling/1.12,0,1)
+ if(u===1&&!reeling)cast+=dt*2.8
+ by('float').style.left=(50+49*sin(cast))+'%'
+ rod.rotation.z=.25;rod.rotation.x=-.32-.8*u+.72*r
+ const lineTop=rod.localToWorld(new T.Vector3(0,3.53,0))
+ bob.position.set(.48*(1-u)+.14*cos(cast),.03+2.55*(1-u)+sin(pi*u)*1.37+.056*sin(2*cast)+r*2.44,2.76-4.7*u+4.01*r)
+ const vector=lineTop.clone().sub(bob.position)
+ cord.position.copy(lineTop).lerp(bob.position,.5);cord.scale.y=vector.length();cord.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vector.normalize())
+ fish.visible=landed&&r>.06;fish.position.copy(bob.position);fish.position.y-=.68;fish.rotation.z=1.21+.26*sin(reeling*19);fish.rotation.y=.43*cos(reeling*18)
+ ripples.position.set(bob.position.x,.04,bob.position.z);ripples.scale.setScalar(.24+.88*((castAge*.97)%1));ripples.visible=u===1&&r<.22
+ cam.aspect=camera.aspect;cam.position.set(.4,3.51,6.9+Math.max(0,1/cam.aspect-1)*1.87);cam.lookAt(0,.93,.1);cam.updateProjectionMatrix();renderer.render(root,cam)
+ if(reeling&&(reeling+=dt)>1.65){
+  if(landed){game.catchCount++;game.coins+=60;chime(true)}
+  keep('play',landed?L('Peixe vendido · +60 MT','Fish sold · +60 MT'):L('Escapou!','It got away!'))
+ }
+}
+
+// Original voxel interpretations. Geometry is rebuilt only on changing districts.
+const monuments=group()
+let localSky=-1,ambientWait=3
+function crest(x,y,z,s){
+ b(x,y,z,.16*s,1.4*s,.15*s,wood);b(x,y+.18*s,z,.88*s,.15*s,.15*s,wood)
+}
+function archFace(x,y,z,w,h,c){
+ b(x,y+h*.38,z,w,h*.76,.13,c)
+ for(let j=0;j<5;j++)b(x,y+h*(.78+j*.05),z,w*Math.sqrt(1-((j+.5)/5)**2),h*.057,.13,c)
+}
+function heritageStage(){
+ const a=mode==='create'?0:game.area
+ if(localSky===a)return
+ localSky=a
+ monuments.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh)m.material.map?.dispose()})
+ clearGroup(monuments)
+ const ivory=0xfff1d1,stone=0xe8bb81,ink=0x264653,clay=0xa74631
+ function sign(x,y,z,w,t){
+  const c=document.createElement('canvas');c.width=512;c.height=76
+  const p=c.getContext('2d');p.fillStyle='#0b5358';p.fillRect(0,0,512,76);p.fillStyle='#ffecbc';p.font='bold 48px Segoe UI';p.textAlign='center';p.fillText(t,256,56,486)
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+  const o=new T.Mesh(new T.PlaneGeometry(w,w*76/512),new T.MeshBasicMaterial({map}));o.position.set(x,y,z);monuments.add(o)
+ }
+ function hall(x,z,w,h,c,roof,n){
+  b(x,h/2,z,w,h,5,c);b(x,.32,z,w+.09,.64,5.13,stone)
+  for(let j=0;j<6;j++)b(x,h+.12+j*.24,z,w+.66-j*.36,.25,5.6-j*.85,roof)
+  for(let j=0;j<n;j++){
+   const u=x+(j+.5-n/2)*w/n
+   b(u,1.55,z+2.52,w/n*.66,2.13,.1,ink);b(u,2.72,z+2.63,w/n*.74,.2,.32,ivory)
+   for(let i=0;i<6;i++)b(u,.7+i*.33,z+2.62,w/n*.65,.073,.12,teal)
+  }
+ }
+ if(a===0){
+  // Baluarte on its stone spur, the vaulted gateway and a double arcade along the palace.
+  b(-4.1,1.04,-54.8,9,4.6,8.3,stone)
+  for(let i=0;i<4;i++)b(-4.1,3.4+i*.23,-54.5,7.6-i*.42,.25,7.8-i*.34,ivory)
+  b(-4.1,6.56,-54.5,5.84,4.54,5.86,ivory)
+  for(let j of [-1,1]){
+   b(-4.1+j*2.64,6.55,-51.42,.5,4.76,.66,white)
+   b(-4.1+j*2.64,9.02,-51.44,.68,.36,.76,stone)
+   b(-4.1+j*2.64,9.56,-51.44,.33,.82,.33,ivory)
+  }
+  for(let i=0;i<11;i++)b(-4.1,8.9+i*.156,-54.5,6.1-i*.54,.17,6.21,i%2?ivory:white)
+  archFace(-4.1,4.24,-51.41,2.18,3.41,stone);archFace(-4.1,4.24,-51.32,1.61,3.04,wood)
+  crest(-4.1,10.94,-51.49,1.07);b(-4.1,8.42,-51.32,.56,.63,.13,ink)
+  for(let j of [-1,1]){
+   b(.86+j*1.35,1.67,-38.53,.36,3.34,.4,stone)
+   for(let i=0;i<5;i++)b(.86+j*(1.23-i*.24),2.61+.74*Math.sqrt(i/4),-38.49,.39,.43,.46,ivory,0,j*.21)
+  }
+  sign(.86,4.09,-38.47,4.2,'SÃO SEBASTIÃO')
+  const z=6.7
+  for(let y of [0,3.08]){
+   b(6.12,y+3.01,z,.94,.25,7.98,ivory)
+   for(let j=-2;j<=2;j++){
+    b(5.94,y+1.43,z+j*1.89,.37,2.84,.31,ivory)
+    b(5.94,y+2.35,z+j*1.89,.48,.22,.62,stone)
+    b(5.94,y+2.66,z+j*1.89,.43,.41,.97,ivory)
+   }
+  }
+  for(let i=-12;i<=12;i++)b(5.76,3.51,z+i*.31,.14,.78,.11,white)
+  b(5.76,3.92,z,.2,.17,7.81,ivory)
+  sign(10,3.32,10.83,5.03,'PALÁCIO DE S. PAULO')
+ }else if(a===4){
+  const x=-49,z=-104
+  b(-55,-.55,z,36,1,10,stone)
+  // Twin belfries, inset nave, clock, stepped capitals.
+  b(x,4.58,z,11.52,9.16,5.2,ivory)
+  for(let j=-3;j<=3;j++)archFace(x+j*.93,3.4,z+2.64,.56,4.05-Math.abs(j)*.48,0x296673)
+  for(let j of [-1,0,1])archFace(x+j*2.13,0,z+2.64,1.74,2.91,wood)
+  for(let i=0;i<9;i++)b(x,9.19+i*.21,z,8.1-i*.88,.24,5.31,white)
+  crest(x,11.51,z+2.3,1.34)
+  for(let j of [-1,1]){
+   const u=x+j*4.78
+   b(u,5.56,z+1.16,2.79,11.12,3.72,white)
+   for(let h of [3.26,8.17,10.99])b(u,h,z+1.16,3.08,.27,3.95,stone)
+   for(let m of [-1,1])archFace(u+m*.45,8.64,z+3.04,.6,1.88,ink)
+   for(let i=0;i<6;i++)b(u,11.29+i*.28,z+1.16,2.76-i*i*.086,.3,2.76-i*i*.086,ivory)
+   crest(u,13.46,z+1.16,.96)
+   for(let i=0;i<4;i++)b(u,4.03+i*.9,z+3.03,.34,.56,.16,teal)
+  }
+  for(let j=0;j<6;j++)b(x,8.38,z+2.66,1.33,.47,.2,ink,0,j*pi/6)
+  b(x,8.38,z+2.79,1.06,1.06,.1,white);b(x,8.55,z+2.87,.07,.4,.08,dark);b(x+.15,8.38,z+2.88,.36,.08,.08,dark)
+  hall(-63,z,13.1,4.73,clay,red,7)
+  b(-63,3.2,z+2.64,4.77,6.4,1.13,stone);archFace(-63,0,z+3.23,2.58,4.2,ink)
+  sign(-63,5.14,z+3.25,4.56,'MUSEU')
+  for(let i=0;i<4;i++)b(-63,.14+i*.19,z+4.45-i*.33,4.45,.26,.53,ivory)
+ }else if(a===5){
+  b(1,.34,58,21,2.4,4.6,0x18485c);b(1,1.44,58,21,.32,4.74,red)
+  b(-7,3.36,58,4,3.52,4.2,ivory);b(-7,4.61,58,4.14,.59,4.31,ink)
+  for(let i=0;i<5;i++)for(let j=0;j<2+i%2;j++){
+   b(-3.45+i*3.1,2.27+j*1.28,58,3.01,1.22,3.7,[teal,red,ochre][(i+j)%3])
+   for(let k=-2;k<=2;k++)b(-3.45+i*3.1+.49*k,2.27+j*1.28,59.88,.09,1.15,.1,ivory)
+  }
+  sign(-7,2.94,60.13,3.9,'NACALA')
+ }else if(a===6){
+  b(0,-.51,54,40,1.01,7.81,0xffde94)
+  for(let i=-2;i<=2;i++){
+   const u=i*6.5
+   for(let j of [-1,1])b(u+1.31*j,1.44,55,.22,2.88,.22,wood)
+   for(let h=0;h<8;h++)b(u,2.92+h*.23,55,5.2-h*.61,.26,4.96-h*.57,h%2?stone:ochre)
+  }
+  sign(0,2.32,55.25,3.8,'WIMBE')
+ }else if(a===13){
+  for(let j of [-1,1])for(let k of [-1,1])for(let i=0;i<16;i++){
+   const t=i*.73,h=8.68-.56*t
+   b(j*2.84,h,79+k*(4+t),.126,.14,.91,ink,0,k*.51)
+   if(i%3===2)b(j*2.84,h/2,79+k*(4+t),.074,h,.07,clay)
+  }
+  sign(0,8.53,83.36,5.9,'SAMORA MACHEL')
+ }else{
+  const [cx,cz]=centre(a),z=cz-(a===1?22:a===2?18:20)
+  const c=[0,0xf8ba44,0x5e9f98,0xf7dbc2,0,0,0,0xc07d5d,0xf8dca2,0x729499,0xc8d381,0xffc160,0x85c6c8,0,0xb27048,0xd5955e][a]
+  const rail=[8,14,15].includes(a)
+  if(a===10){
+   hall(-11,61,7.8,5.44,c,teal,4);b(-14,6.7,61,1,13.4,1,clay)
+  }else if(rail){
+   hall(-8,z,13,4,c,clay,6);b(-8,3.36,z+3.26,14,.34,3.4,ink)
+   for(let j=-2;j<=2;j++)b(-8+j*3,1.57,z+4.57,.17,3.14,.17,wood)
+   if(a===8)sign(-8,3.81,z+4.81,4.87,'CUAMBA')
+  }else if(a===12){
+   for(let i=-2;i<=2;i++){const h=4+1.12*(i+2);hall(i*6.21,z,6.08,h,i%2?ivory:c,red,3)
+    for(let j=0;j<3;j++)b(i*6.21+(j-1)*1.5,h-1.33,z+2.6,.97,1.77,.23,teal)}
+  }else {
+   for(let j of [-1,1])hall(cx+j*(a===2?10:8),z,a===1?8:9.7,a===9?6.45:3.7,c,a===9?ink:clay,a===7?3:5)
+  }
+  b(cx,-.58,z,38,1.1,10,stone)
+ }
+ flush(monuments)
+}
+const skyKites=group()
+for(let j=0;j<4;j++)for(let k of [-1,1])b(j*2.34+k*.37,j%2*.81,j*1.56,.88,.115,.24,0x553d42,0,k*.43)
+flush(skyKites,mat,false)
+function surround(dt){
+ const g=game,[x,z]=centre(g.area),t=g.seconds
+ skyKites.position.set(x+22*sin(t*.097),12+1.1*cos(t*.2),z-12+17*cos(t*.097))
+ skyKites.rotation.y=t*.097;skyKites.rotation.z=.13*sin(4*t)
+ ambientWait-=dt
+ if(ambientWait>0||submerged||motor)return
+ ambientWait=7+Math.random()*8
+ if([8,15,4].includes(g.area)){tone(289,.92,.018,0,.975);tone(361,.85,.012,.04,.97)}
+ else if([0,2,5,6].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
+ else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -3067,7 +3766,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.9 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.16 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -3098,8 +3797,11 @@ ui.oninput=e=>{
  try{localStorage.setItem('ekumi.levels',JSON.stringify([musicVol,ambientVol,effectsVol]))}catch{}
 }
 function show(next){
+ if(mode==='fishing'&&next!=='fishing')endCast()
+ if(mode==='play'&&next!=='play')chip=null
+ if(next==='play'&&game.hp<=0)next='fainted'
  if(mode==='penalties'&&next!=='penalties')leavePitch()
- sleeves.visible=false
+ sleeves.visible=cockpit.visible=false
  if(next==='create'||next==='title'||next==='sailing')for(const o of [...kits,...props])o.visible=false
  ui.classList.remove('scenic');outline.visible=false;previousAim=''
  clearInterval(writing);if(next==='map'&&mode!=='map')chosen=destination();lastRadar=-1
@@ -3123,6 +3825,7 @@ function show(next){
   '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':btn(riding?'l-ride0':'l-garage',key('T')+(riding?L('Descer','Get off'):L('Viajar','Ride'))))+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button>'+(s.tracking?'<button hidden class="jobstop" id="checkin" data-act="l-stop">'+key('X')+L('Registar','Check in')+'</button>':'')+'<button hidden id="readnote" data-act="l-pick">'+key('L')+L('Ler carta','Read letter')+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button><div class="nearby"><button hidden id="usekit" data-act="l-use"></button><button hidden id="person" data-act="l-conduct">'+key('N')+L('Morador','Resident')+'</button></div>'
+  html+=vitalHUD()
   if(building)html+=buildBar()
   if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
  }else if(next==='build'){
@@ -3130,15 +3833,15 @@ function show(next){
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
-  html+=(next==='sailing'||next==='penalties'?'':'<div class="dim"></div>')+activityPage(next)
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.9 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.16 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel. J abre o diário, F mostra a pista, X regista paragens, L lê, U usa utensílios, N mostra o respeito, T abre transportes, P abre o celular e C mergulha ou sobe.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD. J opens the journal, F gives hints, X logs stops, L reads, U uses tools, N shows respect, T opens transport, P opens the phone and C dives or surfaces.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
-  if(next==='bag')html+=panel(L('Mochila','Bag'),btn('l-equipment',key('U')+L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
+  if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',key('U')+L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
@@ -3154,10 +3857,12 @@ function show(next){
  fit()
 }
 function start(i){
+ resetTransient()
  park();surfaceNow()
  waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play');if(game.legacy){advance(0);show('legacy')}
 }
 function interact(){
+ if(nearDoor()&&!riding)return workAct('door')
  const s=game,i=nearest();if(waypoint===i)waypoint=-1
  if(i<0)return note(targetText())
  if(town())return townAction(i)
@@ -3198,6 +3903,11 @@ function editBuild(action){
  }else show('build')
 }
 function act(a){
+ if(mode==='fainted'&&a!=='z-revive')return
+ if(a.startsWith('z-'))return dailyAct(a.slice(2))
+ if(a.startsWith('shop-'))return shopAct(a.slice(5))
+ if(a.startsWith('w-'))return workAct(a.slice(2))
+ if(a.startsWith('car-'))return fleetAct(a.slice(4))
  chime()
  if(a.startsWith('d-'))return dondoAct(a.slice(2))
  if(a.startsWith('m-'))return manicaAct(a.slice(2))
@@ -3205,7 +3915,7 @@ function act(a){
  if(['openCase','collect','surface','dive','photoHelp'].includes(a)||a.startsWith('solve'))return northAct(a)
  if(a.startsWith('q-'))return questAction(a.slice(2))
  let s=game,k=parseInt(a.slice(-1)),cmd=a.slice(0,-1)
- if(cmd==='paint'){materialIndex=k;return show('play')}
+ if(cmd==='paint'){materialIndex=game.belt*9+k;return show('play')}
  if(cmd==='mark'){chosen=k;return show('map')}
  if(['model','hair','shirt','skin','nickname'].includes(cmd)){
   s[cmd]=k;if(cmd==='model'){s.hair=k;s.shirt=k}
@@ -3236,8 +3946,8 @@ function act(a){
  case 'prologue':s.legacy=false;s.roam=false;return s.area===2?keep():travel(2)
  case 'recap':if(!s.trust&&s.jobs){Object.assign(s,{legacy:false,roam:false,clock:true,bagFound:true,trust:1,met:true,stall:true});return keep(s.answer?'guidebook':'receipt')}return show('book')
  case 'accept':if(s.jobs||s.request||s.cargo||!s.trust||!s.stall||!s.met)return aminaTalk();s.request=true;s.met=true;s.roam=false;waypoint=-1;save();return show('play')
- case 'fish':cast=-pi/2;return show('fishing')
- case 'pull':return pullLine()
+ case 'fish':return startCast()
+ case 'pull':return reelFish()
  case 'sail':return embark()
  case 'skip':return arrive()
  case 'harvest':if(s.jobs||!s.request||s.cargo||s.harvest)return show('guidebook');s.harvest=1;waypoint=-1;save();return show('play')
@@ -3280,6 +3990,9 @@ addEventListener('resize',fit)
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='fainted'){if(k==='Enter')act('z-revive');return}
+ if(mode==='arcade')return arcadeKey(e)
+ if(mode==='fishing'&&['KeyE','Space'].includes(k)&&!e.repeat){e.preventDefault();return reelFish()}
  if(mode==='penalties'&&!e.repeat&&['ArrowLeft','ArrowRight','Space'].includes(k)){
   e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
  }
@@ -3297,6 +4010,10 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyO'&&!building)return shopAct('open')
+  if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyK')return workAct('craft')
+  if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
   if(k==='KeyN'&&!building)return show('conduct')
   if(k==='KeyL'&&nearPaper())return act('l-pick')
@@ -3309,7 +4026,8 @@ addEventListener('keydown',e=>{
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
   if(k==='KeyG')return toggleBuilding()
-  if(building&&/^Digit[1-6]$/.test(k))return act('paint'+(Number(k.slice(-1))-1))
+  if(building&&/^Digit[1-9]$/.test(k))return act('paint'+(Number(k.slice(-1))-1))
+  if(building&&k==='KeyZ')return workAct('belt')
   if(building&&k==='KeyR')return changeBlock(true)
   if(building&&k==='KeyE')return changeBlock(false)
   if(k==='Space'&&submerged)return act('surface')
@@ -3393,17 +4111,18 @@ function advance(dt){
  const g=game
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
- const sprint=Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight')
+ const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
- if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
+ if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
   if(free(g.x+dx,g.z))g.x+=dx
   if(free(g.x,g.z+dz))g.z+=dz
  }
  g.seconds+=dt
+ if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
  speedBlend+=((sprint?1:0)-speedBlend)*(1-Math.exp(-dt*8))
@@ -3438,7 +4157,7 @@ function advance(dt){
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
+ waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);surround(dt);marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
@@ -3462,7 +4181,8 @@ function frame(ms){
   taxi.rotation.y=inland()?0:pi/2
  }
  if(mode==='penalties')pitchFrame(dt)
- if(mode==='fishing'){cast+=dt*2.8;by('float').style.left=(50+49*sin(cast))+'%'}
+ if(mode==='fishing'){castFrame(dt);return}
+ if(mode==='arcade'){arcadeFrame(dt);return}
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{

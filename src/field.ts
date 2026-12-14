@@ -46,17 +46,17 @@ function fieldUse(){
  const spot=fieldSpot(),g=game
  if(!spot)return show('equipment')
  const {i,type}=spot
- if(!type){g.kit|=1<<i;chime(true);return keep('play',toolTitle(i)+' ✓')}
+ if(!type){g.kit|=1<<i;if(i<3)g.tool=i+1;chime(true);return keep('play',toolTitle(i)+' ✓')}
  const t=resources[i][0]
  if(!(g.kit&(1<<t)))return show('equipment')
- const gains=[[4,0,0],[0,3,0],[1,0,2]][t],keys=['wood','clay','fibre'],caps=[12,6,6]
- const msg=gains.map((v,j)=>{
-  const k=keys[j],gain=Math.min(v,caps[j]-g[k])
-  g[k]+=gain
-  return gain?'+'+gain+' '+[L('madeira','wood'),L('argila','clay'),L('fibra','fibre')][j]:''
- }).filter(Boolean)
- if(!msg.length)return note(L('Já tens material suficiente.','You already have enough.'))
- g.harvested|=1<<i;swing=.43;hammer();keep('play',msg.join(' · '))
+ g.tool=t+1
+ const reward=[[4,0,0],[0,3,0],[1,0,2]][t]
+ if(!reward.some((v,j)=>v&&g[['wood','clay','fibre'][j]]<[12,6,6][j]))return note(L('Mochila cheia','Bag full'))
+ if(!g.wear[t])return show('equipment')
+ g.wear[t]=Math.max(0,g.wear[t]-5)
+ g.harvested|=1<<i;g.timers[i]=g.seconds+100;g.loot.push([i,...reward])
+ swing=.43;toolNoise(t);dustAt(resources[i][2],.94,resources[i][3],t===1?red:wood)
+ save();note(L('Aproxima-te para recolher','Move closer to collect'))
 }
 function neighbours(){
  if(riding||building||swimming())return
@@ -71,8 +71,8 @@ const trustScore=()=>clamp(50+respect()+game.conduct,0,100)
 function fieldPage(next){
  const g=game
  if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com U. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press U to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
- toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
- '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+row(closeCard(),btn('bag',L('Mochila','Bag'))))
+ toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i)+(i<3&&g.kit&(1<<i)?' · '+g.wear[i]+'%':''),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
+ '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+btn('w-service',L('Manutenção gratuita dos utensílios','Free tool maintenance'),'full')+row(closeCard(),btn('bag',L('Mochila','Bag'))))
  if(next==='conduct'){
   const score=trustScore(),person=neighbours()
   return panel(L('Respeito','Respect')+' · '+score+'/100','<p>'+(score<35?L('Os moradores estão de pé atrás.','People are wary of you.'):score>=70?L('A comunidade confia em ti.','The community trusts you.'):L('Os vizinhos ainda te estão a conhecer.','The neighbours are getting to know you.'))+' '+L('Concluir trabalhos ajuda. Junto de um morador podes oferecer madeira para as reparações do bairro.','Finish jobs to earn trust. Near a resident you can donate timber for neighbourhood repairs.')+'</p>'+
@@ -97,32 +97,47 @@ const sleeves=group(camera)
 scene.add(camera)
 let shadeKey=-1
 function showHands(){
- sleeves.visible=game.first&&mode==='play'&&motor!==3
+ sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
- const code=game.skin*4+game.shirt+(game.jersey?32:0)
+ const heldTool=building?3:riding||swimming()?0:game.tool
+ const code=game.skin*4+game.shirt+(game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
    const arm=group(sleeves)
-   b(0,0,.11,.109,.109,.215,game.jersey?0x175ac3:shirts[game.shirt]);b(0,0,.002,.11,.11,.025,0xa43423)
+   b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
    b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)
+   if(i===1&&heldTool){
+    b(0,.065,-.205,.027,.29,.03,wood,0,0,-.23)
+    const metal=0xa7c3bf
+    if(heldTool===1){b(-.034,.186,-.239,.115,.056,.049,metal);b(-.095,.181,-.239,.032,.096,.056,0xd3e4da)}
+    if(heldTool===2){b(0,.206,-.244,.127,.12,.025,metal);b(0,.267,-.244,.075,.043,.026,metal)}
+    if(heldTool===3){b(0,.194,-.238,.16,.062,.067,0x344452);b(-.087,.194,-.238,.042,.076,.08,metal)}
+   }
    flush(arm,mat,false)
   }
  }
  sleeves.children.forEach((arm,j)=>{
   const i=j?1:-1,t=sin(step*.93)*i*walkMix,motion=j?sin(pi*swing/.43):0
-  arm.position.set(i*Math.min(.227,.214*camera.aspect),-.218+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
-  arm.rotation.set(.34+.11*motion,i*.24,i*.1)
+  arm.position.set(i*Math.min(.227,.214*camera.aspect),(heldTool&&j?-.184:-.218)+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
+  arm.rotation.set(.34+(heldTool?[.11,-.89,-.51,-1.12][heldTool]:.11)*motion,i*.24,i*.1)
  })
 }
 function fieldFrame(dt){
  swing=Math.max(0,swing-dt);flinch=Math.max(0,flinch-dt)
- if(swing&&!game.first)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
+ if(swing&&!game.first&&!building)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
  showHands()
  kits.forEach((o,i)=>{const [id,x,z]=toolsAt[i];o.visible=id===game.area&&!(game.kit&(1<<i));o.position.set(x,0,z)})
- props.forEach((o,i)=>o.visible=resources[i][1]===game.area&&!(game.harvested&(1<<i)))
+ props.forEach((o,i)=>{
+  const age=game.seconds-game.timers[i]+100,fall=age>=0&&age<.48&&game.timers[i]>0
+  o.visible=resources[i][1]===game.area&&(!(game.harvested&(1<<i))||fall)
+  if(!o.visible)return
+  const t=fall?age/.48:0
+  o.rotation.z=resources[i][0]===0?t*t*1.5:0
+  o.scale.setScalar(1-t*t*.78)
+ })
  const use=by('usekit'),person=by('person'),spot=fieldSpot()
  if(use){
   use.hidden=!spot

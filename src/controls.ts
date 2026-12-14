@@ -14,6 +14,9 @@ addEventListener('resize',fit)
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='fainted'){if(k==='Enter')act('z-revive');return}
+ if(mode==='arcade')return arcadeKey(e)
+ if(mode==='fishing'&&['KeyE','Space'].includes(k)&&!e.repeat){e.preventDefault();return reelFish()}
  if(mode==='penalties'&&!e.repeat&&['ArrowLeft','ArrowRight','Space'].includes(k)){
   e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
  }
@@ -31,6 +34,10 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyO'&&!building)return shopAct('open')
+  if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyK')return workAct('craft')
+  if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
   if(k==='KeyN'&&!building)return show('conduct')
   if(k==='KeyL'&&nearPaper())return act('l-pick')
@@ -43,7 +50,8 @@ addEventListener('keydown',e=>{
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
   if(k==='KeyG')return toggleBuilding()
-  if(building&&/^Digit[1-6]$/.test(k))return act('paint'+(Number(k.slice(-1))-1))
+  if(building&&/^Digit[1-9]$/.test(k))return act('paint'+(Number(k.slice(-1))-1))
+  if(building&&k==='KeyZ')return workAct('belt')
   if(building&&k==='KeyR')return changeBlock(true)
   if(building&&k==='KeyE')return changeBlock(false)
   if(k==='Space'&&submerged)return act('surface')
@@ -127,17 +135,18 @@ function advance(dt){
  const g=game
  let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
  let d=Math.hypot(f,r)
- const sprint=Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight')
+ const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
- if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
+ if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
   if(free(g.x+dx,g.z))g.x+=dx
   if(free(g.x,g.z+dz))g.z+=dz
  }
  g.seconds+=dt
+ if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
  speedBlend+=((sprint?1:0)-speedBlend)*(1-Math.exp(-dt*8))
@@ -172,7 +181,7 @@ function advance(dt){
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
+ waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);surround(dt);marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
@@ -196,7 +205,8 @@ function frame(ms){
   taxi.rotation.y=inland()?0:pi/2
  }
  if(mode==='penalties')pitchFrame(dt)
- if(mode==='fishing'){cast+=dt*2.8;by('float').style.left=(50+49*sin(cast))+'%'}
+ if(mode==='fishing'){castFrame(dt);return}
+ if(mode==='arcade'){arcadeFrame(dt);return}
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{

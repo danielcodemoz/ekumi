@@ -191,7 +191,7 @@ function groundShadow(p){
  p.shade.position.set(p.root.position.x+.45,.024,p.root.position.z+.71)
 }
 function avatar(style,role=''){
- const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
+ const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
  const legs=[],arms=[],knees=[],elbows=[],feet=[],denim=model?0xd9964c:0x115969
  for(let i of [-1,1]){
   const leg=group(body,i*.128,.84,0),arm=group(body,i*.326,1.36,0)
@@ -199,8 +199,8 @@ function avatar(style,role=''){
   b(0,-.18,0,.214,.43,.245,denim);b(i*.101,-.21,.01,.043,.16,.176,denim);b(i*.109,-.147,.01,.044,.058,.185,0x197274);flush(leg,mat,false)
   b(0,-.089,0,.205,.26,.229,denim);b(0,-.202,0,.221,.067,.246,denim);b(0,-.274,0,.16,.16,.164,face)
   flush(knee,mat,false)
-  b(0,-.012,.055,.21,.114,.33,white);b(0,.036,-.14,.217,.113,.064,white);b(0,.01,-.177,.15,.036,.02,0xd78e56);b(0,.022,-.047,.22,.15,.218,white);for(let j=0;j<3;j++)b(0,.045,.088+j*.041,.147,.021,.026,0xeabfa4)
-  b(0,-.078,.058,.229,.044,.37,0xf5d9c3);flush(foot,mat,false)
+  b(0,-.012,.055,.21,.114,.33,style.shoes?laces[style.shoes]:white);b(0,.036,-.14,.217,.113,.064,white);b(0,.01,-.177,.15,.036,.02,0xd78e56);b(0,.022,-.047,.22,.15,.218,white);for(let j=0;j<3;j++)b(0,.045,.088+j*.041,.147,.021,.026,0xeabfa4)
+  b(0,-.078,.058,.229,.044,.37,style.shoes?laces[style.shoes]:0xf5d9c3);flush(foot,mat,false)
   b(0,-.234,0,.132,.31,.154,face);b(0,-.09,0,.21,.31,.247,fabric);b(0,-.21,0,.21,.066,.25,0x881e1c);for(let j=-2;j<=2;j++)b(i*.1,-.207,j*.049,.022,.042,.036,j%2?gold:dark,0,0,.62)
   flush(arm,mat,false)
   b(0,-.116,0,.134,.3,.145,face);b(0,-.319,.01,.152,.154,.15,face);b(-i*.068,-.32,.086,.066,.096,.075,face);for(let j=-1;j<=1;j++)b(i*.026,-.39,j*.05,.097,.06,.041,face)
@@ -208,6 +208,7 @@ function avatar(style,role=''){
   legs.push(leg);arms.push(arm);knees.push(knee);feet.push(foot);elbows.push(elbow)
  }
  const head=group(body,0,1.525,0);head.scale.set(.9,.97,.91)
+ if(style.outfit&&!style.jersey)for(let k=-2;k<=2;k++)b(k*.083,1.19,0,.054,.39,.333,k%2?fabric:gold,0,.18)
  if(style.jersey){for(let x of [-.145,0,.145])b(x,1.14,0,.064,.53,.333,white);b(0,1.36,0,.53,.07,.34,gold)}
  b(0,1.14,0,.469,.6,.317,fabric);b(0,1.34,0,.516,.22,.323,fabric);b(0,.89,0,.487,.133,.336,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
  flush(body,mat,false);b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face);b(0,1.71,.26,.093,.074,.064,face)
