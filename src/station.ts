@@ -11,7 +11,7 @@ function stationYard(){
  }
  for(let j of [-1,1]){
   for(const z of [60,83.6])b(0,.052,z+j*.78,65,.067,.134,iron)
-  for(let k=0;k<6;k++)fruitTree(j*((j>0&&k>=3?23:16)+rnd()*3),70+k*5,1)
+  for(let k=0;k<6;k++)fruitTree(j*((j>0?39:16)+rnd()*3),70+k*5,1)
  }
  // Clock tower and platform arch.
  for(const j of [-1,1]){

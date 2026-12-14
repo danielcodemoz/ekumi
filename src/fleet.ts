@@ -1,5 +1,5 @@
 // A local hire expires when crossing a region boundary. Private vehicles can be recalled with T.
-let fleetArea=-1,carChoice=0,enginePulse=0
+let fleetArea=-1,carChoice=0
 const hireFees=[0,0,24,45],roadside=[null,bicycle.clone(),scooter.clone(),auto.clone()]
 for(const o of roadside.slice(1)){scene.add(o);o.visible=false}
 function hired(i){return game.rental===i&&game.leaseArea===game.area}
@@ -80,9 +80,4 @@ function fleetTick(dt){
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
  if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('T → O · Oficina / combustível','T → O · Service / fuel'))
- enginePulse-=dt
- if(enginePulse<=0&&g.condition&&g.fuel){
-  enginePulse=.095-speed*.003
-  tone((motor===3?49:76)+speed*5,.21,.027,0,1.035);noiseHit(.14,.024,400+speed*33)
- }
 }

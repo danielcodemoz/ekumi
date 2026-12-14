@@ -193,6 +193,33 @@ game.seconds+=101;workTick(.1);assert.equal(game.harvested,0)
 show('equipment');workAct('service');assert.equal(game.wear[0],100)
 show('play');wildTick(.01);game.x=bushPig.o.position.x;game.z=bushPig.o.position.z;wildTick(.01);assert(game.hp<100)
 assert(valid(game));console.log('PASS drops, regrowth, wear, wildlife')
+game=fresh();show('play');park()
+for(let i=0;i<16;i++){
+ if(i!==game.area)travel(i)
+ let base=[game.x,game.z]
+ for(const [j,[x,z]] of locations().entries()){
+  let path=findRoute(j),last=path.at(-1)
+  assert(Math.hypot(x-last[0],z-last[1])<2.26,'unreachable '+[i,j,x,z,last])
+  assert(path.every(([a,b])=>free(a,b)),'blocked '+[i,j])
+ }
+ console.log('street',i,'walkers',ways.length,'doors',entrances.length)
+ for(let [x,z,k] of entrances){
+  assert(free(x,z),'door '+[i,k,x,z])
+  game.x=x;game.z=z
+  assert(valid(game),'invalid shop save '+[i,k,x,z])
+  const path=findRoute(5)
+  assert(Math.hypot(path.at(-1)[0]-locations()[5][0],path.at(-1)[1]-locations()[5][1])<2.8,'isolated '+[i,k])
+  assert.equal(streetDoor(),k,'shop trigger '+[i,k])
+ }
+ ;[game.x,game.z]=base
+}
+travel(13)
+for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
+for(const language of [false,true]){
+ en=language
+ for(let m=1;m<=21;m++)assert(leadIn(m).length>5,'story bridge '+m)
+}
+console.log('PASS streets, alleys and doors in all 16 areas')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

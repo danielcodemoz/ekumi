@@ -101,13 +101,13 @@ function heritageStage(){
   }
   sign(0,2.32,55.25,3.8,'WIMBE')
  }else if(a===13){
-  for(let j of [-1,1])for(let k of [-1,1])for(let i=0;i<16;i++){
-   const t=i*.73,h=8.68-.56*t
-   b(j*2.84,h,79+k*(4+t),.126,.14,.91,ink,0,k*.51)
+  for(let j of [-1,1])for(let k of [-1,1])for(let i=0;i<11;i++){
+   const t=i*.73,h=8.68-.84*t
+   b(j*2.84,h,79+k*(4+t),.126,.14,.99,ink,0,k*.70)
    if(i%3===2)b(j*2.84,h/2,79+k*(4+t),.074,h,.07,clay)
   }
   sign(0,8.53,83.36,5.9,'SAMORA MACHEL')
- }else{
+ }else if(a!==11){
   const [cx,cz]=centre(a),z=cz-(a===1?22:a===2?18:20)
   const c=[0,0xf8ba44,0x5e9f98,0xf7dbc2,0,0,0,0xc07d5d,0xf8dca2,0x729499,0xc8d381,0xffc160,0x85c6c8,0,0xb27048,0xd5955e][a]
   const rail=[8,14,15].includes(a)

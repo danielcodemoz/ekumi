@@ -1,6 +1,16 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.16 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.17 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.17 · Do terminal ao centro
+
+Em Tete, segue a avenida pela ponte até à passadeira do centro. Em Mocuba também há ruas nas duas margens. Nos outros núcleos urbanos segue as placas da rua comercial. Em M escolhe o bairro e marca a rota. O atalho O permite escolher uma loja directamente ou traçar o caminho para a zona comercial. Usa E junto à entrada com indicação no ecrã. A Ilha mantém os seus arruamentos e o Pomar continua rural.
+
+O losango vazio assinala uma mudança de direcção. F e J recuperam o fio da história depois de um desvio. As pistas de uma visita antecipada ficam guardadas para o capítulo correspondente. Os dois encontros em Tete usam pontos diferentes.
+
+C alterna entre mergulho e subida nas zonas de natação. Continua a nadar para terra para subir e sair. T abre a garagem, Y permite usar um veículo próximo. O ruído da corrente, os motores e o contacto com a estrada são gerados em Web Audio e seguem o volume de efeitos.
+
+Depois de compilar, executa `node tests/story.cjs` para verificar a progressão, o acesso aos pontos das 16 zonas e as ligações das lojas aos terminais. `node tests/streets.cjs` requer Playwright com Chromium e testa a passagem em Tete, portas, áudio, água e mapa em ecrã estreito.
 
 ## Às 05h17
 
@@ -14,7 +24,7 @@ Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se j
 
 ## Actualizar uma partida
 
-Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.16 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
+Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.17 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
 
 ## Jogar
 

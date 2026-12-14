@@ -119,8 +119,8 @@ function chimoioStreet(){
   b(k*3.17,h+.15,49,3.75,.68,3.62,0x839643)
  }
  for(let side of [-1,1]){
-  for(let j=0;j<4;j++)house(side*18,71+j*8,4.4,5.9,3.29+j%2,side<0?red:teal,true)
-  for(let j=0;j<3;j++)fruitTree(side*12.9,85+j*6,j)
+  for(let j=0;j<4;j++)house(side>0?39:-18,71+j*8,4.4,5.9,3.29+j%2,side<0?red:teal,true)
+  for(let j=0;j<3;j++)fruitTree(side*12.9,85+j*6+(side>0?2:0),j)
   for(let j=0;j<4;j++)fruitTree(side*(3+j*3.8),65+cos(j),j)
   for(let k=0;k<38;k++){
    const x=side*(10.5+rnd()*4),z=83+rnd()*16

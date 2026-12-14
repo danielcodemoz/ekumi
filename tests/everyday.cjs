@@ -48,7 +48,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await check(()=>game.shoes===2&&game.savings===0&&game.stock[0]===1&&valid(game))
  await p.evaluate(()=>{show('play');travel(0);game.x=-3;game.z=14.7;game.yaw=0;advance(.01)})
  await key('g');await key('z');await snap('Build16')
- await check(()=>building&&sleeves.visible&&aimCell&&aimCell[3]===9)
+ await p.waitForFunction(()=>building&&sleeves.visible&&aimCell&&aimCell[3]===9)
  await key('e');await check(()=>game.blocks.length===1&&game.stock[0]===0&&valid(game))
  await key('g')
  await p.evaluate(()=>{game.z=game.blocks[0][2]+1.65;advance(.01);act('w-door')})

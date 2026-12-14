@@ -129,7 +129,7 @@ function lifeAct(a){
  const g=game,poor=()=>note(L('Saldo insuficiente. Podes pescar ou aceitar trabalhos.','Insufficient funds. Try fishing or local jobs.'))
  if(a==='phone'||a==='garage')return show(a)
  if(a==='route'){g.roam=g.tracking=false;save();waypoint=5;return show('play')}
- if(a==='depth'&&swimming()){if(submerged)surfaceNow();else submerged=true;return show('play')}
+ if(a==='depth'&&swimming())return setDiving(!submerged)
  if(a==='buy'&&!g.phone&&stores.includes(g.area)){
   if(g.coins<120)return poor()
   g.coins-=120;g.phone=true;return keep('phone')

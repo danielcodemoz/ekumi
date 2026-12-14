@@ -75,7 +75,7 @@ function northStops(){
  if(game.area===15)return dondoStops
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
- if(game.area===11||game.area===13)p[4]=[0,5]
+ if(game.area===11||game.area===13)p[4]=[3.81,5]
  if(game.area===13&&game.reports>=9){p[0]=[5,12];p[1]=[-6,4];p[2]=[7,-9];p[3]=[-7,-9]}
  if(game.area===6){p[2]=[-8,-3];p[3]=[7,-3]}
  return p.map(([x,z])=>[x,z+82])
@@ -129,17 +129,21 @@ function northAct(a){
  const g=game,idx=caseNumber(g)
  if(idx<0&&a!=='surface')return
  if(a==='dive'){g.yaw=Math.atan2(-g.x,g.z-68);park();submerged=true;return show('play')}
- if(a==='surface'){surfaceNow();return show('play')}
+ if(a==='surface')return setDiving(false)
  if(a==='photoHelp'){evidence=1;return show('evidence')}
  if(a==='collect'||a==='openCase'){
   const i=a==='openCase'?0:evidence
   if(idx>=8)g.tete|=1<<((idx-8)*4+i)
   else g.notes=(g.notes|(1<<(idx*4+i)))>>>0
-  surfaceNow();chime(true);return keep('play',marks(g)===15?L('Provas reunidas','Evidence ready'):taskText())
+  submerged=false;chime(true)
+  const later=!g.broadcast||idx!==g.reports
+  return keep('play',later?L('Pista guardada para M','Clue saved for M')+String(9+idx).padStart(2,'0')+' · '+region():marks(g)===15?L('Provas reunidas · Volta a ','Evidence ready · Return to ')+itinerary()[idx][1]:taskText())
  }
  if(a.startsWith('solve')&&g.broadcast&&g.reports===idx&&marks(g)===15){
   if(Number(a.slice(-1))!==itinerary()[idx][7])return note(L('Revê as três provas acima e tenta de novo.','Review the three clues above and try again.'))
-  g.reports++;waypoint=-1;chime(true);return keep('reveal')
+  g.reports++
+  if(g.reports===9){relight();recover()}
+  waypoint=-1;chime(true);return keep('reveal')
  }
 }
 function travelDesk(){
