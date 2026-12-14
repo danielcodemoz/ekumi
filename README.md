@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.26 · Actos I, II e III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.27 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.27 · Maxixe
+
+Na ponte-cais de Inhambane, segue até à última placa e usa E para embarcar. Também podes escolher a Maxixe no terminal. A travessia é guiada nos dois sentidos. E ou Esc permite saltar a cena. F continua a servir para entrar e sair dos veículos conduzíveis.
+
+A M25 começa na associação cultural depois da M24. A decisão do Dondo muda a entrega da carta. Podes esperar ao telefone ou explorar enquanto aguardas a chamada. Em J → Secundárias, ajuda o Félix a preparar o ensaio ou entrega o gelo da Lena às duas bancas de peixe. Podes repetir a música e tocar no diário. A caixa térmica permite recuperar 60 pontos por refeição.
+
+A embarcação inspira-se numa [reportagem da TVM](https://tvm.co.mz/index.php/noticias/nacional/item/13925-travessia-inhambane-maxixe-governo-aloca-uma-nova-embarcacao). A cena, os edifícios e a música são criações para o jogo. A disposição da cidade é fictícia.
 
 ## 0.26 · Inhambane
 
@@ -58,7 +66,7 @@ Em terra usa **G → Q → Terrenos**. A viagem para a Ilha, a Baía do Pomar ou
 - **Peça, Linha, Piso e Parede**. Usa E ou um clique esquerdo. Para conjuntos, marca o início e o fim. X cancela a primeira marca. A parede pode ter de 1 a 8 blocos de altura. Uma posição inválida cancela a colocação de todo o conjunto.
 - **Forma e cor**. Há oito formas para a barra de materiais, onze cores e o acabamento natural. Combina madeira e Lagoa num mosaico ou aplica uma cor nova com Pintar. C ou o botão central copia o estilo. T roda 90°. As peças da bancada mantêm a sua forma.
 - **Inventário**. Usa 1–9 ou a roda do rato. Z troca de barra, K abre a bancada, R ou o botão direito desmonta uma peça. U desfaz, Y refaz. O histórico guarda até 40 alterações na sessão. A obra fica gravada. Lajes, degraus e mosaicos no chão admitem passagem se houver espaço por cima. As restantes formas usam a grelha de colisão.
-- **Exploração**. Cada zona tem uma sala com dois objectos e um anfitrião. Entra pela rua ou em O e colecciona os 19 postais em J. As ruas têm veículos em circulação e moradores com rotinas. Usa N perto de um morador.
+- **Exploração**. Cada zona tem uma sala com dois objectos e um anfitrião. Entra pela rua ou em O e colecciona os 20 postais em J. As ruas têm veículos em circulação e moradores com rotinas. Usa N perto de um morador.
 
 ### Verificação da edição
 
@@ -72,7 +80,7 @@ O losango vazio assinala uma mudança de direcção. Q → Pista e J recuperam o
 
 C alterna entre mergulho e subida nas zonas de natação. Continua a nadar para terra para subir e sair. T abre a garagem, F permite usar um veículo próximo. O ruído da corrente, os motores e o contacto com a estrada são gerados em Web Audio e seguem o volume de efeitos.
 
-Depois de compilar, executa `node tests/story.cjs` para verificar a progressão, o acesso aos pontos das 19 zonas e as ligações das lojas aos terminais. `node tests/streets.cjs` requer Playwright com Chromium e testa a passagem em Tete, portas, áudio, água e mapa em ecrã estreito.
+Depois de compilar, executa `node tests/story.cjs` para verificar a progressão, o acesso aos pontos das 20 zonas e as ligações das lojas aos terminais. `node tests/streets.cjs` requer Playwright com Chromium e testa a passagem em Tete, portas, áudio, água e mapa em ecrã estreito.
 
 ## Às 05h17
 
@@ -80,7 +88,7 @@ O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Es
 
 Q → Pista mostra o próximo passo. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
 
-A campanha cobre M01–M24. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
+A campanha cobre M01–M25. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
 Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se já entregaste as mangas, lê o recado da Bina e investiga o recibo pelo diário. O pagamento é único. Também podes visitar Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
 
@@ -139,7 +147,7 @@ Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais 
 
 ## 0.9 · O banco número oito
 
-A história vai até M23. Há 19 zonas, 23 missões principais, 18 trabalhos locais e 18 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
+A história vai até M25. Há 20 zonas, 25 missões principais, 22 histórias locais e 20 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
 
 - E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
 - J → Secundárias dá acesso a S31 e S32. E regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.

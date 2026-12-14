@@ -6,7 +6,7 @@ function validPier(g){
  return Number.isFinite(g.sharkPose)&&g.sharkPose>=0&&g.sharkPose<=1e7&&Number.isInteger(g.scoreCard)&&g.scoreCard>=0&&g.scoreCard<=15&&
  (!g.scoreCard||g.reports>=15&&(g.scoreCard&1)===1)&&
  [0,1,2,3].includes(g.restOrder)&&(!g.restOrder||g.scoreCard===15)&&
- [0,1,2].includes(g.recital)&&!!g.recital===(g.reports===16)&&(!g.recital||g.restOrder===3)
+ [0,1,2].includes(g.recital)&&!!g.recital===(g.reports>=16)&&(!g.recital||g.restOrder===3)
 }
 function pierLabel(i){
  return ['Amélia',L('A · Volta','A · Return'),L('B · Pela','B · With'),L('C · Maré','C · Tide'),L('Igreja Velha','Old Church'),L('Viagens','Departures'),'','',L('Arcadas','Arcades'),'Olívia'][i]
@@ -82,7 +82,7 @@ function pierPage(n){
  }
  if(n==='pierPlate'){
   const i=plate-1
-  return card(pierLabel(plate),pierLine(i),'<blockquote>'+pierNames[i]+'　'+restBars(pierRests[i])+'</blockquote>'+action('hear'+i,L('Ouvir a frase','Hear the phrase'))+(g.reports===15&&g.scoreCard&&!(g.scoreCard&(1<<plate))?action('copy',L('Copiar verso e pausa','Copy line and rest'),true):g.scoreCard&(1<<plate)?line('M24','✓'):'')+(g.errands&65536?action('song',L('Volta pela maré','Return with the tide')):''))
+  return card(pierLabel(plate),pierLine(i),'<blockquote>'+pierNames[i]+'　'+restBars(pierRests[i])+'</blockquote>'+action('hear'+i,L('Ouvir a frase','Hear the phrase'))+(g.reports===15&&g.scoreCard&&!(g.scoreCard&(1<<plate))?action('copy',L('Copiar verso e pausa','Copy line and rest'),true):g.scoreCard&(1<<plate)?line('M24','✓'):'')+(plate===3?bayTicket():'')+(g.errands&65536?action('song',L('Volta pela maré','Return with the tide')):''))
  }
  if(n==='verseDesk'){
   const k=g.progress

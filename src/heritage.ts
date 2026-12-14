@@ -107,7 +107,7 @@ function heritageStage(){
    if(i%3===2)b(j*2.84,h/2,79+k*(4+t),.074,h,.07,clay)
   }
   sign(0,8.53,83.36,5.9,'SAMORA MACHEL')
- }else if(a!==11&&a!==16&&a!==17&&a!==18){
+ }else if(a!==11&&a!==16&&a!==17&&a!==18&&a!==19){
   const [cx,cz]=centre(a),z=cz-(a===1?22:a===2?18:20)
   const c=[0,0xf8ba44,0x5e9f98,0xf7dbc2,0,0,0,0xc07d5d,0xf8dca2,0x729499,0xc8d381,0xffc160,0x85c6c8,0,0xb27048,0xd5955e][a]
   const rail=[8,14,15].includes(a)
@@ -138,6 +138,6 @@ function surround(dt){
  if(ambientWait>0||submerged||motor)return
  ambientWait=7+Math.random()*8
  if([8,15,4].includes(g.area)){tone(289,.92,.018,0,.975);tone(361,.85,.012,.04,.97)}
- else if([0,2,5,6,17,18].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
+ else if([0,2,5,6,17,18,19].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
  else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
 }

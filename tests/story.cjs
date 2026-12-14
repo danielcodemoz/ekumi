@@ -29,7 +29,7 @@ function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' 
 function journey(i){hit(5,'q-go'+i)}
 function checkpoint(v){console.log(v,game.area,mission()[0],game.coins);assert.equal(mission()[0],v)}
 function scout(){
- for(let area=0;area<19;area++){
+ for(let area=0;area<20;area++){
   if(area!==game.area)travel(area)
   const x=game.x,z=game.z
   for(let i=0;i<6;i++){
@@ -198,6 +198,56 @@ for(const route23 of [3,4]){
   click('ih-tour');click('play');hit(9,'play')
   console.log('PASS S37/S38 · attribution, no duplicate payment, photograph, privacy, album')
  }
+ const old26=structuredClone(game)
+ for(const k in maxixeDefaults())delete old26[k]
+ assert(valid(old26)&&old26.sealed===0)
+ game=old26;show('play');hit(5,'mx-sail');assert.equal(mode,'passage');click('mx-land')
+ assert.equal(game.area,19);assert.equal(nearest(),4)
+ hit(4,'mx-sail');passageFrame(12,13);assert.equal(game.area,18)
+ journey(19);assert.equal(mode,'play')
+ show('map');for(const pin of [10,11]){act('mark'+pin);assert.equal(chosen,pin)}show('play')
+ const bright=route23===3
+ game.invite=bright?1:2
+ game.dayMinute=bright?719:970
+ hit(0,'mx-book');click('play');hit(0,'mx-take')
+ hit(1,'mx-open');assert.equal(game.sealed,1);click('mx-send')
+ assert(ui.innerHTML.length>0);hit(2,'mx-address');assert.equal(game.sealed,3);click('mx-agree')
+ assert(!valid({...game,reply:1}))
+ if(bright){
+  game.dayMinute=(game.callPeriod+1)*360%1440;checkReply(game);assert(callReady(game))
+  journey(18);journey(19);hit(3,'mx-alone')
+ }else{
+  hit(3,'mx-wait');click('mx-together')
+ }
+ checkpoint(26);assert.equal(game.reply,bright?1:2);click('book');assert(ui.innerHTML.includes(maxixeSummary()));click('play')
+ console.log('PASS M25 · old 0.26, ferry and bus, branching, consent, wait and resume')
+ const before40=structuredClone(game)
+ if(bright){
+  hit(8,'l-job18');click('l-follow');hit(8,null,true);click('mx-reserve')
+  click('mx-seat3');click('mx-seated');assert.equal(game.progress,1);click('mx-seat3')
+  for(const j of [0,1,2,4,5,6])click('mx-seat'+j)
+  click('play');hit(8,null,true);click('mx-seated');click('mx-door');click('mx-shelf')
+  assert(game.errands&bandBit);maxixeFrame(.07,1);click('mx-end');click('mx-key2');click('mx-again')
+  for(let k=0;k<240;k++)maxixeFrame(.05,k*.05)
+  assert.equal(mode,'mxRoom');click('play')
+ }
+ for(const r of (bright?[1,3]:[2])){
+  if(r===3){game=structuredClone(before40);show('play')}
+  game.dayMinute=r===2?900:510
+  const money40=game.coins
+  hit(9,'l-job19');click('l-follow');hit(9,null,true)
+  click(r===2?'mx-a':'mx-b');assert.equal(game.progress,0)
+  click(['','mx-a','mx-b','mx-cart'][r])
+  assert.equal(game.iceRoute,r)
+  for(const j of r===2?[11,10]:[10,11]){
+   hit(j,null,true);click('mx-receipt');assert(valid(structuredClone(game)))
+  }
+  hit(9,null,true);click('mx-paid');assert.equal(game.coins,money40+105);assert(game.errands&iceBit)
+  click('play');hit(9,'play');assert.equal(game.coins,money40+105)
+  game.meals=1;game.food=17;show('pack');click('z-meal');assert.equal(game.food,77);click('play')
+ }
+ console.log('PASS S39/S40 · chairs, rehearsal, timed routes, cart, one reward, cooler')
+
 
 
  journey(15)
@@ -212,7 +262,7 @@ for(let j=0;j<5;j++){
 }
 assert.equal(mode,'finalGoal');assert.equal(game.best,5);click('d-start');click('play');assert(!shootout&&valid(game))
 console.log('PASS M20, two choices, v0.8 migration, penalty shootout')
-console.log('PASS Act II, evidence, 10 decisions, 19 regions');scout()
+console.log('PASS Act II, evidence, 10 decisions, 20 regions');scout()
 
 const previous=structuredClone(game)
 game=fresh()
@@ -270,12 +320,12 @@ for(const i of postOrder){
  click('l-letters');en=true;show('letters');click('l-read'+i)
  assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
 }
-assert.equal(game.letters,524287);assert(valid(game));assert(!valid({...game,letters:524288}))
+assert.equal(game.letters,1048575);assert(valid(game));assert(!valid({...game,letters:1048576}))
 for(const [i,x,z] of [[0,4,22],[2,66,15],[5,1,73],[6,1,73],[17,0,70]]){
  travel(i);game.x=x;game.z=z;assert(free(x,z)&&swimming());advance(.05)
  click('l-depth');advance(.05);assert(submerged&&shoal.visible&&valid(game));click('l-depth');assert(!submerged)
 }
-console.log('PASS 19 papers PT/EN and 5 dive spots')
+console.log('PASS 20 papers PT/EN and 5 dive spots')
 park();surfaceNow();game=fresh();show('play')
 for(let [i,[a,x,z]] of toolsAt.entries()){
  if(game.area!==a)travel(a)
@@ -295,13 +345,13 @@ const pre16=structuredClone(game)
 for(const k in dailyDefaults())delete pre16[k]
 assert(valid(pre16));assert.equal(pre16.air,100);assert.equal(pre16.wear[2],100)
 assert(!valid({...game,hp:101}));assert(!valid({...game,stock:[-1]}))
-for(let a=0;a<19;a++){
+for(let a=0;a<20;a++){
  if(game.area!==a)travel(a)
  fleetArea=-1;advance(.01)
  assert(roadside.slice(1).every(o=>o.visible),'fleet '+a)
  assert(valid(game),'area '+a)
 }
-console.log('PASS 0.9 migration, 19 fleets, malformed vital signs')
+console.log('PASS 0.9 migration, 20 fleets, malformed vital signs')
 game=fresh();travel(3);game.kit=1;game.x=57;game.z=-70;advance(.01);fieldUse()
 assert.equal(game.wear[0],95);assert.equal(game.loot.length,1)
 workTick(.6);assert.equal(game.wood,4);assert.equal(game.loot.length,0)
@@ -310,7 +360,7 @@ show('equipment');workAct('service');assert.equal(game.wear[0],100)
 show('play');wildTick(.01);game.x=bushPig.o.position.x;game.z=bushPig.o.position.z;wildTick(.01);assert(game.hp<100)
 assert(valid(game));console.log('PASS drops, regrowth, wear, wildlife')
 game=fresh();show('play');park()
-for(let i=0;i<19;i++){
+for(let i=0;i<20;i++){
  if(i!==game.area)travel(i)
  let base=[game.x,game.z]
  for(const [j,[x,z]] of locations().entries()){
@@ -333,7 +383,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=25;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=26;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
@@ -371,7 +421,7 @@ for(const bedroom of [1,2]){
 }
 console.log('PASS S33, both raised homes, 140 MT once, ramp, furniture, undo + S34 cues, concert, encore')
 
- console.log('PASS streets, alleys and doors in all 19 areas')
+ console.log('PASS streets, alleys and doors in all 20 areas')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

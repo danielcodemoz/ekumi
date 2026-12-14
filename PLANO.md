@@ -110,4 +110,8 @@ A nova zona costeira prolonga a investigação até à M23. A guia pode assumir 
 
 A M24, «O que a maré devolveu», termina o Acto III. As três placas podem ser lidas por qualquer ordem. As pausas têm equivalentes visuais e a decisão entre o coro e a Amélia a solo fica guardada. A S37 atribui a autoria do refrão e paga 100 MT uma vez. A S38 abre o álbum e o passeio guiado. A carta da Amélia e o postal do Arquivo Sonoro completam a visita.
 
-A M25, «O nome escolhido», abrirá o Acto IV na Maxixe.
+## 0.27 · Maxixe
+
+A M25, «O nome escolhido», abre o Acto IV. A chamada com o Dário fica disponível mesmo depois de mudar de zona ou retomar uma partida. A S39 dá acesso ao ensaio do Félix e a S40 paga 105 MT e desbloqueia a caixa térmica. Os mapas já aceitam pontos de dois algarismos.
+
+A história vai até M25. Há 20 zonas, 25 missões principais, 22 histórias locais e 20 cartas. A próxima etapa prevista é a M26, «Uma dívida antiga», em Xai-Xai.

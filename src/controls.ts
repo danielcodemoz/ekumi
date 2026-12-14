@@ -35,6 +35,7 @@ addEventListener('keydown',e=>{
  if(mode==='penalties'&&!e.repeat&&['ArrowLeft','ArrowRight','Space'].includes(k)){
   e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
  }
+ if(mode==='passage'&&['Escape','KeyE'].includes(k)&&!e.repeat){e.preventDefault();return finishPassage()}
  if(k==='Escape'){
   if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
@@ -237,7 +238,7 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===16&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===17&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -256,7 +257,7 @@ function advance(dt){
   if(stepAllowed(g.x+dx,g.z))g.x+=dx
   if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
- g.seconds+=dt;tickClock(dt)
+ g.seconds+=dt;tickClock(dt);checkReply(g)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
@@ -320,6 +321,8 @@ function frame(ms){
  if(mode==='concert')choirFrame(dt)
  if(lagoon)lagoonFrame(dt,ms*.001)
  if(estuary)estuaryFrame(dt,ms*.001)
+ if(mode==='passage')return passageFrame(dt,ms*.001)
+ if(maxixeScene)maxixeFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
