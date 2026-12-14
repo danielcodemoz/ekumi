@@ -98,4 +98,8 @@ O relógio opcional começa ao usar a cama. Avança durante a exploração e aco
 
 A M21 dá seguimento à escolha do Dondo. A sessão pública começa na rádio. O arquivo guarda a sequência dos discos. O farol permite comparar a faixa de Lichinga. A mesa ou a carrinha alimentam os auscultadores. A via escolhida e a forma de encerrar a sessão ficam no diário. Os testes de história cobrem as duas decisões, o pedido de anonimato e a recuperação de partidas anteriores.
 
-A conversa com Sara na M22, a casa elevada e o concerto das janelas permanecem no plano.
+## 0.24 · A segunda gravação
+
+A M22 reúne três provas na Beira e dá ao jogador duas maneiras de responder à Sara. A S33 abre no Pomar uma planta elevada com duas disposições. A S34 leva o coro às varandas da rádio e permite rever o concerto. O progresso de cada trabalho é independente do desfecho da reportagem.
+
+A seguir vem a M23, «A bóia de vidro», em Vilankulo. Esta etapa ainda não faz parte do jogo.

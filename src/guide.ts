@@ -2,9 +2,10 @@
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>21)return L('Já podes visitar as 17 zonas e completar o álbum. A M22 virá numa próxima edição.','Explore all 17 areas and fill your album. M22 is planned for a later release.')
+ if(m>22)return L('Já podes visitar as 17 zonas e completar o álbum. A M23 virá numa próxima edição.','Explore all 17 areas and fill your album. M23 is planned for a later release.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
  if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
+ if(m===22)return saraHint(i)
  if(m===21)return beiraHint(i)
  if(m===20)return dondoHint(i)
  if(m===19)return manicaHint(i)
@@ -21,7 +22,7 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>21
+ const g=game,[m,a,i,goal]=mission(),finished=m>22
  return '<div class="current"><strong>'+ (finished?L('Acto III · Até à Beira','Act III · Through Beira'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+

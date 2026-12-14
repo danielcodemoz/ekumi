@@ -17,7 +17,7 @@ function furnish(x,y,z,t,style=0,preview=false){
  const c=paint||palette[t],open=t===9&&game.openDoors.includes(x+','+z)
  if(!preview&&y<2&&!open&&t!==15){
   const id=x*256+z
-  if(y===0&&(shape===1||shape===2||shape===7))deckCells.set(id,style)
+  if(y===0&&(shape===1||shape===2||shape===7||shape===8||shape===9))deckCells.set(id,style)
   else busy.add(id)
  }
  function box(u,v,a,w,h,d,col=c){b(x+u*cos(theta)+a*sin(theta),y+v,z+a*cos(theta)-u*sin(theta),w,h,d,col,theta)}
@@ -27,6 +27,11 @@ function furnish(x,y,z,t,style=0,preview=false){
   if(shape===3){box(0,.5,0,.54,.95,.54);for(let j of [.08,.92])box(0,j,0,.81,.16,.81)}
   if(shape===4){box(0,.5,0,.23,1,.23);for(let j of [.29,.73])box(0,j,0,1,.14,.13)}
   if(shape===5)for(let i=0;i<6;i++)box(0,.088+.16*i,.418-i*.166,1.002,.177,.209)
+  if(shape===8){
+   box(0,.43,0,.23,.86,.23,wood);box(0,.1,0,.42,.2,.42,0x827460)
+   box(0,.92,0,.999,.16,.999)
+  }
+  if(shape===9)for(let i=0;i<12;i++)box(0,(i+.5)/12,.45833-i/12,.998,.107,.087)
   if(shape===7){
    const trim=paint&&paint!==palette[t]?palette[t]:0x352238
    box(0,.032,0,.998,.064,.998,trim)

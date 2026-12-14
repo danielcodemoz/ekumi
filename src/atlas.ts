@@ -97,7 +97,7 @@ function makeAtlas(){
    rect(0,83,35,41,'#d8c592');rect(0,83,5,38,'#aaa799')
    rect(-2.5,83,26,3.2,'#13787b');rect(0,83,5,3.5,'#9c5b3a')
    rect(-13,75,4,4,'#c44838');rect(8,87,9,4,'#14817b')
-   rect(3,67,17,4,'#f5efcd');rect(-8,90,4,2,'#c26436')
+   rect(9,72,6.5,4.9,'#198278');rect(3,67,17,4,'#f5efcd');rect(-8,90,4,2,'#c26436')
   }
   if(game.area===15){
    rect(0,84,36,43,'#96ac69');rect(0,84,30,36,'#eca965');rect(0,85,5,36,'#ffda98')
@@ -160,7 +160,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
    const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()

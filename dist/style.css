@@ -283,3 +283,12 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
  .storageHead{font-size:.78em}
  .homeStats b{float:none;display:block}
 }
+
+.bayScore{display:flex;gap:8px;margin:14px 0}
+.bayScore span{flex:1;padding:16px 0;text-align:center;background:#f2dfbd;color:#173831;font-size:1.3em;font-weight:800;border:3px solid transparent}
+.bayScore .now{background:#ffbe35;border-color:#143e3b;animation:bayCue .72s ease-in-out infinite alternate}
+.bayScore .done{background:#136b62;color:white}
+.bayShow{position:absolute;inset:auto 4% 7%;display:flex;gap:10px;align-items:center;justify-content:center;pointer-events:auto}
+.bayShow b{background:#103c40;color:#fff2c9;padding:14px 18px;border-left:5px solid #ffc75a}
+@keyframes bayCue{to{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.bayScore .now{animation:none}}

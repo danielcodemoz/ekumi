@@ -7,7 +7,7 @@ function roomItems(){
  if(building||riding||swimming())return []
  const list=[],seen=new Map()
  for(const [x,y,z,type] of game.blocks){
-  if(y!==0||![11,13,14,17].includes(type))continue
+  if(y!==0&&!(y===1&&deckCells.get(x*256+z)>>6===8&&deckLevel(game.x,game.z)>.85)||![11,13,14,17].includes(type))continue
   const dx=x-game.x,dz=z-game.z,d=Math.hypot(dx,dz)
   if(d>1.85||d>=(seen.get(type)??Infinity))continue
   // Sample the grid up to, but not including, the target piece.
