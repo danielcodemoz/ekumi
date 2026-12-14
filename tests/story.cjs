@@ -21,7 +21,7 @@ function hit(i,action,local=false){
   }
  }
  assert.equal(nearest(),i,JSON.stringify([game.area,i,game.x,game.z,nearest(),path]))
- if(local){assert(sideNear());return click('l-stop')}
+ if(local){assert(sideNear());assert.equal(nearbyActions()[0].id,'l-stop');return click('interact')}
  act('interact')
  if(action)click(action)
 }
@@ -120,7 +120,7 @@ console.log('PASS: navigation, migration and no-purchase crafting')
 game=fresh();park();show('play');let total=500
 for(let i=0;i<12;i++){
  if(game.area!==sideArea(i))travel(sideArea(i))
- if(i===5){click('l-garage');click('l-ride1');assert(riding)}
+ if(i===5){click('quick');click('l-garage');click('l-ride1');assert(riding)}
  click('book');click('l-jobs');click('l-job'+i)
  for(let n=0;n<3;n++){
   click('l-follow');assert.equal(destination(),circuits[i][n])
@@ -138,18 +138,18 @@ game=fresh();show('play');travel(4)
 click('l-phone');click('l-buy');click('l-bank');click('l-loan');act('l-loan')
 assert.equal(game.coins,680);click('l-pay');assert.equal(game.debt,250)
 click('l-full');assert.equal(game.coins,380)
-click('l-loan');show('play');click('l-garage');click('l-ride2');assert.equal(motor,2);assert.equal(game.coins,460)
+click('l-loan');show('play');click('quick');click('l-garage');click('l-ride2');assert.equal(motor,2);assert.equal(game.coins,460)
 keys.add('KeyW');for(let i=0;i<15;i++)advance(.05);keys.clear();assert(game.z<-69.2)
-click('l-ride0');click('l-garage');click('l-ride3');assert.equal(game.garage,1);assert.equal(game.coins,460)
+click('vehicle');click('quick');click('l-garage');click('l-ride3');assert.equal(game.garage,1);assert.equal(game.coins,460)
 game.catchCount++;game.coins+=60;click('l-ride3');assert.equal(motor,3);assert.equal(game.coins,40)
-click('l-ride0');click('l-garage');click('l-ride3');assert.equal(game.coins,40);assert(valid(game))
+click('vehicle');click('quick');click('l-garage');click('l-ride3');assert.equal(game.coins,40);assert(valid(game))
 assert(!valid({...game,coins:41}));assert(!valid({...game,debt:301}))
 console.log('PASS vehicle and bank ledger')
 park();game=fresh();show('play')
 for(const i of postOrder){
  if(i!==game.area)travel(i)
  const [x,z]=mailSpots[i];assert(free(x,z),'paper blocked '+i)
- game.x=x;game.z=z;advance(.01);click('l-pick')
+ game.x=x;game.z=z;advance(.01);click('quick');click('near-l-pick')
  assert(found(i)&&ui.innerHTML.includes(papers()[i][2]))
  click('l-letters');en=true;show('letters');click('l-read'+i)
  assert(ui.innerHTML.includes(papers()[i][2]));en=false;show('play')
@@ -163,12 +163,12 @@ console.log('PASS 16 papers PT/EN and 4 dive spots')
 park();surfaceNow();game=fresh();show('play')
 for(let [i,[a,x,z]] of toolsAt.entries()){
  if(game.area!==a)travel(a)
- game.x=x;game.z=z;assert(free(x,z),'kit '+i);advance(.01);click('l-use');assert(game.kit&(1<<i))
+ game.x=x;game.z=z;assert(free(x,z),'kit '+i);advance(.01);click('quick');click('near-l-use');assert(game.kit&(1<<i))
 }
 for(let [i,[t,a,x,z]] of resources.entries()){
  if(game.area!==a)travel(a)
  game.x=x;game.z=z;assert(free(x,z),'resource '+i);advance(.01)
- game.wood=game.clay=game.fibre=0;click('l-use');assert(game.harvested&(1<<i))
+ game.wood=game.clay=game.fibre=0;click('quick');click('near-l-use');assert(game.harvested&(1<<i))
 }
 travel(0);game.x=-1.45;game.z=16.5;game.first=true;advance(.04);assert(sleeves.visible)
 assert(neighbours());click('l-conduct');click('m-chat');assert.equal(mode,'streetChat');show('play');click('l-conduct');click('l-shove');assert.equal(trustScore(),38)

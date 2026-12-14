@@ -38,8 +38,7 @@ function flutter(){
  envelope.visible=!found(game.area)&&!building
  envelope.position.set(x,1.37+sin(t*2.25)*.11,z)
  envelope.rotation.y=pi-game.yaw;envelope.rotation.z=.07*sin(t)
- const el=by('readnote')
- if(el)el.hidden=!envelope.visible||!nearPaper()
+
 }
 function sealRow(){
  return '<div class="stamps">'+postOrder.map(j=>'<span>'+(found(j)?seal(j):'·')+'</span>').join('')+'</div>'

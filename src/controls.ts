@@ -17,6 +17,14 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='quick'&&k==='KeyE'){
+  if(!e.repeat&&nearbyActions().length){show('play');useNearby()}
+  return
+ }
+ if((mode==='quick'&&k==='KeyQ')||(mode==='paperView'&&k==='KeyE')||(['garage','roadside'].includes(mode)&&k==='KeyF')){
+  if(!e.repeat)show('play')
+  return
+ }
  if(mode==='fainted'){if(k==='Enter')act('z-revive');return}
  if(mode==='arcade')return arcadeKey(e)
  if(mode==='fishing'&&['KeyE','Space'].includes(k)&&!e.repeat){e.preventDefault();return reelFish()}
@@ -43,18 +51,18 @@ addEventListener('keydown',e=>{
    if(tool)return builderAction(tool)
   }
   if(k==='KeyO'&&!building)return shopAct('open')
-  if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyQ'&&!building)return show('quick')
   if(k==='KeyR'&&!building)return switchLight()
   if(k==='KeyK')return workAct('craft')
   if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
   if(k==='KeyN'&&!building)return show('conduct')
-  if(k==='KeyL'&&nearPaper())return act('l-pick')
+  if(k==='KeyL'&&!building&&nearPaper())return act('l-pick')
   if(k==='KeyP'&&!building)return act('l-phone')
   if(k==='KeyT'&&!building)return act(riding?'l-ride0':'l-garage')
   if(k==='KeyC'&&swimming())return act('l-depth')
   if(k==='KeyX'&&game.tracking&&!building)return act('l-stop')
-  if(k==='KeyF')return show('guidebook')
+  if(k==='KeyF'&&!building)return vehicleAction()
   if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
@@ -119,13 +127,94 @@ function release(e){if(drag?.id===e.pointerId){
 }
  if(stickId===e.pointerId){stickId=null;joyX=joyY=0;if(by('stick'))by('stick').firstChild.style.transform=''}}
 addEventListener('pointerup',release);addEventListener('pointercancel',release)
+// Keep the shortcut, touch prompt and menu on the same ordered list.
+// A tracked stop takes precedence. Optional actions remain available through Q.
+function nearbyActions(near=nearest()){
+ if(building)return []
+ const list=[],add=(id,title)=>list.push({id,title})
+ const door=riding?null:nearDoor(),light=riding?null:houseLight()
+ const shop=streetDoor(near),spot=fieldSpot()
+ if(sideNear())add('l-stop',L('Registar paragem','Check in'))
+ if(door)add('w-door',game.openDoors.includes(door[0]+','+door[2])?L('Fechar porta','Close door'):L('Abrir porta','Open door'))
+ if(shop>=0)add('street',businessNames()[shop])
+ if(near>=0)add('story',actionText(near))
+ const paper=!found(game.area)&&nearPaper(),[px,pz]=mailSpots[game.area]
+ const read=()=>add('l-pick',L('Ler carta','Read letter'))
+ const paperFirst=paper&&(!spot||Math.hypot(game.x-px,game.z-pz)<=spot.distance)
+ if(paperFirst)read()
+ if(spot){
+  const {type,i}=spot
+  add('l-use',type?[L('Cortar madeira','Chop wood'),L('Extrair barro','Dig clay'),L('Abrir caixote','Open crate')][resources[i][0]]:L('Recolher ','Collect ')+toolTitle(i))
+ }
+ if(paper&&!paperFirst)read()
+ if(light)add('light-switch',light[4]&SWITCHED_OFF?L('Acender luz','Switch on'):L('Apagar luz','Switch off'))
+ if(neighbours())add('l-conduct',L('Morador','Resident'))
+ return list
+}
+function useNearby(id=''){
+ if(mode!=='play'||building)return
+ const choices=nearbyActions(),item=id?choices.find(c=>c.id===id):choices[0]
+ if(!item)return note(targetText())
+ if(item.id==='story')return interactStory()
+ if(item.id==='street')return openStreet(streetDoor())
+ return act(item.id)
+}
+function vehicleAction(){
+ if(mode!=='play'||building)return
+ if(riding)return rideSelect(0)
+ if(swimming())return note(L('Regressa a terra.','Return to shore.'))
+ if(fleetArea!==game.area)layoutFleet()
+ const i=nearestRide()
+ if(!i)return show('garage')
+ if(!owns(i)&&!hired(i))return fleetAct('local')
+ carChoice=i
+ return fleetAct('drive')
+}
+function refreshActions(near){
+ const choices=nearbyActions(near),el=by('prompt'),more=by('moreActions')
+ const title=choices[0]?.title||''
+ if(el.dataset.title!==title){
+  el.dataset.title=title;el.innerHTML=title?key('E')+title:'';el.hidden=!title
+ }
+ if(more){
+  const count=choices.length-1
+  more.hidden=count<1
+  if(count>0){
+   const hint=choices.slice(1).map(c=>c.title).join(' · ')
+   if(more.title!==hint){more.textContent='+'+count;more.title=hint;more.setAttribute('aria-label',hint)}
+  }
+ }
+ const board=by('board')
+ if(board){
+  if(fleetArea!==game.area)layoutFleet()
+  const i=riding?motor||1:nearestRide()
+  const text=riding?L('Sair','Get off'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
+  board.hidden=swimming()
+  if(board.dataset.title!==text){board.dataset.title=text;board.innerHTML=key('F')+text}
+ }
+}
+function quickPage(){
+ const options=nearbyActions().map(({id,title},i)=>btn('near-'+id,(i?'':key('E'))+title,i?'':'gold')).join('')
+ const links=[
+  ['guidebook',L('Pista','Hint')],['l-jobs',L('Trabalhos','Jobs')],
+  ['book',L('Diário','Journal')],['map',L('Mapa','Map')],
+  ['bag',L('Mochila','Bag')],['z-pack',L('Saúde','Health')],
+  ['l-phone',L('Celular','Phone')],['shop-open',L('Lojas','Shops')],
+  ['l-garage',L('Garagem','Garage')],['l-equipment',L('Utensílios','Tools')],
+  ['w-craft',L('Fabricar','Craft')],['freebuild',L('Construir','Build')]
+ ]
+ return panel(L('Acções','Actions'),(options?'<div class="actionGrid nearbyGrid">'+options+'</div>':'')+
+  '<div class="actionGrid">'+links.map(([id,title])=>btn(id,title)).join('')+'</div>'+
+  '<p class="mini">'+controlHelp()+'</p>'+btn('play',L('Voltar ao jogo','Back to game'),'full gold'),'center quick')
+}
+function controlHelp(){
+ return L('E interage, lê e usa utensílios. F entra ou sai de veículos e abre a garagem à distância. Q mostra as acções. Esc volta ou pausa.','E interacts, reads and uses tools. F gets in or out of vehicles and opens the garage from a distance. Q shows actions. Esc goes back or pauses.')
+}
 function updateHints(){
  radar()
  const near=nearest(),el=by('prompt'),pin=by('pin'),i=destination(),[x,z]=locations()[i]
  if(!el)return
- const shop=streetDoor(near)
- if(shop>=0){el.dataset.near='door';el.innerHTML=key('E')+businessNames()[shop]}
- else if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
+ if(!building)refreshActions(near)
  const corner=route.length>2&&route.slice(1,-1).find(([u,w])=>Math.hypot(u-game.x,w-game.z)>1.55)
  const [u,w]=corner||[x,z]
  v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
@@ -137,11 +226,9 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(u-game.x,game.z-w)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- const checkin=by('checkin'),depth=by('depth')
- if(checkin)checkin.hidden=!sideNear()
+ const depth=by('depth')
  if(depth)depth.hidden=!swimming()
  pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
- el.hidden=building||!!nearDoor()&&!riding
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))

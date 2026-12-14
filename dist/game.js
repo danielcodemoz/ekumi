@@ -2018,13 +2018,13 @@ function sideGoal(){
 function sideText(){
  const g=game,i=g.side-1,a=sideArea(i)
  if(g.area!==a)return label(5)+' → '+region(a)
- return g.progress===3?L('Abre o trabalho e responde.','Open job and answer.'):label(sideGoal())+' · '+(g.progress+1)+'/3 · '+(i===5?L('Bicicleta','Bike'):'X')
+ return g.progress===3?L('Abre o trabalho e responde.','Open job and answer.'):label(sideGoal())+' · '+(g.progress+1)+'/3 · '+(i===5?L('Bicicleta · E','Bike · E'):'E')
 }
 function sideNear(){return game.side&&game.tracking&&game.area===sideArea(game.side-1)&&game.progress<3&&dist(sideGoal())<2.65}
 const feeText=i=>i===11?L('Camisola','Jersey'):i===9?L('Caderno','Sketchbook'):fees[i]+' MT'
 function sidePage(){
  const g=game,i=g.side-1
- if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. X regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. X records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],feeText(j)):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+feeText(j)+'</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
+ if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. E regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. E records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],feeText(j)):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+feeText(j)+'</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
  const r=localStories()[i]
  return panel(localCode(i)+' · '+r[0],'<h2>'+localNames[i]+' · '+region(sideArea(i))+' · '+feeText(i)+'</h2><p>'+r[1]+'</p>'+[0,1].map(j=>g.progress>j?'<blockquote>'+r[j+2]+'</blockquote>':'').join('')+
  (g.progress===3?'<p>'+r[4]+'</p>'+row(btn('l-opt0',r[5]),btn('l-opt1',r[6])):'<p>'+sideText()+'</p>'+btn('l-follow',L('Seguir trabalho','Track job'),'gold full'))+
@@ -2068,7 +2068,7 @@ function lifePage(next){
  if(next==='paperView'||next==='letters')return correspondence(next)
  const g=game
  if(next==='jobs')return sidePage()
- if(next==='garage')return panel(L('Transportes','Transport')+' · '+money(),'<p class="mini">'+L('Usa W e S para acelerar e recuar. A e D viram. T para descer. As viagens entre cidades fazem-se no terminal.','W and S accelerate and reverse. A and D steer. T to get off. Use the terminal for intercity travel.')+'</p>'+
+ if(next==='garage')return panel(L('Transportes','Transport')+' · '+money(),'<p class="mini">'+L('Usa W e S para acelerar e recuar. A e D viram. F para descer. As viagens entre cidades fazem-se no terminal.','W and S accelerate and reverse. A and D steer. F to get off. Use the terminal for intercity travel.')+'</p>'+
  [1,2,3].map(i=>btn('l-ride'+i,vehicleName(i)+' · '+(owns(i)||hired(i)?i===1?L('Grátis','Free'):L('Conduzir','Drive'):L('Comprar','Buy')+' '+price[i]+' MT'),'full')).join('')+closeCard())
  if(next==='phone'){
   if(!g.phone)return panel(L('Loja de celulares','Phone shop')+' · '+money(),'<p>'+L('Banco, câmara e diário no bolso. Disponível em Nampula, Nacala, Quelimane e Tete.','Bank, camera and journal in your pocket. Available in Nampula, Nacala, Quelimane and Tete.')+'</p>'+row(closeCard(),stores.includes(g.area)?btn('l-buy',L('Comprar · 120 MT','Buy · 120 MT'),'gold'):btn('l-route',L('Marcar terminal','Mark terminal'),'gold')))
@@ -2156,8 +2156,7 @@ function flutter(){
  envelope.visible=!found(game.area)&&!building
  envelope.position.set(x,1.37+sin(t*2.25)*.11,z)
  envelope.rotation.y=pi-game.yaw;envelope.rotation.z=.07*sin(t)
- const el=by('readnote')
- if(el)el.hidden=!envelope.visible||!nearPaper()
+
 }
 function sealRow(){
  return '<div class="stamps">'+postOrder.map(j=>'<span>'+(found(j)?seal(j):'·')+'</span>').join('')+'</div>'
@@ -2220,7 +2219,7 @@ function fieldSpot(){
  let best=null,d=2.3
  function add(id,x,z,i,type){
   const dst=Math.hypot(game.x-x,game.z-z)
-  if(id===game.area&&dst<d){best={i,type};d=dst}
+  if(id===game.area&&dst<d){best={i,type,distance:dst};d=dst}
  }
  toolsAt.forEach(([id,x,z],i)=>{if(!(game.kit&(1<<i)))add(id,x,z,i,0)})
  resources.forEach(([,id,x,z],i)=>{if(!(game.harvested&(1<<i)))add(id,x,z,i,1)})
@@ -2256,7 +2255,7 @@ function neighbours(){
 const trustScore=()=>clamp(50+respect()+game.conduct,0,100)
 function fieldPage(next){
  const g=game
- if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com U. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press U to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
+ if(next==='equipment')return panel(L('Utensílios','Tools'),'<p>'+L('Abre as malas verdes com E. Usa a mesma tecla junto de uma árvore com faixa amarela, de um monte de barro ou de um caixote marcado.','Press E to open green cases. Use the same key by a yellow-banded tree, a clay mound or a marked crate.')+'</p>'+
  toolsAt.map(([id,x,z],i)=>line((g.kit&(1<<i)?'✓ ':'')+toolTitle(i)+(i<3&&g.kit&(1<<i)?' · '+g.wear[i]+'%':''),region(id)+' · '+[L('Junto ao terminal','Near departures'),L('A seguir ao cais','Past the pier'),L('Frente à oficina','Opposite the workshop'),L('A norte do terminal','North of departures')][i])).join('')+
  '<p>'+L('Madeira','Wood')+' '+g.wood+'/12 · '+L('Argila','Clay')+' '+g.clay+'/6 · '+L('Fibra','Fibre')+' '+g.fibre+'/6</p>'+btn('w-service',L('Manutenção gratuita dos utensílios','Free tool maintenance'),'full')+row(closeCard(),btn('bag',L('Mochila','Bag'))))
  if(next==='conduct'){
@@ -2326,15 +2325,7 @@ function fieldFrame(dt){
   o.rotation.z=resources[i][0]===0?t*t*1.5:0
   o.scale.setScalar(1-t*t*.78)
  })
- const use=by('usekit'),person=by('person'),spot=fieldSpot()
- if(use){
-  use.hidden=!spot
-  if(spot){
-   const {i,type}=spot,tag=type?propName(resources[i][0]):toolTitle(i)
-   if(use.dataset.tag!==tag){use.dataset.tag=tag;use.innerHTML=key('U')+tag}
-  }
- }
- if(person)person.hidden=!neighbours()
+
 }
 
 // Each vehicle shares a single batch, including the wheel rims and glass.
@@ -2545,7 +2536,7 @@ function canteenMission(g){
  ][i]]
 }
 function manicaHint(i){
- return [L('A partir do terminal, segue pela avenida. Entra pela porta à esquerda, debaixo do letreiro verde. Desce do veículo com T.','From the terminal, follow the avenue. Walk through the doorway on the left under the green sign. Press T to dismount.'),
+ return [L('A partir do terminal, segue pela avenida. Entra pela porta à esquerda, debaixo do letreiro verde. Desce do veículo com F.','From the terminal, follow the avenue. Walk through the doorway on the left under the green sign. Press F to dismount.'),
  L('A balança está junto das laranjas, debaixo do toldo às riscas.','The scales are by the oranges under the striped awning.'),
  L('Entra na escola à direita. A Lídia guardou o desenho num cavalete.','Walk into the school on the right. Lídia kept the drawing on an easel.'),
  L('Regressa à cantina. Passa pela Paula e olha para o fundo à esquerda.','Back in the canteen, walk past Paula to the far left corner.')][i]
@@ -3097,8 +3088,8 @@ function charge(cost){
 }
 function vitalHUD(){
  const bars=['hp','food','energy','air'].map((n,i)=>'<span id="bar'+n+'" class="metric '+n+'"><b>'+['♥','◆','ϟ','O₂'][i]+'</b><i><em id="val'+n+'"></em></i><small id="num'+n+'"></small></span>').join('')
- return '<button hidden id="doorKey" data-act="w-door">'+L('Porta','Door')+'</button><button class="healthBox" data-act="z-pack" aria-label="'+L('Saúde, fome, energia e oxigénio','Health, hunger, energy and oxygen')+'">'+bars+'</button><div id="hurt"></div><output id="danger" hidden></output>'+
- (building?'':'<div class="district">'+btn('shop-open',key('O')+L('Lojas','Shops'))+'<button hidden id="board" data-act="car-local"></button></div>')
+ return '<button class="healthBox" data-act="z-pack" aria-label="'+L('Saúde, fome, energia e oxigénio','Health, hunger, energy and oxygen')+'">'+bars+'</button><div id="hurt"></div><output id="danger" hidden></output>'+
+ (building?'':'<div class="district">'+btn('quick',key('Q')+L('Acções','Actions'))+'</div>')
 }
 function dailyPage(n){
  const g=game
@@ -3318,31 +3309,13 @@ function workTick(dt){
   source.intensity=s&FITTED?6.2:5.2
  }
  lightAt(lamp,first);lightAt(roomLamp,second)
- const lightButton=by('homeSwitch')
- if(lightButton){
-  const nearestLight=houseLight()
-  lightButton.hidden=!nearestLight||riding
-  if(nearestLight){
-   const txt=nearestLight[4]&SWITCHED_OFF?L('R · Acender','R · Light on'):L('R · Apagar','R · Light off')
-   if(lightButton.textContent!==txt)lightButton.textContent=txt
-  }
- }
- const door=by('doorKey')
- if(door){
-  const d=nearDoor()
-  door.hidden=!d||riding||building
-  if(d){
-   const label=g.openDoors.includes(d[0]+','+d[2])?L('E · Fechar porta','E · Close door'):L('E · Abrir porta','E · Open door')
-   if(door.textContent!==label)door.textContent=label
-  }
- }
  const meter=by('chip')
  if(meter)meter.style.width=(chip&&chip.id===hitIndex?100*chip.hits/chip.need:0)+'%'
 }
 function workPage(n){
  if(n!=='craft')return ''
  const g=game
- return panel(L('Bancada de trabalho','Workbench'),'<p>'+mats.map((k,i)=>supplyNames()[i]+' '+g[k]).join(' · ')+'</p><p class="mini">'+L('Usa U nas marcas, aproxima-te do material e fabrica aqui. G abre a construção. Z troca de barra. O martelo acelera a remoção.','Press U at marked resources, approach the drop and craft here. G builds, Z switches bars. A hammer speeds removal.')+'</p>'+
+ return panel(L('Bancada de trabalho','Workbench'),'<p>'+mats.map((k,i)=>supplyNames()[i]+' '+g[k]).join(' · ')+'</p><p class="mini">'+L('Usa E nas marcas, aproxima-te do material e fabrica aqui. G abre a construção. Z troca de barra. O martelo acelera a remoção.','Press E at marked resources, approach the drop and craft here. G builds, Z switches bars. A hammer speeds removal.')+'</p>'+
  recipes.map((recipe,i)=>btn('w-make'+i,materialName(i+9)+' × '+g.stock[i]+'<small>'+recipe.map((n,j)=>n?n+' '+supplyNames()[j]:'').filter(Boolean).join(' · ')+'</small>','full job')).join('')+
  row(closeCard(),btn('l-equipment',L('Utensílios','Tools'))))
 }
@@ -3506,7 +3479,7 @@ function openStreet(id){
 }
 function arcadeKey(e){
  if(e.code==='Escape')return show('play')
- if(e.code==='KeyE'||e.code==='Enter')return shopId===12?(e.repeat||visitAct('look')):shopAct('counter')
+ if(e.code==='KeyE'||e.code==='Enter')return e.repeat?undefined:shopId===12?visitAct('look'):shopAct('counter')
  keys.add(e.code)
 }
 function arcadeFrame(dt){
@@ -3523,7 +3496,7 @@ function arcadeFrame(dt){
  cam.updateProjectionMatrix();renderer.render(root,cam)
 }
 
-// A local hire expires when crossing a region boundary. Private vehicles can be recalled with T.
+// A local hire expires when crossing a region boundary. Private vehicles can be recalled from the garage.
 let fleetArea=-1,carChoice=0
 const hireFees=[0,0,24,45],roadside=[null,bicycle.clone(),scooter.clone(),auto.clone()]
 for(const o of roadside.slice(1)){scene.add(o);o.visible=false}
@@ -3533,7 +3506,7 @@ function dismount(){
  const g=game,id=motor||1
  g.parked=g.parked.filter(p=>p[0]!==id);g.parked.push([id,g.area,g.x,g.z,g.yaw])
  park();fleetArea=-1
- for(const a of [1,-1]){const x=g.x+a*1.53*cos(g.yaw),z=g.z+a*1.53*sin(g.yaw)
+ for(const a of [1,-1]){const x=g.x+a*1.1*cos(g.yaw),z=g.z+a*1.1*sin(g.yaw)
   if(free(x,z)&&!seaAt(g.area,x,z)){g.x=x;g.z=z;break}}
  noiseHit(.18,.07,500)
 }
@@ -3565,7 +3538,7 @@ function nearestRide(){
 function fleetPage(n){
  if(n!=='roadside')return ''
  const i=carChoice
- return panel(vehicleName(i)+' · '+money(),'<p class="mini">'+L('Y ou T para sair. A renda termina quando sais da zona ou alugas outro veículo.','Y or T to get out. A rental ends when leaving the area or hiring another vehicle.')+'</p>'+
+ return panel(vehicleName(i)+' · '+money(),'<p class="mini">'+L('F para sair. A renda termina quando sais da zona ou alugas outro veículo.','F to get out. A rental ends when leaving the area or hiring another vehicle.')+'</p>'+
  (owns(i)||hired(i)?btn('car-drive',L('Entrar','Get in'),'gold full'):btn('car-rent',L('Alugar','Hire')+' · '+hireFees[i]+' MT','gold full')+btn('car-buy',L('Comprar','Buy')+' · '+price[i]+' MT','full'))+closeCard())
 }
 function fleetAct(a){
@@ -3576,7 +3549,9 @@ function fleetAct(a){
   return show('roadside')
  }
  const g=game,i=carChoice
- if(mode!=='roadside'||i!==nearestRide()||!i)return
+ const direct=mode==='play'&&a==='drive'&&!riding&&!building&&!swimming()
+ if((mode!=='roadside'&&!direct)||!i||i!==nearestRide())return
+ if(a==='drive'&&!owns(i)&&!hired(i))return
  const {position:p,rotation:r}=roadside[i],y=pi-r.y
  if(!clearRide(p.x,p.z,y,i))return
  if(a==='rent'&&!owns(i)&&!hired(i)){if(!charge(hireFees[i]))return;g.rental=i;g.leaseArea=g.area}
@@ -3597,14 +3572,12 @@ function fleetTick(dt){
  const g=game
  if(fleetArea!==g.area)layoutFleet()
  if(riding)roadside[motor||1].visible=false
- const i=riding?motor||1:nearestRide(),e=by('board')
- if(e){e.hidden=!i||swimming();if(i)e.textContent='Y · '+(riding?L('Sair','Exit'):vehicleName(i))}
  if(!motor)return
  const speed=Math.abs(throttle)
  g.fuel=Math.max(0,g.fuel-speed*dt*(motor===3?.048:.028))
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
- if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('T → O · Oficina / combustível','T → O · Service / fuel'))
+ if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
 }
 
 // Two low-poly roaming species. Danger requires close contact and stops at the shoreline.
@@ -5151,7 +5124,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.20 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.21 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -5207,27 +5180,26 @@ function show(next){
  }else if(next==='play'){
   let title=waypoint>=0?region()+' · '+spotName(waypoint):s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
   html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone">'+money()+'<small>'+key('P')+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':btn(riding?'l-ride0':'l-garage',key('T')+(riding?L('Descer','Get off'):L('Garagem','Garage'))))+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
-  if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button>'+(s.tracking?'<button hidden class="jobstop" id="checkin" data-act="l-stop">'+key('X')+L('Registar','Check in')+'</button>':'')+'<button hidden id="readnote" data-act="l-pick">'+key('L')+L('Ler carta','Read letter')+'</button><output id="speedo" hidden></output>'
-  if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button><div class="nearby"><button hidden id="usekit" data-act="l-use"></button><button hidden id="person" data-act="l-conduct">'+key('N')+L('Morador','Resident')+'</button></div>'
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':'<button id="board" data-act="vehicle"></button>')+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><div class="contextDock"><button hidden class="gold" id="prompt" data-act="interact"></button><button hidden id="moreActions" data-act="more" aria-label="'+L('Mais acções','More actions')+'"></button></div><div class="touch" id="stick"><i></i></div>'
+  if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button><output id="speedo" hidden></output>'
+  if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button>'
   html+=vitalHUD()
-  if(!building)html+='<button hidden id="homeSwitch" data-act="light-switch"></button>'
   if(building)html+=buildBar()
-  if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar   /   Arrasta para olhar','Move   /   Drag to look')+'</div>'
+  if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar · E Interagir · F Veículos · Q Acções','Move · E Interact · F Vehicles · Q Actions')+'</div>'
  }else if(next==='build'){
   const pieces=[L('Piso','Floor'),L('Parede','Wall'),L('Fachada','Front'),L('Telhado','Roof')]
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
-  html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.20 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.21 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
-  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+L('WASD ou setas para andar. Shift para correr, espaço para saltar. Arrasta para olhar. E para interagir, B para construir, M para o mapa e I para a mochila. V muda a vista, G activa os blocos e H oculta o painel. J abre o diário, F mostra a pista, X regista paragens, L lê, U usa utensílios, N mostra o respeito, T abre transportes, P abre o celular e C mergulha ou sobe.','WASD or arrows to walk. Shift to run, space to jump. Drag to look. E to interact, B to build, M for map and I for bag. V changes view, G toggles blocks and H hides the HUD. J opens the journal, F gives hints, X logs stops, L reads, U uses tools, N shows respect, T opens transport, P opens the phone and C dives or surfaces.')+'</p>'+back())
+  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
-  if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',key('U')+L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
+  if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
@@ -5239,6 +5211,7 @@ function show(next){
  if(hero&&next!=='phone')hero.root.visible=next==='sailing'||next!=='build'&&(!building&&!game.first||next==='create')
  homePreview.visible=next==='build'
  if(next==='create')relight()
+ if(next==='quick')document.querySelector('.quick button')?.focus({preventScroll:true})
  if(next==='play'){luggage.visible=!s.bagFound;refreshWorld();delivery.visible=s.jobs>0;updateHints()}
  fit()
 }
@@ -5250,6 +5223,9 @@ function start(i){
 function interact(){
  const shop=streetDoor();if(shop>=0)return openStreet(shop)
  if(nearDoor()&&!riding)return workAct('door')
+ return interactStory()
+}
+function interactStory(){
  const s=game,i=nearest();if(waypoint===i)waypoint=-1
  if(i<0)return note(targetText())
  if(i===hallIndex()){dismount();return openStreet(12)}
@@ -5294,6 +5270,9 @@ function editBuild(action){
 }
 function act(a){
  if(mode==='fainted'&&a!=='z-revive')return
+ if(mode==='quick'&&a.startsWith('near-')){
+  show('play');return useNearby(a.slice(5))
+ }
  if(a.startsWith('b-'))return builderAction(a.slice(2))
  if(a.startsWith('hall-'))return visitAct(a.slice(5))
  if(a.startsWith('z-'))return dailyAct(a.slice(2))
@@ -5333,7 +5312,9 @@ function act(a){
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
  case 'rotate':createRot+=pi/2;return
  case 'begin':signal();save();chime(true);start(slot);advance(0);return show('arrival')
- case 'interact':return interact()
+ case 'interact':return useNearby()
+ case 'vehicle':return vehicleAction()
+ case 'more':return show('quick')
  case 'track':return followStory()
  case 'stay':s.legacy=false;return keep()
  case 'prologue':s.legacy=false;s.roam=false;return s.area===2?keep():travel(2)
@@ -5387,6 +5368,14 @@ addEventListener('keydown',e=>{
  }
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
+ if(mode==='quick'&&k==='KeyE'){
+  if(!e.repeat&&nearbyActions().length){show('play');useNearby()}
+  return
+ }
+ if((mode==='quick'&&k==='KeyQ')||(mode==='paperView'&&k==='KeyE')||(['garage','roadside'].includes(mode)&&k==='KeyF')){
+  if(!e.repeat)show('play')
+  return
+ }
  if(mode==='fainted'){if(k==='Enter')act('z-revive');return}
  if(mode==='arcade')return arcadeKey(e)
  if(mode==='fishing'&&['KeyE','Space'].includes(k)&&!e.repeat){e.preventDefault();return reelFish()}
@@ -5413,18 +5402,18 @@ addEventListener('keydown',e=>{
    if(tool)return builderAction(tool)
   }
   if(k==='KeyO'&&!building)return shopAct('open')
-  if(k==='KeyQ'&&!building)return dailyAct('pack')
+  if(k==='KeyQ'&&!building)return show('quick')
   if(k==='KeyR'&&!building)return switchLight()
   if(k==='KeyK')return workAct('craft')
   if(k==='KeyY'&&!building)return fleetAct('local')
   if(k==='KeyU'&&!building)return fieldUse()
   if(k==='KeyN'&&!building)return show('conduct')
-  if(k==='KeyL'&&nearPaper())return act('l-pick')
+  if(k==='KeyL'&&!building&&nearPaper())return act('l-pick')
   if(k==='KeyP'&&!building)return act('l-phone')
   if(k==='KeyT'&&!building)return act(riding?'l-ride0':'l-garage')
   if(k==='KeyC'&&swimming())return act('l-depth')
   if(k==='KeyX'&&game.tracking&&!building)return act('l-stop')
-  if(k==='KeyF')return show('guidebook')
+  if(k==='KeyF'&&!building)return vehicleAction()
   if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
   if(k==='KeyV')return act('view')
@@ -5489,13 +5478,94 @@ function release(e){if(drag?.id===e.pointerId){
 }
  if(stickId===e.pointerId){stickId=null;joyX=joyY=0;if(by('stick'))by('stick').firstChild.style.transform=''}}
 addEventListener('pointerup',release);addEventListener('pointercancel',release)
+// Keep the shortcut, touch prompt and menu on the same ordered list.
+// A tracked stop takes precedence. Optional actions remain available through Q.
+function nearbyActions(near=nearest()){
+ if(building)return []
+ const list=[],add=(id,title)=>list.push({id,title})
+ const door=riding?null:nearDoor(),light=riding?null:houseLight()
+ const shop=streetDoor(near),spot=fieldSpot()
+ if(sideNear())add('l-stop',L('Registar paragem','Check in'))
+ if(door)add('w-door',game.openDoors.includes(door[0]+','+door[2])?L('Fechar porta','Close door'):L('Abrir porta','Open door'))
+ if(shop>=0)add('street',businessNames()[shop])
+ if(near>=0)add('story',actionText(near))
+ const paper=!found(game.area)&&nearPaper(),[px,pz]=mailSpots[game.area]
+ const read=()=>add('l-pick',L('Ler carta','Read letter'))
+ const paperFirst=paper&&(!spot||Math.hypot(game.x-px,game.z-pz)<=spot.distance)
+ if(paperFirst)read()
+ if(spot){
+  const {type,i}=spot
+  add('l-use',type?[L('Cortar madeira','Chop wood'),L('Extrair barro','Dig clay'),L('Abrir caixote','Open crate')][resources[i][0]]:L('Recolher ','Collect ')+toolTitle(i))
+ }
+ if(paper&&!paperFirst)read()
+ if(light)add('light-switch',light[4]&SWITCHED_OFF?L('Acender luz','Switch on'):L('Apagar luz','Switch off'))
+ if(neighbours())add('l-conduct',L('Morador','Resident'))
+ return list
+}
+function useNearby(id=''){
+ if(mode!=='play'||building)return
+ const choices=nearbyActions(),item=id?choices.find(c=>c.id===id):choices[0]
+ if(!item)return note(targetText())
+ if(item.id==='story')return interactStory()
+ if(item.id==='street')return openStreet(streetDoor())
+ return act(item.id)
+}
+function vehicleAction(){
+ if(mode!=='play'||building)return
+ if(riding)return rideSelect(0)
+ if(swimming())return note(L('Regressa a terra.','Return to shore.'))
+ if(fleetArea!==game.area)layoutFleet()
+ const i=nearestRide()
+ if(!i)return show('garage')
+ if(!owns(i)&&!hired(i))return fleetAct('local')
+ carChoice=i
+ return fleetAct('drive')
+}
+function refreshActions(near){
+ const choices=nearbyActions(near),el=by('prompt'),more=by('moreActions')
+ const title=choices[0]?.title||''
+ if(el.dataset.title!==title){
+  el.dataset.title=title;el.innerHTML=title?key('E')+title:'';el.hidden=!title
+ }
+ if(more){
+  const count=choices.length-1
+  more.hidden=count<1
+  if(count>0){
+   const hint=choices.slice(1).map(c=>c.title).join(' · ')
+   if(more.title!==hint){more.textContent='+'+count;more.title=hint;more.setAttribute('aria-label',hint)}
+  }
+ }
+ const board=by('board')
+ if(board){
+  if(fleetArea!==game.area)layoutFleet()
+  const i=riding?motor||1:nearestRide()
+  const text=riding?L('Sair','Get off'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
+  board.hidden=swimming()
+  if(board.dataset.title!==text){board.dataset.title=text;board.innerHTML=key('F')+text}
+ }
+}
+function quickPage(){
+ const options=nearbyActions().map(({id,title},i)=>btn('near-'+id,(i?'':key('E'))+title,i?'':'gold')).join('')
+ const links=[
+  ['guidebook',L('Pista','Hint')],['l-jobs',L('Trabalhos','Jobs')],
+  ['book',L('Diário','Journal')],['map',L('Mapa','Map')],
+  ['bag',L('Mochila','Bag')],['z-pack',L('Saúde','Health')],
+  ['l-phone',L('Celular','Phone')],['shop-open',L('Lojas','Shops')],
+  ['l-garage',L('Garagem','Garage')],['l-equipment',L('Utensílios','Tools')],
+  ['w-craft',L('Fabricar','Craft')],['freebuild',L('Construir','Build')]
+ ]
+ return panel(L('Acções','Actions'),(options?'<div class="actionGrid nearbyGrid">'+options+'</div>':'')+
+  '<div class="actionGrid">'+links.map(([id,title])=>btn(id,title)).join('')+'</div>'+
+  '<p class="mini">'+controlHelp()+'</p>'+btn('play',L('Voltar ao jogo','Back to game'),'full gold'),'center quick')
+}
+function controlHelp(){
+ return L('E interage, lê e usa utensílios. F entra ou sai de veículos e abre a garagem à distância. Q mostra as acções. Esc volta ou pausa.','E interacts, reads and uses tools. F gets in or out of vehicles and opens the garage from a distance. Q shows actions. Esc goes back or pauses.')
+}
 function updateHints(){
  radar()
  const near=nearest(),el=by('prompt'),pin=by('pin'),i=destination(),[x,z]=locations()[i]
  if(!el)return
- const shop=streetDoor(near)
- if(shop>=0){el.dataset.near='door';el.innerHTML=key('E')+businessNames()[shop]}
- else if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
+ if(!building)refreshActions(near)
  const corner=route.length>2&&route.slice(1,-1).find(([u,w])=>Math.hypot(u-game.x,w-game.z)>1.55)
  const [u,w]=corner||[x,z]
  v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
@@ -5507,11 +5577,9 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(u-game.x,game.z-w)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- const checkin=by('checkin'),depth=by('depth')
- if(checkin)checkin.hidden=!sideNear()
+ const depth=by('depth')
  if(depth)depth.hidden=!swimming()
  pin.hidden=!game.tracking&&game.reports===12&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
- el.hidden=building||!!nearDoor()&&!riding
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
