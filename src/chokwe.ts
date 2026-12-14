@@ -8,7 +8,7 @@ function validCk(g){
  const whole=(x,n)=>Number.isInteger(x)&&x>=0&&x<=n
  const water=!!(g.errands&ckWater),brand=!!(g.errands&ckBrand)
  return [0,1,3,7,15].includes(g.dishes)&&(!g.dishes||g.reports>=18)&&
- (g.dishes===15)===(g.reports===19)&&whole(g.bulletin,2)&&!!g.bulletin===!!g.dishes&&
+ (g.dishes===15)===(g.reports>=19)&&whole(g.bulletin,2)&&!!g.bulletin===!!g.dishes&&
  whole(g.teams,3)&&(!g.teams||g.dishes>=7)&&(g.dishes!==15||g.teams===3)&&
  typeof g.cloudPhoto==='boolean'&&typeof g.turns==='string'&&/^[ABC]{0,6}$/.test(g.turns)&&
  (water?ckDry(g.turns):!g.turns||g.side===23&&g.progress===4)&&
@@ -96,7 +96,7 @@ function ckPage(n){
   return card(n==='ckPrint'?L('Oficina de impressão','Print shop'):ckLogo(g),n==='ckPrint'?L('Escolhe com os produtores um símbolo grande para o saco.','Pick a large symbol with the growers.'):L('Leva um saco de cada vez à feira. Usa F no tractor para recolher arroz.','Take one sack to each fair. Use F at the tractor to collect rice.'),pack+(n==='ckPrint'?row(btn('ck-tri',L('▲ Triângulo','▲ Triangle')),btn('ck-gem',L('◆ Losango','◆ Diamond')))+(g.emblem?act('print',L('Imprimir','Print'),true):''):line(L('Feiras com preço garantido','Fixed-price fairs'),(3-g.fairs)+'/3')))
  }
  if(n==='ckField')return card('Tractor · '+ckCount(g)+'/3',L('Recolhe os três molhos dourados com WASD, as setas ou o comando táctil. Usa F para regressar.','Collect three golden bundles using WASD, arrows or the touch stick. Press F to return.'),act('drive',L('F · Entrar no tractor','F · Drive tractor'),true))
- if(n==='ckDrive')return '<div class="touch" id="stick"><i></i></div><div class="pierShow ckDash"><b id="ckLoad">'+L('Arroz','Rice')+' · '+ckCount(g)+'/3</b>'+act('park',L('F · Sair','F · Leave'))+'</div>'
+ if(n==='ckDrive')return '<div class="touch" id="stick"><i></i></div>'+brakeControl()+'<div class="pierShow ckDash"><b id="ckLoad">'+L('Arroz','Rice')+' · '+ckCount(g)+'/3</b>'+act('park',L('F · Sair','F · Leave'))+'</div>'
  if(n==='ckSale'){
   const ready=(g.errands&ckBrand)&&g.fairs<3&&g.riceLoad===7
   return card(L('Feira de Chókwè','Chókwè fair'),!(g.errands&ckBrand)?L('O Bento precisa de um rótulo legível.','Bento needs a readable label.'):g.fairs===3?L('As três feiras terminaram. A marca fica no diário.','All three fairs are over. The label stays in your journal.'):L('Preço por saco · 65 MT. Recolhe três molhos no campo com o tractor.','Price per sack · 65 MT. Collect three bundles in the field by tractor.'),line(L('Feiras','Fairs'),g.fairs+'/3')+line(L('Molhos','Bundles'),ckCount(g)+'/3')+(ready?act('sell',L('Vender um saco','Sell a sack'),true):''))

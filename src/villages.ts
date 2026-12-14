@@ -6,7 +6,7 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:21,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:22,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
  return g.area>=2?(Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23||g.area>=18&&g.area<20&&onPier(g.x,g.z)||inQuarter(g.area,g.x,g.z)):g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
@@ -34,6 +34,7 @@ function stopName(i){
 }
 function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
+ if(game.area===22&&z<76.6)return z>60&&Math.abs(x)<14.8&&!occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
  if(game.area===21&&z<76.6)return ((z>59.7&&z<68.6&&Math.abs(x)<14.8)||z>=68.6&&(Math.abs(x)<2.47||!riding&&Math.abs(Math.abs(x)-10)<.92))&&!occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
  if(game.area===20&&z<76.6)return (z>59.7&&z<66.5&&Math.abs(x)<14.8||z>=66.5&&Math.abs(x)<2.46)&&!occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
  if(game.area>=18&&z<76.6)return !riding&&onPier(x,z)

@@ -206,7 +206,7 @@ function groundShadow(p){
  p.shade.position.set(p.root.position.x+.45,.024,p.root.position.z+.71)
 }
 function avatar(style,role=''){
- const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
+ const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.mtShirt?0xc54320:style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
  const legs=[],arms=[],knees=[],elbows=[],feet=[],denim=model?0xd9964c:0x115969
  for(let i of [-1,1]){
   const leg=group(body,i*.128,.84,0),arm=group(body,i*.326,1.36,0)
@@ -223,8 +223,8 @@ function avatar(style,role=''){
   legs.push(leg);arms.push(arm);knees.push(knee);feet.push(foot);elbows.push(elbow)
  }
  const head=group(body,0,1.525,0);head.scale.set(.9,.97,.91)
- if(style.outfit&&!style.jersey)for(let k=-2;k<=2;k++)b(k*.083,1.19,0,.054,.39,.333,k%2?fabric:gold,0,.18)
- if(style.jersey){for(let x of [-.145,0,.145])b(x,1.14,0,.064,.53,.333,white);b(0,1.36,0,.53,.07,.34,gold)}
+ if(style.outfit&&!style.jersey&&!style.mtShirt)for(let k=-2;k<=2;k++)b(k*.083,1.19,0,.054,.39,.333,k%2?fabric:gold,0,.18)
+ if(style.jersey||style.mtShirt){for(let x of [-.145,0,.145])b(x,1.14,0,.064,.53,.333,white);b(0,1.36,0,.53,.07,.34,gold)}
  b(0,1.14,0,.469,.6,.317,fabric);b(0,1.34,0,.516,.22,.323,fabric);b(0,.89,0,.487,.133,.336,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
  flush(body,mat,false);b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face);b(0,1.71,.26,.093,.074,.064,face)
  b(0,1.605,.262,.14,.035,.02,white);for(let j of [-1,1])b(j*.082,1.628,.262,.036,.034,.024,dark)

@@ -1,6 +1,6 @@
 // Walkable interiors share a small off-street scene. Outdoor coordinates never change here.
 const fabrics=[0x17767b,0x973770,0xf07a2b,0x235299],laces=[0xfcebd4,0x173b41,0xec5638,0x3b65c2]
-function fabricFor(s){return s.jersey?0x175ac3:s.outfit?fabrics[s.outfit-1]:shirts[s.shirt]}
+function fabricFor(s){return s.mtShirt?0xc54320:s.jersey?0x175ac3:s.outfit?fabrics[s.outfit-1]:shirts[s.shirt]}
 function redress(){const yaw=hero.root.rotation.y;rebuildHero(game);hero.root.rotation.y=yaw;shadeKey=-1}
 function businessNames(){return en?['Clothing & shoes','Barber','Hair salon','Grocer','Restaurant','Food stall','Mechanic','Petrol station','Electronics','Hospital','Bank & ATM','Building supplies']:
  ['Roupa e calçado','Barbearia','Salão','Supermercado','Restaurante','Barraca','Oficina mecânica','Bomba de combustível','Electrónica','Hospital','Banco e ATM','Materiais de construção']}
@@ -18,7 +18,7 @@ function shopPage(n){
  const option=(a,t,price=0)=>btn('shop-'+a,t+(price?' · '+price+' MT':''),'full')
  if(!id){
   body='<div class="routes">'+clothingNames().map((t,j)=>{
-   const have=!!(g.wardrobe&(1<<j)),wear=j<4?g.outfit===j+1&&!g.jersey:g.shoes===j-3
+   const have=!!(g.wardrobe&(1<<j)),wear=j<4?g.outfit===j+1&&!g.jersey&&!g.mtShirt:g.shoes===j-3
    if(closet&&!have)return ''
    return btn('shop-wear'+j,'<i class="sample" style="background:#'+(j<4?fabrics[j]:laces[j-3]).toString(16).padStart(6,'0')+'"></i>'+t+'<small>'+(wear?'✓':have?L('Vestir','Wear'):retail[j]+' MT')+'</small>','ticket')
   }).join('')+'</div>'+option('original',L('Roupa inicial','Original outfit'))+(g.errands&2048?option('team',L('Camisola do Dondo','Dondo shirt')):'')
@@ -52,10 +52,10 @@ function shopAct(a){
  const id=mode==='closet'?0:shopId,j=Number(a.slice(-1))
  if(id===0&&/^wear[0-6]$/.test(a)){
   if(!(g.wardrobe&(1<<j))){if(mode==='closet'||!charge(retail[j]))return;g.wardrobe|=1<<j}
-  if(j<4){g.outfit=j+1;g.jersey=false}else g.shoes=j-3
+  if(j<4){g.outfit=j+1;g.mtShirt=g.jersey=false}else g.shoes=j-3
   redress()
- }else if(id===0&&a==='original'){g.outfit=g.shoes=0;g.jersey=false;redress()}
- else if(id===0&&a==='team'&&g.errands&2048){g.jersey=true;redress()}
+ }else if(id===0&&a==='original'){g.outfit=g.shoes=0;g.mtShirt=g.jersey=false;redress()}
+ else if(id===0&&a==='team'&&g.errands&2048){g.mtShirt=false;g.jersey=true;redress()}
  else if([1,2].includes(id)&&/^hair[0-3]$/.test(a)&&g.hair!==j&&charge(35)){g.hair=j;redress()}
  else if(id===3&&a==='food'&&g.meals<20&&charge(15))g.meals++
  else if([3,9].includes(id)&&a==='med'&&g.meds<20&&charge(25))g.meds++

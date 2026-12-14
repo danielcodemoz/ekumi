@@ -6,10 +6,18 @@ function hired(i){return game.rental===i&&game.leaseArea===game.area}
 function dismount(){
  if(!riding)return
  const g=game,id=motor||1
+ // Search both doors, then the rear and front. Never drop a rider in traffic.
+ let exit=null
+ const c=cos(g.yaw),s=sin(g.yaw)
+ for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-1.98],[0,1.98]]){
+  const x=g.x+u*c+v*s,z=g.z+u*s-v*c
+  if(!free(x,z)||seaAt(g.area,x,z)||traffic.some(t=>t.model.visible&&Math.hypot(x-t.x,z-t.z)<1.95))continue
+  if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
+  exit=[x,z];break
+ }
+ if(!exit)return note(L('Não há espaço para sair. Desloca o veículo.','No room to exit. Move the vehicle.'))
  g.parked=g.parked.filter(p=>p[0]!==id);g.parked.push([id,g.area,g.x,g.z,g.yaw])
- park();fleetArea=-1
- for(const a of [1,-1]){const x=g.x+a*1.1*cos(g.yaw),z=g.z+a*1.1*sin(g.yaw)
-  if(free(x,z)&&!seaAt(g.area,x,z)){g.x=x;g.z=z;break}}
+ park();fleetArea=-1;g.x=exit[0];g.z=exit[1]
  noiseHit(.18,.07,500)
 }
 function layoutFleet(){
@@ -70,7 +78,7 @@ b(0,0,0,.211,.029,.025,0x473332);b(0,0,.012,.06,.046,.022,gold)
 flush(steering,mat,false);cockpit.visible=false
 function fleetTick(dt){
  cockpit.visible=motor===3&&game.first
- steering.rotation.z=banking*11
+ steering.rotation.z=-turnInput*.7
  const g=game
  if(fleetArea!==g.area)layoutFleet()
  if(riding)roadside[motor||1].visible=false

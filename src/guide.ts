@@ -2,9 +2,10 @@
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>27)return L('As 22 zonas estão abertas. A M28 está prevista para a Matola.','All 22 areas are open. M28 is planned for Matola.')
+ if(m>28)return L('As 23 zonas estão abertas. A M29 está prevista para Maputo.','All 23 areas are open. M29 is planned for Maputo.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
  if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
+ if(m===28)return mtHint(g)
  if(m===27)return ckHint(g)
  if(m===26)return xaiHint(g)
  if(m===25)return maxixeHint(g)
@@ -27,8 +28,8 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>27
- return '<div class="current"><strong>'+ (finished?L('Acto IV · Até Chókwè','Act IV · Through Chókwè'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ const g=game,[m,a,i,goal]=mission(),finished=m>28
+ return '<div class="current"><strong>'+ (finished?L('Acto IV · Até à Matola','Act IV · Through Matola'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+

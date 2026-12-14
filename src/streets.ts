@@ -49,7 +49,8 @@ function chatter(){
  if(p?.day&&score>=35)return neighbourCard(p)
  const text=score<35?L('Ainda há gente magoada aqui. Se queres ajudar, precisamos de madeira para os bancos da praça.','People are still hurt. If you want to help, we need timber for the benches in the square.'):
   p?.local==='bento'?(g.invite?L('Há anos que não ouço aquele indicativo. Se chegares à Beira, grava-o para mim.','I haven’t heard that call sign in years. Record it for me if you reach Beira.'):L('Sete bancos para os passageiros. Mas ninguém comprava bilhete para o oitavo.','Seven benches for passengers. But no one ever bought a ticket for the eighth.')):
-  g.area===21?L('A Joana desenha as nuvens no livro da cozinha. Foi assim que datou uma fotografia.','Joana draws clouds in her kitchen ledger. That is how she dated a photograph.'):
+  g.area===22?L('A Lina ainda guarda o desenho do primeiro banco que fez na oficina.','Lina still has the sketch of the first bench she made at the workshop.'):
+ g.area===21?L('A Joana desenha as nuvens no livro da cozinha. Foi assim que datou uma fotografia.','Joana draws clouds in her kitchen ledger. That is how she dated a photograph.'):
  g.area===20?L('Na biblioteca há nove desenhos à vista. Volta ao muro depois de um aguaceiro e conta outra vez.','The library has nine pictures. Count them again after a shower.'):
  g.area===19?L('O Félix encontrou seis assinaturas no livro da associação. Os músicos tiveram de pedir os instrumentos emprestados.','Félix found six signatures in the association book. The musicians had to borrow their instruments.'):
  g.area===18?L('Lê os nomes dos três barcos, do primeiro ao último. É o refrão que a professora procura.','Read the names of the boats from first to last. That is the chorus the teacher is looking for.'):

@@ -30,7 +30,7 @@ function buildRide(car){
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
  hushRide()
- riding=false;motor=throttle=banking=chase=0
+ travelPace=lookAside=reverseDelay=turnInput=0;riding=false;motor=throttle=banking=chase=0
  bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
 function clearRide(x,z,yaw,id){
@@ -43,7 +43,7 @@ function clearRide(x,z,yaw,id){
  return true
 }
 function rideSelect(i){
- if(!i){dismount();return keep('play')}
+ if(!i){dismount();if(riding)return;return keep('play')}
  if(building||swimming()||i!==1&&!clearRide(game.x,game.z,game.yaw,i))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
  if(!owns(i)&&!hired(i)){
   if(game.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
@@ -52,21 +52,62 @@ function rideSelect(i){
  park();fleetArea=-1;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
  return keep('play',vehicleName(i))
 }
-function drive(dt,f,r){
- const g=game,car=motor===3
- if(!g.fuel||!g.condition)f=throttle=0
- const delta=clamp(f,-1,1)*(f<0?4:car?12:10)-throttle
- throttle+=clamp(delta,-dt*14,dt*(f?8:12))
- const y=g.yaw+clamp(r,-1,1)*dt*(car?1.95:2.4)*(throttle<-.2?-1:1)
- if(clearRide(g.x,g.z,y,motor))g.yaw=y
- banking+=(-r*throttle*(car?.004:.022)-banking)*(1-Math.exp(-dt*7))
- const dx=dt*throttle*sin(g.yaw),dz=-dt*throttle*cos(g.yaw)
- const count=Math.max(1,Math.ceil(Math.abs(dt*throttle)/.2))
- for(let i=0;i<count;i++){
-  if(roadOccupied(g.x+dx/count,g.z+dz/count)||!clearRide(g.x+dx/count,g.z+dz/count,g.yaw,motor)){throttle=0;break}
-  g.x+=dx/count;g.z+=dz/count
+// Motion is transient, never restored with a save. Speeds are in world units/s.
+let pedalId=null,travelPace=0,turnInput=0,reverseDelay=0,lookAside=0,armLength=0
+function cancelMotion(){
+ keys.clear();drag=null;pedalId=stickId=null;joyX=joyY=0
+ travelPace=turnInput=reverseDelay=lookAside=armLength=throttle=banking=0
+ if(ckScene?.velocity)ckScene.velocity.set(0,0,0)
+ const pad=by('stick')?.firstChild
+ if(pad)pad.style.transform=''
+}
+function readStick(e){
+ const node=by('stick'),box=node.getBoundingClientRect()
+ const x=e.clientX-box.left-box.width/2,y=box.top+box.height/2-e.clientY
+ const len=Math.hypot(x,y),scale=clamp((len/box.width-.055)/.31,0,1)/Math.max(.01,len)
+ joyX=x*scale;joyY=y*scale
+ node.firstChild.style.transform='translate('+joyX*box.width*.29+'px,'+(-joyY*box.height*.29)+'px)'
+}
+function footStep(dt,f,r,sprint){
+ const g=game,d=Math.hypot(f,r)
+ const limit=swimming()?2.85:shoreMix>0?1.15:sprint?6.6:3.95
+ const goal=limit*Math.min(1,d)
+ travelPace=d<.01?0:travelPace+(goal-travelPace)*(1-Math.exp(-dt*(jump?9:18)))
+ if(!travelPace)return
+ const length=travelPace*dt,n=Math.ceil(length/.125)
+ const dx=(f*sin(g.yaw)+r*cos(g.yaw))*length/(n*d)
+ const dz=(-f*cos(g.yaw)+r*sin(g.yaw))*length/(n*d)
+ for(let i=0;i<n;i++){
+  if(stepAllowed(g.x+dx,g.z))g.x+=dx
+  if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
 }
+const braking=()=>keys.has('Space')||pedalId!==null
+function drive(dt,f,r){
+ const g=game,id=motor||1,car=id===3,bike=id===1
+ const max=bike?8:car?12:10
+ const steps=Math.max(1,Math.ceil(dt/.012)),h=dt/steps
+ if(!bike&&(!g.fuel||!g.condition))throttle=f=0
+ for(let i=0;i<steps;i++){
+  const opposing=f*throttle<0,speed=Math.abs(throttle)
+  const stop=braking()||opposing
+  if(opposing)reverseDelay=.13
+  else reverseDelay=Math.max(0,reverseDelay-h)
+  const target=stop||reverseDelay>0?0:clamp(f,-1,1)*(f<0?(bike?2.6:4):max)
+  const accel=stop?(braking()?26:18):!target?(bike?9:6):bike?10:car?7.8:9
+  throttle+=clamp(target-throttle,-accel*h,accel*h)
+  turnInput+=(clamp(r,-1,1)-turnInput)*(1-Math.exp(-h*(r?12:20)))
+  const rate=(car?2.3:bike?3.55:2.95)*Math.min(1,speed/2.1)/(1+.68*(speed/max)**2)
+  const angle=g.yaw+Math.sign(throttle)*turnInput*rate*h
+  if(bike||clearRide(g.x,g.z,angle,id))g.yaw=angle
+  const x=g.x+h*throttle*sin(g.yaw),z=g.z-h*throttle*cos(g.yaw)
+  if(roadOccupied(x,z)||!(bike?stepAllowed(x,z):clearRide(x,z,g.yaw,id))){throttle=0;break}
+  g.x=x;g.z=z
+ }
+ banking+=(-turnInput*throttle*(car?.006:.025)-banking)*(1-Math.exp(-dt*8))
+}
+const brakeControl=()=>'<button id="brake">'+L('Travar','Brake')+'</button>'
+
 function vehiclePose(dt,speed,r){
  const g=game
  chase+=((riding?Math.min(1,speed/10):0)-chase)*(1-Math.exp(-dt*4))
@@ -83,5 +124,5 @@ function vehiclePose(dt,speed,r){
   hero.body.rotation.z=bicycle.rotation.z=banking
  }
  const out=by('speedo')
- if(out){out.hidden=!riding;if(riding)out.textContent=Math.round(speed*3.6)+' km/h'}
+ if(out){out.hidden=!riding;if(riding)out.textContent=(braking()?L('Travão · ','Brake · '):throttle<-.01?'R · ':'')+Math.round(speed*3.6)+' km/h'}
 }

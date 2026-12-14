@@ -19,6 +19,7 @@ function leadIn(m,g=game){
  case 26:return maxixeSummary()
  case 27:return xaiSummary()
  case 28:return ckSummary()
+ case 29:return mtSummary()
  default:return itinerary()[m-10][8]
  }
 }

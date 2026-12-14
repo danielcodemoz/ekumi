@@ -68,6 +68,7 @@ function ckDriveFrame(s,dt,t){
  const length=Math.hypot(turn,go),u=s.velocity,p=s.truck.position
  const speed=6.8/Math.max(1,length),blend=1-Math.exp(-dt*7.1)
  u.x+=(turn*speed-u.x)*blend;u.z+=(-go*speed-u.z)*blend
+ if(braking())u.set(0,0,0)
  const x=p.x,z=p.z
  p.x=clamp(x+u.x*dt,-6.68,6.68);p.z=clamp(z+u.z*dt,-6.68,6.68)
  if(length>.1)s.truck.rotation.y=faceSmooth(s.truck.rotation.y,Math.atan2(-turn,go),1-Math.exp(-dt*10))
