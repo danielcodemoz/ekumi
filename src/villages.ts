@@ -6,7 +6,7 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:16,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:17,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
  return g.area>=2?(Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23||inQuarter(g.area,g.x,g.z)):g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
@@ -36,7 +36,7 @@ function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
  if([14,15].includes(game.area)&&riding&&isRoom(x,z))return false
  if([11,13].includes(game.area)&&v> -6&&v<0&&Math.abs(u)>2.28)return false
- if([5,6].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
+ if([5,6,17].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
  return (inQuarter(game.area,x,z)||Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
   !occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }

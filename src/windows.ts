@@ -4,7 +4,7 @@ const evidenceSites=[3,0,1]
 function windowDefaults(){return {proof:0,correction:0,bedroom:0}}
 function validWindows(g){
  return Number.isInteger(g.proof)&&(g.proof>=0&&g.proof<=7||g.proof===15)&&(!g.proof||g.reports>=13)&&
-  [0,1,2].includes(g.correction)&&!!g.correction===(g.reports===14)&&
+  [0,1,2].includes(g.correction)&&!!g.correction===(g.reports>=14)&&
   [0,1,2].includes(g.bedroom)&&!!g.bedroom===(!!(g.errands&4096)||g.side===13&&g.progress>=2)
 }
 function proofName(j){
@@ -69,6 +69,7 @@ function bayAct(a){
 const beiraJobs=()=>[[L('A casa sobre pés','A house on stilts'),L('Célia quer voltar ao bairro. Compara duas maquetes, escolhe o quarto e liga a rampa à entrada.','Célia wants to move back. Compare two models, choose the bedroom and connect the ramp to the door.')],
  [L('O concerto das janelas','The window concert'),L('O coro perdeu a sala de ensaio. Dá a entrada aos três grupos nas varandas da rádio. O maestro fecha a canção.','The choir lost its rehearsal space. Cue the three groups on the radio balconies. The conductor will close the song.')]]
 function jobPrompt(){
+ if(game.side>=15)return lagoonPrompt()
  return (game.side===13?[L('Testar maquetes','Test models'),L('Escolher quarto','Choose bedroom'),L('Instalar rampa','Fit ramp')]:[L('Dar entrada aos baixos','Cue basses'),L('Dar entrada aos contraltos','Cue altos'),L('Dar entrada aos sopranos','Cue sopranos')])[game.progress]
 }
 function modelDiagram(){

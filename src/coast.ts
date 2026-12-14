@@ -1,7 +1,7 @@
 // One draw call for the Indian Ocean. Projected ripples stay anchored in world space.
 const tide={value:0},fidelity={value:1}
 const oceanMat=new T.ShaderMaterial({
- uniforms:{clock:tide,detail:fidelity},
+ uniforms:{clock:tide,detail:fidelity,lagoonTint:{value:0}},
  vertexShader:`
  uniform float clock;
  varying vec3 pos;
@@ -15,13 +15,17 @@ const oceanMat=new T.ShaderMaterial({
  }`,
  fragmentShader:`
  varying vec3 pos;
- uniform float clock,detail;
+ uniform float clock,detail,lagoonTint;
  float boxD(vec2 p,vec2 size){vec2 d=abs(p)-size;return length(max(d,vec2(0.)))+min(max(d.x,d.y),0.);}
  void main(){
   vec2 p=pos.xz;
   float d=length(cameraPosition-pos);
   float edge=min(boxD(p-vec2(2.35,-10.),vec2(12.05,29.)),boxD(p-vec2(2.5,-46.),vec2(10.,7.5)));
   edge=min(edge,boxD(p-vec2(-55.5,10.),vec2(16.5,19.)));
+  if(lagoonTint>.5){
+   edge=min(76.57-p.y,boxD(p-vec2(4.,54.),vec2(8.,2.5)));
+   edge=min(edge,boxD(p-vec2(25.,58.),vec2(8.,2.)));
+  }
   float pier=boxD(p-vec2(0.,22.8),vec2(2.5,3.98));
   pier=min(pier,boxD(p-vec2(-36.,20.),vec2(3.,2.4)));
   vec2 q=floor(p*vec2(4.,9.))/vec2(4.,9.);
@@ -32,6 +36,7 @@ const oceanMat=new T.ShaderMaterial({
   vec3 deep=vec3(.025,.38,.53),reef=vec3(.01,.71,.69),shallows=vec3(.36,.9,.79);
   vec3 col=mix(reef,deep,smoothstep(5.,38.,edge+v*1.2));
   col=mix(col,shallows,1.-smoothstep(-.3,4.4,edge+v*.59));
+  if(lagoonTint>.5)col=mix(col,vec3(.028,.67,.72),.23*(1.-smoothstep(12.,36.,edge)));
   col+=vec3(.025,.061,.052)*floor((v+.72)*2.)*.62;
   float close=1.-smoothstep(13.,34.,d);
   float lip=min(edge,pier);
@@ -175,3 +180,4 @@ for(let j=0;j<4;j++)b(-13.4,6.09+j*.18,-39,1.57-.38*j,.211,1.79-.42*j,ochre)
 b(-13.4,5.35,-38.14,.58,.88,.12,0x493a32)
 b(-13.4,6.99,-39,.095,.81,.09,wood);b(-13.4,7.13,-39,.53,.096,.09,wood)
 flush(scene,mat,false)
+

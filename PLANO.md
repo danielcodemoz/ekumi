@@ -102,4 +102,8 @@ A M21 dá seguimento à escolha do Dondo. A sessão pública começa na rádio. 
 
 A M22 reúne três provas na Beira e dá ao jogador duas maneiras de responder à Sara. A S33 abre no Pomar uma planta elevada com duas disposições. A S34 leva o coro às varandas da rádio e permite rever o concerto. O progresso de cada trabalho é independente do desfecho da reportagem.
 
-A seguir vem a M23, «A bóia de vidro», em Vilankulo. Esta etapa ainda não faz parte do jogo.
+## 0.25 · Vilankulo
+
+A nova zona costeira prolonga a investigação até à M23. A guia pode assumir a câmara se o jogador ficar sem ar. A fotografia e a forma de a obter ficam na partida. A S35 usa vistas subaquáticas do posto. A S36 permite recolher resíduos, separar materiais e fazer a bandeira da regata. O passeio de barco e a regata são sequências automáticas. O cenário não inclui canoagem livre nem desembarque nas ilhas.
+
+Segue-se a M24, «O que a maré devolveu», em Inhambane.
