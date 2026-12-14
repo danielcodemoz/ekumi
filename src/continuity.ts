@@ -16,6 +16,7 @@ function leadIn(m,g=game){
  case 23:return saraSummary()
  case 24:return glassSummary()
  case 25:return pierSummary()
+ case 26:return maxixeSummary()
  default:return itinerary()[m-10][8]
  }
 }

@@ -80,6 +80,16 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .pierShow b{text-align:center;padding:0 6px}.marinePrint img{width:100%;max-height:32vh;object-fit:contain;border-radius:4px;margin:4px auto 9px}
 @media(max-width:580px){.pierShow b{flex-basis:100%}.stub{font-size:14px}.pierShow button{padding:10px}}
 
+.mxSeats,.mxKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4em;margin:.8em 0}
+.mxSeats button,.mxKeys button,.mxDeck button,.mxBand button{padding:.9em .2em;min-width:0;margin:0}
+.mxSeats button:nth-child(4n):not(.gold){background:#864139}
+.mxKeys{grid-template-columns:repeat(7,1fr);align-items:center;background:#492d24;padding:.8em}
+.mxKeys button{height:6em;background:#eda04e;color:#3e221b;border:2px solid #ffcd8a}
+.mxKeys button:nth-child(2n){height:5em;background:#fdc364}
+.mxKeys button:active{transform:translateY(5px);background:#fff3cc}
+.pierShow.mxDeck button,.pierShow.mxBand button{width:auto;padding:.68em 1.15em}
+@media(max-width:510px){.mxSeats button{font-size:12px}.mxKeys{padding:.4em}}
+
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 

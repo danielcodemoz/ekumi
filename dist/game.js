@@ -350,15 +350,15 @@ function valid(g     ){
  // Old saves can be in transit with both baskets already loaded.
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(extraState()))if(g[k]===undefined)g[k]=v
- if(![g.postcards,g.exhibitA,g.exhibitB].every(n=>Number.isInteger(n)&&n>=0&&n<=524287)||(g.postcards&~(g.exhibitA&g.exhibitB)))return false
+ if(![g.postcards,g.exhibitA,g.exhibitB].every(n=>Number.isInteger(n)&&n>=0&&n<=1048575)||(g.postcards&~(g.exhibitA&g.exhibitB)))return false
  const fromIsland=g.area===undefined
  for(const [k,v] of Object.entries(northDefaults()))if(g[k]===undefined)g[k]=k==='legacy'?fromIsland||(!g.trust&&g.area!==2):v
  for(const [k,v] of Object.entries(lifeDefaults()))if(g[k]===undefined)g[k]=v
  for(const [k,v] of Object.entries(dailyDefaults()))if(g[k]===undefined)g[k]=v
  if(!dailyValid(g)||!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
- if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>16||g.reports&&!g.broadcast)return false
+ if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>17||g.reports&&!g.broadcast)return false
  if(!Number.isInteger(g.chimoio)||g.chimoio<0||g.chimoio>15||![0,1,2].includes(g.record)||(g.reports>=11)!==!!g.record||typeof g.dusk!=='boolean')return false
- if(!Number.isInteger(g.dondo)||g.dondo<0||g.dondo>15||![0,1,2].includes(g.invite)||(g.reports>=12)!==!!g.invite||!validBeira(g)||!validWindows(g)||!validLagoon(g)||!validPier(g))return false
+ if(!Number.isInteger(g.dondo)||g.dondo<0||g.dondo>15||![0,1,2].includes(g.invite)||(g.reports>=12)!==!!g.invite||!validBeira(g)||!validWindows(g)||!validLagoon(g)||!validPier(g)||!validMaxixe(g))return false
  if(typeof g.jersey!=='boolean'||(g.jersey&&!(g.errands&2048))||!Number.isInteger(g.best)||g.best<0||g.best>5)return false
  for(let j=0;j<g.reports;j++)if(marks(g,j+5)!==15)return false
  if(fromIsland)Object.assign(g,storyState(),{area:g.x< -25?1:0,stall:!!g.jobs,met:!!(g.jobs||g.cargo||g.request)})
@@ -417,7 +417,7 @@ const inland=()=>game.area===1
 function locationIndex(){return game.tracking?sideGoal():goalIndex()}
 function door(s=game){return [s.hx+sin(s.turn*pi/2)*2.59,s.hz+cos(s.turn*pi/2)*2.59]}
 function orchard(){return !game.request||game.harvest===0?[-48,1]:game.harvest===1?[-60,-4]:[-68,7]}
-function locations(){return stopsAndShops().concat([hallPoint(game.area)],game.area===18?[[8,84],[-9,94]]:game.area===17?lagoonExtras():game.area===16?[[9,77.3],[13.55,91.6]]:[])}
+function locations(){return stopsAndShops().concat([hallPoint(game.area)],game.area===19?maxixeExtras:game.area===18?[[8,84],[-9,94]]:game.area===17?lagoonExtras():game.area===16?[[9,77.3],[13.55,91.6]]:[])}
 function stopsAndShops(){if(town())return stops().concat([districtCentre()]);return inland()?[orchard(),[-68,22],[-57,23],[-49,14],[-43,-5],[-35,20]]:[[-2.51,16.55],[2.15,5.33],[2.1,-8.21],game.parts===6?door():[0,-23],[1,-43],[0,25]]}
 function label(i){if(i===hallIndex())return hallName();if(town())return stopName(i);return (inland()?[game.request&&game.harvest?L('Mangueira','Mango tree'):L('Pomar','Orchard'),L('Lagoa','Lagoon'),L('Banca','Stall'),L('Estaleiro','Yard'),L('Miradouro','Viewpoint'),L('Barco','Boat')]:['Amina',L('Mercado','Market'),L('Oficina','Workshop'),L('Talhão','Plot'),L('Fortaleza','Fortress'),L('Barco','Boat')])[i]}
 function dist(i){let [x,z]=locations()[i];return Math.hypot(game.x-x,game.z-z)}
@@ -1048,7 +1048,7 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
@@ -1137,6 +1137,12 @@ function makeAtlas(){
   rect(ax,az,4,dock?20:39,'#ffe5aa')
   if([5,6,17].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
   if([11,13].includes(game.area)){rect(ax,az-3,33,6,'#159aa1');rect(ax,az-3,5,6,'#945334')}
+  if(game.area===19){
+   rect(0,66,38,21.4,'#2094a3');rect(0,88.6,30,24,'#eabb82')
+   rect(0,67,4,21,'#fff7d8');rect(0,88,5,24,'#736563')
+   rect(-9,79.7,11,6,'#258c90');rect(9,79.8,11,5,'#cc4833')
+   rect(8.5,90.1,9,4,'#228794');rect(-9,90,6,4,'#8d5344')
+  }
   if(game.area===18){
    rect(0,66,38,21.4,'#178e9e');rect(0,88.6,30,24,'#f2d69c')
    rect(0,67,4,21,'#f9ecce');rect(0,88,5,23,'#b09979')
@@ -1191,7 +1197,7 @@ function paintMap(el,full,id){
  makeAtlas()
  const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
  const theta=full?(town()||inland()?0:wide?1.27:0):-game.yaw
- const cx=full?(town()?centre(game.area)[0]+(riverPlace(game.area)?0:10):inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+(riverPlace(game.area)?-12:game.area===18?-4:1):inland()?10:-13):game.z,k=full?town()?Math.min(w/61,h/(riverPlace(game.area)?74:game.area===18?54:49)):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
+ const cx=full?(town()?centre(game.area)[0]+(riverPlace(game.area)?0:10):inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+(riverPlace(game.area)?-12:game.area>=18?-4:1):inland()?10:-13):game.z,k=full?town()?Math.min(w/61,h/(riverPlace(game.area)?74:game.area>=18?54:49)):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
  const point=(x,z)=>[w/2+k*((x-cx)*cos(theta)-(z-cz)*sin(theta)),h/2+k*((x-cx)*sin(theta)+(z-cz)*cos(theta))]
  const ink='#063a3e',sand='#fff2cd',yellow='#ffc036'
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
@@ -1215,7 +1221,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=game.area===18?[36,5,-4,-17,-25,57,-33,70,-25,27][j]:game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=game.area===19?[-32,35,-19,44,-32,70,-33,70,-88,28,23,-36][j]:game.area===18?[36,5,-4,-17,-25,57,-33,70,-25,27][j]:game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
    const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
@@ -1281,10 +1287,10 @@ function storyState(){
 }
 function storyValid(g){
  const int=(v,max)=>Number.isInteger(v)&&v>=0&&v<=max
- for(const [k,m] of Object.entries({area:18,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
+ for(const [k,m] of Object.entries({area:19,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
- return g.area>=2?(Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23||g.area===18&&onPier(g.x,g.z)||inQuarter(g.area,g.x,g.z)):g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
+ return g.area>=2?(Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23||g.area>=18&&onPier(g.x,g.z)||inQuarter(g.area,g.x,g.z)):g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
 }
 function centre(id){if(id>=5)return [0,82];return [[0,0],[-55,10],[62,0],[62,-79],[-55,-85]][id]}
 const town=()=>game.area>=2
@@ -1309,7 +1315,7 @@ function stopName(i){
 }
 function townFree(x,z){
  const [a,c]=centre(game.area),u=x-a,v=z-c
- if(game.area===18&&z<76.6)return !riding&&onPier(x,z)
+ if(game.area>=18&&z<76.6)return !riding&&onPier(x,z)
  if([14,15].includes(game.area)&&riding&&isRoom(x,z))return false
  if([11,13].includes(game.area)&&v> -6&&v<0&&Math.abs(u)>2.28)return false
  if([5,6,17].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
@@ -1457,7 +1463,7 @@ function cyclePose(){
 
 // One source of truth for HUD, route, journal and the next interaction.
 // Facts survive out-of-order exploration, including deliveries made on 0.4.
-function headlines(){return (en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']).concat(itinerary().map(r=>r[2]),L('A caixa que voltou cheia','The box that came back full'),L('O banco número oito','Bench number eight'),L('O estúdio debaixo da chuva','The studio in the rain'),L('Quem pôs a mala na água?','Who put the case in the water?'),L('A bóia de vidro','The glass buoy'),L('O que a maré devolveu','What the tide returned'))}
+function headlines(){return (en?['A whistle without tracks','Who runs the pier?','The order','Two weighings','A house with a memory','The blue that stays','Salimo’s bicycle','Yesterday’s voice']:['Um apito sem carris','Quem manda no cais?','A encomenda','Duas pesagens','Uma casa com memória','O azul que não sai','A bicicleta de Salimo','A voz de ontem']).concat(itinerary().map(r=>r[2]),L('A caixa que voltou cheia','The box that came back full'),L('O banco número oito','Bench number eight'),L('O estúdio debaixo da chuva','The studio in the rain'),L('Quem pôs a mala na água?','Who put the case in the water?'),L('A bóia de vidro','The glass buoy'),L('O que a maré devolveu','What the tide returned'),L('O nome escolhido','The chosen name'))}
 function mission(g=game){
  if(!g.bagFound)return [1,2,0,L('Investiga a mala no pontão.','Inspect the suitcase on the pier.')]
  if(!g.clock)return [1,2,1,L('Confere a hora na torre.','Read the clock on the tower.')]
@@ -1482,7 +1488,7 @@ function taskText(){
 }
 function chapterName(){
  const [m]=mission()
- return game.roam||m>24?region():missionCode(m)+' · '+headlines()[m-1]
+ return game.roam||m>25?region():missionCode(m)+' · '+headlines()[m-1]
 }
 function signal(){
  for(const i of [0,.52]){tone(394,.97,.092,i,1.035);tone(521,1,.058,i,1.02);tone(790,.8,.015,i,1.05)}
@@ -1510,8 +1516,8 @@ function book(){
   L('O relógio de Mossuril anda para trás.','The clock in Mossuril runs backwards.'),
   L('A campainha foi gravada na rádio de Nampula.','The bell was recorded at Nampula radio.'),
   L('Montagem confirmada. Um recado aponta para Nacala.','Edited tape confirmed. A message points to Nacala.')
- ].concat(itinerary().map(r=>r[8]),game.record?recordSummary():'',game.invite?dondoSummary():'',game.session?beiraSummary():'',game.correction?saraSummary():'',game.glass===15?glassSummary():'',game.recital?pierSummary():'')
- return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' '+trustScore()+'/100</span></div>'+dispatch()+btn('hall-album',L('Postais do bairro','Neighbourhood postcards')+' · '+collectionCount()+'/19','full')+(game.area===16&&game.errands&8192?btn('bay-replay',L('♫ Janelas do Chiveve','♫ Chiveve windows'),'full'):'')+pierReplay()+lagoonReplay()+shirtLink()+sketchLink()+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
+ ].concat(itinerary().map(r=>r[8]),game.record?recordSummary():'',game.invite?dondoSummary():'',game.session?beiraSummary():'',game.correction?saraSummary():'',game.glass===15?glassSummary():'',game.recital?pierSummary():'',game.reply?maxixeSummary():'')
+ return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' '+trustScore()+'/100</span></div>'+dispatch()+btn('hall-album',L('Postais do bairro','Neighbourhood postcards')+' · '+collectionCount()+'/20','full')+(game.area===16&&game.errands&8192?btn('bay-replay',L('♫ Janelas do Chiveve','♫ Chiveve windows'),'full'):'')+maxixeReplay()+pierReplay()+lagoonReplay()+shirtLink()+sketchLink()+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
  (g.broadcast?btn('q-end',L('Rever o final do Acto I','Replay the Act I ending'),'gold full'):'')+
  '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · O mapa da Lia — ','S01 · Lia’s map — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
  (g.bike?'<p class="mini">'+L('Bicicleta gratuita em Transportes.','Free bicycle in Transport.')+'</p>':'')+
@@ -1519,7 +1525,7 @@ function book(){
 }
 function departures(){return travelDesk()}
 function travel(area){
- if(area===game.area||!Number.isInteger(area)||area<0||area>18)return
+ if(area===game.area||!Number.isInteger(area)||area<0||area>19)return
  resetLocal();park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
@@ -1529,7 +1535,7 @@ function travel(area){
 }
 function storyPage(next){
  const g=game
- const detail=pierPage(next)||lagoonPage(next)||casePage(next)||beiraPage(next)||dondoPage(next)||manicaPage(next)||lifePage(next)||helpPage(next)||northPage(next);if(detail)return detail
+ const detail=maxixePage(next)||pierPage(next)||lagoonPage(next)||casePage(next)||beiraPage(next)||dondoPage(next)||manicaPage(next)||lifePage(next)||helpPage(next)||northPage(next);if(detail)return detail
  if(next==='book')return book()
  if(next==='ferry')return departures()
  if(next==='case')return talk('Entreáguas   /   05h17','Há um rapaz na fotografia. Dentro da cassete encontras um bilhete sem destino. No verso, alguém desenhou o relógio da torre. Será uma pista?','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
@@ -1638,9 +1644,10 @@ function questAction(a){
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>24)return L('As 19 zonas estão abertas. A M25 está prevista para a Maxixe.','All 19 areas are open. M25 is planned for Maxixe.')
+ if(m>25)return L('As 20 zonas estão abertas. A M26 está prevista para Xai-Xai.','All 20 areas are open. M26 is planned for Xai-Xai.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
  if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
+ if(m===25)return maxixeHint(g)
  if(m===24)return pierHint(i)
  if(m===23)return glassHint(i)
  if(m===22)return saraHint(i)
@@ -1660,8 +1667,8 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>24
- return '<div class="current"><strong>'+ (finished?L('Acto III · Até Inhambane','Act III · Through Inhambane'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ const g=game,[m,a,i,goal]=mission(),finished=m>25
+ return '<div class="current"><strong>'+ (finished?L('Acto IV · Até à Maxixe','Act IV · Through Maxixe'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+
@@ -1759,12 +1766,13 @@ function itinerary(){return localizedTrips[+en]??= [
  L('De quem era o lugar vazio?','Whose seat was empty?'),[L('Da mãe de Dário','Dário’s mother’s'),L('Da Rosa','Rosa’s'),L('Do Dário','Dário’s')],0,
  L('Dário baixa a pasta da Horizonte. «Passei a vida a pensar que ela me tinha deixado ir sozinho.» Da dobra cai um recibo. A mãe pagou duas refeições em Chimoio no dia seguinte. Para quem era a segunda?','Dário lowers his Horizonte folder. “I thought she sent me away alone.” A receipt falls out. His mother paid for two meals in Chimoio the next day. Who was the other one for?')]
 ]}
-const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio','Dondo','Beira','Vilankulo','Inhambane']
-function northDefaults(){return {...windowDefaults(),...lagoonDefaults(),...pierDefaults(),reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,beira:0,disc:0,supply:0,session:0,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
-function caseNumber(g){return g.area===18?15:g.area===17?14:g.area===16?12:g.area===15?11:g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
-function marks(g,id=caseNumber(g)+5){return id===20?g.scoreCard:id===19?g.glass:id===18?g.proof:id===17?g.beira:id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
+const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio','Dondo','Beira','Vilankulo','Inhambane','Maxixe']
+function northDefaults(){return {...windowDefaults(),...lagoonDefaults(),...pierDefaults(),...maxixeDefaults(),reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,beira:0,disc:0,supply:0,session:0,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
+function caseNumber(g){return g.area===19?16:g.area===18?15:g.area===17?14:g.area===16?12:g.area===15?11:g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
+function marks(g,id=caseNumber(g)+5){return id===21?g.sealed:id===20?g.scoreCard:id===19?g.glass:id===18?g.proof:id===17?g.beira:id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
 function northMission(g){
- if(g.reports===16)return [25,g.area,5,L('A seguir · O nome escolhido, na Maxixe.','Next · The chosen name in Maxixe.')]
+ if(g.reports===17)return [26,g.area,5,L('A seguir · Uma dívida antiga, em Xai-Xai.','Next · An old debt in Xai-Xai.')]
+ if(g.reports===16)return maxixeMission(g)
  if(g.reports===15)return pierMission(g)
  if(g.reports===14)return glassMission(g)
  if(g.reports===13)return saraMission(g)
@@ -1786,6 +1794,7 @@ function northStops(){
  if(game.area===16)return beiraStops
  if(game.area===17)return lagoonStops
  if(game.area===18)return pierStops
+ if(game.area===19)return maxixeStops
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
  if(game.area===11||game.area===13)p[4]=[3.81,5]
@@ -1799,6 +1808,7 @@ function northLabel(i){
  if(game.area===16)return beiraLabel(i)
  if(game.area===17)return lagoonLabel(i)
  if(game.area===18)return pierLabel(i)
+ if(game.area===19)return maxixeLabel(i)
  const data=itinerary()[caseNumber(game)]
  if(i===0)return data[1]
  if(i<4)return data[4][i-1][0]
@@ -1814,6 +1824,7 @@ function northInteract(i){
  if(g.area===16)return show(beiraModes[i])
  if(g.area===17)return lagoonEnter(i)
  if(g.area===18)return pierEnter(i)
+ if(g.area===19)return maxixeEnter(i)
  if(i===4){
   if([5,6,11,12].includes(g.area))return act('fish')
   if(g.wood>=12)return note(L('Madeira suficiente para a casa.','Enough timber for a house.'))
@@ -1866,15 +1877,15 @@ function northAct(a){
  }
 }
 function travelDesk(){
- const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18].filter(n=>n!==game.area)
- const active=!game.roam&&(game.tracking||m<=24)
+ const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].filter(n=>n!==game.area)
+ const active=!game.roam&&(game.tracking||m<=25)
  if(active)dest.sort((x,y)=>Number(y===a)-Number(x===a))
  return panel(region(),'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
  const train=['4-5','4-8','5-8','8-9'].includes(pair)
- const kind=pair==='16-18'?L('Barco','Boat'):pair==='14-15'||pair==='15-16'?L('Comboio','Train'):j>=17||game.area>=17||j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
- return btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':''))
+ const kind=pair==='18-19'?L('Travessia','Ferry'):pair==='16-18'?L('Barco','Boat'):pair==='14-15'||pair==='15-16'?L('Comboio','Train'):j>=17||game.area>=17||j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
+ return (pair==='18-19'?btn('mx-sail','<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':'')):'')+btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+(pair==='18-19'?L('Autocarro','Bus'):kind)+'</small>','ticket '+(active&&j===a&&pair!=='18-19'?'gold':''))
  }).join('')+'</div>'+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
 }
 
@@ -1923,7 +1934,7 @@ function loadRegion(){
  oceanMat.uniforms.lagoonTint.value=Number(id===17)
  const nextChapter=id===13&&game.reports>=9||id===16&&game.invite===1
  if(loadedCity===id&&loadedChapter===nextChapter){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
- estuary=null;lagoon=null;beiraWeather=null;pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
+ maxixeScene=null;estuary=null;lagoon=null;beiraWeather=null;pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
   people.length=northCast
@@ -1942,7 +1953,7 @@ function loadRegion(){
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
  if(id>=14){
-  if(id===18)inhambaneBay();else if(id===17)vilankuloBeach();else if(id===16)beiraStreet();else if(id===15)stationYard();else chimoioStreet()
+  if(id===19)maxixeTown();else if(id===18)inhambaneBay();else if(id===17)vilankuloBeach();else if(id===16)beiraStreet();else if(id===15)stationYard();else chimoioStreet()
   for(const obj of scene.children.slice(castStart))obj.userData.north=true
   seed=oldSeed;return
  }
@@ -2025,19 +2036,19 @@ function loadRegion(){
 
 // All balances are fictional and stored with this character.
 function lifeDefaults(){return {conduct:0,kit:0,harvested:0,letters:0,nickname:0,phone:false,garage:0,debt:0,errands:0,side:0,progress:0,tracking:false}}
-const fees=[85,60,65,70,75,95,110,80,105,0,120,0,140,0,125,0,100,0]
+const fees=[85,60,65,70,75,95,110,80,105,0,120,0,140,0,125,0,100,0,0,105]
 function lifeMoney(g){
  return fees.reduce((a,v,i)=>a+((g.errands>>i)&1)*v,0)+g.debt-(g.phone?120:0)-(g.garage&1?220:0)-(g.garage&2?480:0)
 }
 function lifeValid(g){
  const ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n
- return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+110,160)&&ok(g.letters,524287)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
- ok(g.errands,262143)&&ok(g.side,18)&&ok(g.progress,g.side===17?3:g.side===16?6:g.side>=13?2:3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
+ return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+110,160)&&ok(g.letters,1048575)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
+ ok(g.errands,1048575)&&ok(g.side,20)&&ok(g.progress,g.side===20?3:g.side===17?3:g.side===16?6:g.side>=13?2:3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
 }
 function who(){return ['Mika','Nélia','Isac','Yasmin'][game.nickname]}
 function identity(){return who()+L(' · Aprendiz da Rádio Maré',' · Radio Maré trainee')}
-const localNames=['Rachida','Eva','Safina','Mussa','Saída','Salimo','Sara','Ismael','Paula','Lídia','Amélia','Tomás','Célia','Simão','Noémia','Zito','Amélia','Olívia']
-const circuits=[[1,2,1],[0,3,0],[0,4,0],[2,3,1],[0,2,0],[1,2,3],[0,1,0],[4,2,4],[1,4,0],[2,4,2],[3,2,1],[4,0,4],[8,8,8],[9,9,9],[8,8,8],[9,9,9],[1,2,3,0],[9,9,9]]
+const localNames=['Rachida','Eva','Safina','Mussa','Saída','Salimo','Sara','Ismael','Paula','Lídia','Amélia','Tomás','Célia','Simão','Noémia','Zito','Amélia','Olívia','Félix','Lena']
+const circuits=[[1,2,1],[0,3,0],[0,4,0],[2,3,1],[0,2,0],[1,2,3],[0,1,0],[4,2,4],[1,4,0],[2,4,2],[3,2,1],[4,0,4],[8,8,8],[9,9,9],[8,8,8],[9,9,9],[1,2,3,0],[9,9,9],[8,8,8],[9,10,11,9]]
 const localCode=i=>'S'+String(i<8?i+3:i+21).padStart(2,'0')
 let localCache=[]
 function localStories(){return localCache[+en]??=(en?[
@@ -2066,10 +2077,11 @@ function localStories(){return localCache[+en]??=(en?[
  ['A pedra que desenha','Lídia quer um desenho da encosta. Começa na escola, passa pelo mural e regressa.','O esboço mostra o sol a nascer à direita da pedra.','A sombra da pedra aponta para o lado oposto ao sol.','Onde desenhas a sombra da manhã?','À esquerda','À direita','A Lídia oferece-te um caderno. Abre-o no diário para mudar a luz de Chimoio.'],
  ['Bilhetes que se lêem com as mãos','A Amélia quer marcar a maquete com sinais em relevo. Passa pela oficina, pela carruagem e pela maquete.','Na oficina, uma linha marca a plataforma. Um ponto assinala a entrada.','Os passageiros reconhecem a carruagem por duas linhas paralelas.','Que sequência leva da entrada à carruagem pela plataforma?','Duas linhas, uma linha, ponto','Ponto, uma linha, duas linhas','A Amélia expõe a maquete com as marcas em relevo.'],
  ['O campo de sábado','Duas equipas reservaram o mesmo campo. Começa no campo, confirma as horas com Bento e regressa.','A equipa da casa dispõe do campo das 15h às 16h.','Os visitantes chegam às 15h20. Cada jogo dura 20 minutos.','Quantos jogos completos podem disputar juntos?','Dois','Três','O Tomás oferece-te uma camisola. Podes vesti-la pelo diário.']
- ]).concat(beiraJobs(),lagoonJobs(),pierJobs())}
-const sideArea=i=>[0,0,1,1,3,3,4,4,14,14,15,15,16,16,17,17,18,18][i]
+ ]).concat(beiraJobs(),lagoonJobs(),pierJobs(),maxixeJobs())}
+const sideArea=i=>[0,0,1,1,3,3,4,4,14,14,15,15,16,16,17,17,18,18,19,19][i]
 function sideGoal(){
  const g=game,i=g.side-1,a=sideArea(i)
+ if(a===g.area&&g.side===20&&(g.progress===1||g.progress===2))return g.iceRoute===2?12-g.progress:9+g.progress
  return a===g.area?circuits[i][Math.min(g.progress,circuits[i].length-1)]:5
 }
 function sideText(){
@@ -2079,7 +2091,7 @@ function sideText(){
  return g.progress===3?L('Abre o trabalho e responde.','Open job and answer.'):label(sideGoal())+' · '+(g.progress+1)+'/3 · '+(i===5?L('Bicicleta · E','Bike · E'):'E')
 }
 function sideNear(){return game.side&&game.tracking&&game.area===sideArea(game.side-1)&&(game.side>=16||game.progress<3)&&dist(sideGoal())<2.65}
-const feeText=i=>i===17?L('Álbum e passeio','Album and tour'):i===16?L('Canção + 100 MT','Song + 100 MT'):i===15?L('Bandeira e regata','Flag and regatta'):i===14?L('Lente + 125 MT','Lens + 125 MT'):i===13?L('Faixa','Track'):i===12?L('Planta + 140 MT','Plan + 140 MT'):i===11?L('Camisola','Jersey'):i===9?L('Caderno','Sketchbook'):fees[i]+' MT'
+const feeText=i=>i===19?L('Caixa térmica + 105 MT','Cool box + 105 MT'):i===18?L('Sala de música','Music room'):i===17?L('Álbum e passeio','Album and tour'):i===16?L('Canção + 100 MT','Song + 100 MT'):i===15?L('Bandeira e regata','Flag and regatta'):i===14?L('Lente + 125 MT','Lens + 125 MT'):i===13?L('Faixa','Track'):i===12?L('Planta + 140 MT','Plan + 140 MT'):i===11?L('Camisola','Jersey'):i===9?L('Caderno','Sketchbook'):fees[i]+' MT'
 function sidePage(){
  const g=game,i=g.side-1
  if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. E regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. E records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],feeText(j)):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+feeText(j)+'</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
@@ -2092,11 +2104,12 @@ function sidePage(){
 function sideAct(a){
  const g=game,i=g.side-1
  if(a==='jobs')return show('jobs')
- if(/^job(?:[0-9]|1[0-7])$/.test(a)&&!g.side&&!(g.errands&(1<<Number(a.slice(3))))){g.side=Number(a.slice(3))+1;return keep('jobs')}
+ if(/^job(?:[0-9]|1[0-9])$/.test(a)&&!g.side&&!(g.errands&(1<<Number(a.slice(3))))){g.side=Number(a.slice(3))+1;return keep('jobs')}
  if(i<0)return
- if(a==='cancel'){if(g.side===13)g.bedroom=0;g.side=g.progress=0;g.tracking=false;return keep('jobs')}
+ if(a==='cancel'){if(g.side===13)g.bedroom=0;g.seats=g.iceRoute=0;g.side=g.progress=0;g.tracking=false;return keep('jobs')}
  if(a==='follow'){if(g.side===17)park();if(g.area===15&&[2,3].includes(sideGoal()))park();if(g.area===14&&[0,2,3].includes(sideGoal()))park();g.tracking=true;g.roam=false;return keep('play',sideText())}
  if(a==='stop'){
+  if(i>=18)return sideNear()?maxixeEnter(sideGoal(),true):note(sideText())
   if(i>=16)return sideNear()?pierEnter(sideGoal(),true):note(sideText())
   if(i>=14)return sideNear()?lagoonEnter(sideGoal()):note(sideText())
   if(g.progress===3)return show('jobs')
@@ -2118,8 +2131,8 @@ function dispatch(){
  m<5?L('A letra A levou-me à Amina. Se os furos forem um código, o mercado pode dizer-me a quem pertencia o bilhete.','The letter A led me to Amina. If the holes are a code, the market may tell me who owned the ticket.'):
  m<9?L('Quem ouviu o apito junto do Dário? Vou comparar o que se vê na fotografia com o que se ouve na cassete.','Who heard the whistle near Dário? I will compare the photo with the sounds on the tape.'):
  m<19?L('Para reconstruir a última emissão da Rosa, preciso de separar os sons verdadeiros dos cortes.','To piece together Rosa’s last broadcast, I must tell the original sounds from the edits.')+' '+itinerary()[m-9][3]:
- m===19?L('Em Tete, Dário encontrou um recibo para duas refeições. A Paula ainda guarda as fichas na cantina de Chimoio. Será que a data do pagamento é a data da visita?','In Tete, Dário found a receipt for two meals. Paula still keeps the tokens at the Chimoio canteen. Was the payment date also the day of the visit?'):m===20?recordSummary()+' '+L('Porque é que a Elisa escreveu «banco 8»?','Why did Elisa write “bench 8”?'):m===21?dondoSummary():m===22?beiraSummary():m===23?saraSummary():m===24?glassSummary():pierSummary()
- return '<h2>'+identity()+'</h2><p class="mini">'+reason+'</p>'+row(btn('track',L('História principal','Main story'),'gold'),btn('l-jobs',L('Secundárias','Side jobs')+' · '+[...g.errands.toString(2)].filter(x=>x==='1').length+'/18'),btn('l-letters',L('Cartas','Letters')+' · '+[...g.letters.toString(2)].filter(x=>x==='1').length+'/19')) 
+ m===19?L('Em Tete, Dário encontrou um recibo para duas refeições. A Paula ainda guarda as fichas na cantina de Chimoio. Será que a data do pagamento é a data da visita?','In Tete, Dário found a receipt for two meals. Paula still keeps the tokens at the Chimoio canteen. Was the payment date also the day of the visit?'):m===20?recordSummary()+' '+L('Porque é que a Elisa escreveu «banco 8»?','Why did Elisa write “bench 8”?'):m===21?dondoSummary():m===22?beiraSummary():m===23?saraSummary():m===24?glassSummary():m===25?pierSummary():maxixeSummary()
+ return '<h2>'+identity()+'</h2><p class="mini">'+reason+'</p>'+row(btn('track',L('História principal','Main story'),'gold'),btn('l-jobs',L('Secundárias','Side jobs')+' · '+[...g.errands.toString(2)].filter(x=>x==='1').length+'/20'),btn('l-letters',L('Cartas','Letters')+' · '+[...g.letters.toString(2)].filter(x=>x==='1').length+'/20')) 
 }
 const stores=[4,5,12,13]
 const price=[0,0,220,480]
@@ -2179,8 +2192,8 @@ function lifeAct(a){
 }
 
 // One bitmask collection per save. Keep only IDs so a language change also translates old finds.
-const postOrder=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
-const mailSpots=[[1.48,20.45],[-41,19],[60.35,13.55],[64,-67],[-57,-72],[-2,79],[3,78],[3,90],[-3,77],[3,87],[-3,91],[1.8,83],[3,93],[-1.7,76],[2.5,95],[-3.4,95],[4,95],[4,94],[4.2,86.6]]
+const postOrder=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+const mailSpots=[[1.48,20.45],[-41,19],[60.35,13.55],[64,-67],[-57,-72],[-2,79],[3,78],[3,90],[-3,77],[3,87],[-3,91],[1.8,83],[3,93],[-1.7,76],[2.5,95],[-3.4,95],[4,95],[4,94],[4.2,86.6],[4.1,96.8]]
 const letterCache=[]
 function papers(){return letterCache[+en]??=[
  ['Amina',L('Um fio de linha','A loose thread'),L('Celina, deixei a ponta da linha de fora. Se alguém descoser a etiqueta, guarda os dois pedaços. Um sem o outro parece lixo.','Celina, I left the thread sticking out. If someone unpicks the label, keep both pieces. One without the other looks like rubbish.')],
@@ -2201,7 +2214,8 @@ function papers(){return letterCache[+en]??=[
  ['Bento Júnior',L('A chamada das cinco','The five o’clock call'),L('Lurdes, a menina da tigela azul aprendeu a imitar o apito. Cantou duas notas baixas e uma alta. A Elisa bateu três vezes na mesa e a rádio da Beira respondeu. Guardei o desenho na escola.','Lurdes, the little girl with the blue bowl learnt to imitate the whistle. She sang two low notes and a high one. Elisa tapped the table three times and the Beira radio station answered. I left the drawing at the school.')],
  ['Lurdes',L('O telhado','The roof'),L('Quando o meu pai mudou a chapa do estúdio, pedi-lhe que deixasse um pedaço da antiga. Ainda hoje, se chove, sei de olhos fechados em que canto ficou.','When my father replaced the studio roof, I asked him to leave one old sheet. When it rains, I still know with my eyes shut which corner it is in.')],
  ['Noémia',L('O avesso da vela','The other side of the sail'),L('Pai, desmanchei a bainha para coser o remendo. Encontrei os meus primeiros pontos, todos tortos. Deixei-os onde estavam. Assim ainda navegamos juntos.','Dad, I unpicked the hem to sew on a patch. I found my first stitches, all crooked. I left them there. That way we still sail together.')],
- ['Amélia',L('A primeira pausa','The first rest'),L('A turma reclamava que o barco abafava o ensaio. Abri as janelas. Cantámos até ao apito e deixámos um compasso para o cais. Nunca mais precisei de contar a entrada.','The class complained that the ferry drowned out rehearsal. I opened the windows. We sang until the horn and left a bar for the pier. I never had to count them in again.')]
+ ['Amélia',L('A primeira pausa','The first rest'),L('A turma reclamava que o barco abafava o ensaio. Abri as janelas. Cantámos até ao apito e deixámos um compasso para o cais. Nunca mais precisei de contar a entrada.','The class complained that the ferry drowned out rehearsal. I opened the windows. We sang until the horn and left a bar for the pier. I never had to count them in again.')],
+ ['Lena',L('À hora do barco','When the ferry comes'),L('A minha filha adivinhava se eu tinha vendido tudo pelo barulho da caixa. Se o gelo batia lá dentro, a banca estava vazia. Hoje é ela quem chega no último barco, com a caixa a bater.','My daughter could tell when I had sold everything by the sound of the box. If the ice rattled, the stall was empty. Today she comes home on the last boat, her box rattling.')]
 ]}
 const envelope=group()
 b(0,0,0,.76,.48,.07,0xffedba)
@@ -2211,7 +2225,7 @@ b(0,.53,0,.16,.16,.16,gold,0,.78)
 flush(envelope);envelope.visible=false
 let openedLetter=0
 const found=i=>!!(game.letters&(1<<i))
-const seal=id=>id===18?'♬':id===17?'◈':id===16?'☂':id===15?'♫':id===14?'✦':L('OUVEACAMPAINHA','HEARTHEOLDBELL')[postOrder.indexOf(id)]
+const seal=id=>id===19?'✉':id===18?'♬':id===17?'◈':id===16?'☂':id===15?'♫':id===14?'✦':L('OUVEACAMPAINHA','HEARTHEOLDBELL')[postOrder.indexOf(id)]
 function nearPaper(){
  const [x,z]=mailSpots[game.area]
  return !building&&!swimming()&&Math.hypot(game.x-x,game.z-z)<2.95
@@ -2227,7 +2241,7 @@ function sealRow(){
  return '<div class="stamps">'+postOrder.map(j=>'<span>'+(found(j)?seal(j):'·')+'</span>').join('')+'</div>'
 }
 function correspondence(next){
- if(next==='letters')return panel(L('Papéis encontrados','Found papers'),'<p class="mini">'+L('Procura um envelope por zona. Os 14 selos com letras escondem uma frase. Os cinco símbolos são extras.','Look for one envelope per area. The 14 letter stamps hide a message. The five symbols are bonuses.')+'</p>'+sealRow()+
+ if(next==='letters')return panel(L('Papéis encontrados','Found papers'),'<p class="mini">'+L('Procura um envelope por zona. Os 14 selos com letras escondem uma frase. Os seis símbolos são extras.','Look for one envelope per area. The 14 letter stamps hide a message. The six symbols are bonuses.')+'</p>'+sealRow()+
  ((game.letters&16383)===16383?btn('l-bell',L('Ouvir a gravação escondida','Play hidden recording'),'gold full'):'')+
  postOrder.map(j=>found(j)?btn('l-read'+j,region(j)+' · '+papers()[j][1],'full'):line(region(j),'—')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
  if(next==='paperView'){
@@ -2239,7 +2253,7 @@ function readPaper(a){
  if(a==='letters')return show('letters')
  if(a==='bell'&&(game.letters&16383)===16383){sampleTape(2);return note(L('Na fita, a Bina sussurra «Já podes entrar, Rosa.»','On the tape, Bina whispers “You can come in now, Rosa.”'))}
  const i=a==='pick'?game.area:Number(a.slice(4))
- if(!Number.isInteger(i)||i<0||i>18)return
+ if(!Number.isInteger(i)||i<0||i>19)return
  if(!found(i)){
   if(i!==game.area||!nearPaper())return
   game.letters|=1<<i;chime(true);save()
@@ -2704,7 +2718,7 @@ function setDistrictLight(){
   scene.fog.color.copy(tint(0xffbc91,0xffe6c8)).lerp(new T.Color(0x394262),night)
   scene.fog.density=.0145+.0045*day
  }
- if(a===18)scene.fog.density=.035
+ if(a>=18)scene.fog.density=.035
  dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
  renderer.shadowMap.needsUpdate=true
 }
@@ -2723,7 +2737,8 @@ function chatter(){
  if(p?.day&&score>=35)return neighbourCard(p)
  const text=score<35?L('Ainda há gente magoada aqui. Se queres ajudar, precisamos de madeira para os bancos da praça.','People are still hurt. If you want to help, we need timber for the benches in the square.'):
   p?.local==='bento'?(g.invite?L('Há anos que não ouço aquele indicativo. Se chegares à Beira, grava-o para mim.','I haven’t heard that call sign in years. Record it for me if you reach Beira.'):L('Sete bancos para os passageiros. Mas ninguém comprava bilhete para o oitavo.','Seven benches for passengers. But no one ever bought a ticket for the eighth.')):
-  g.area===18?L('Lê os nomes dos três barcos, do primeiro ao último. É o refrão que a professora procura.','Read the names of the boats from first to last. That is the chorus the teacher is looking for.'):
+  g.area===19?L('O Félix encontrou seis assinaturas no livro da associação. Os músicos tiveram de pedir os instrumentos emprestados.','Félix found six signatures in the association book. The musicians had to borrow their instruments.'):
+ g.area===18?L('Lê os nomes dos três barcos, do primeiro ao último. É o refrão que a professora procura.','Read the names of the boats from first to last. That is the chorus the teacher is looking for.'):
  g.area===17?L('O Zito prometeu uma regata. Só falta acabar a bandeira.','Zito promised us a regatta. All we need is the flag.'):
  g.area===16?L('Quando o som da rádio falha, a Lurdes encosta o ouvido à chapa. Diz que até a chuva tem um indicativo.','When the radio cuts out, Lurdes listens to the roof. She says even the rain has a call sign.'):
   g.area===15?(g.errands&2048?L('Já viste a tua camisola no diário? Leva-a para o próximo jogo!','Seen your jersey in the journal? Wear it to the next match!'):L('O guarda-redes não pára quieto. Espera que ele se afaste e escolhe o canto.','The keeper never stands still. Wait for him to move, then pick your corner.')):
@@ -3162,8 +3177,8 @@ function dailyValid(g){
  if(!list(g.reserve,5,v=>int(v,30))||g.reserve.length!==5||reserveCount(g.reserve)>30)return false
  return [g.hp,g.air,g.energy,g.food,g.fuel,g.condition].every(bar)&&[g.spent,g.falls,g.savings].every(n=>int(n,1e8))&&g.savings<=g.spent&&
  int(g.meals,20)&&int(g.meds,20)&&int(g.wardrobe,255)&&int(g.outfit,4)&&int(g.shoes,3)&&(!g.outfit||!!(g.wardrobe&(1<<(g.outfit-1))))&&(!g.shoes||!!(g.wardrobe&(1<<(g.shoes+3))))&&
- int(g.rental,3)&&int(g.leaseArea,18)&&int(g.usedRide,3)&&int(g.tool,3)&&(!g.tool||!!(g.kit&(1<<(g.tool-1))))&&int(g.belt,1)&&
- list(g.parked,3,p=>Array.isArray(p)&&p.length===5&&int(p[0],3)&&p[0]>0&&int(p[1],18)&&p.slice(2).every(Number.isFinite)&&Math.abs(p[2])<100&&Math.abs(p[3])<108)&&
+ int(g.rental,3)&&int(g.leaseArea,19)&&int(g.usedRide,3)&&int(g.tool,3)&&(!g.tool||!!(g.kit&(1<<(g.tool-1))))&&int(g.belt,1)&&
+ list(g.parked,3,p=>Array.isArray(p)&&p.length===5&&int(p[0],3)&&p[0]>0&&int(p[1],19)&&p.slice(2).every(Number.isFinite)&&Math.abs(p[2])<100&&Math.abs(p[3])<108)&&
  list(g.wear,3,bar)&&g.wear.length===3&&list(g.stock,9,x=>int(x,999))&&g.stock.length===9&&list(g.timers,10,x=>Number.isFinite(x)&&x>=0)&&g.timers.length===10&&
  list(g.loot,10,p=>Array.isArray(p)&&p.length===4&&int(p[0],9)&&p.slice(1).every(x=>int(x,5)))&&list(g.openDoors,1000,p=>typeof p==='string'&&p.length<=18)
 }
@@ -3186,6 +3201,7 @@ function dailyPage(n){
  if(n==='fainted')return panel(L('Perdeste a vida','You died'),'<p>'+lastHurt+'</p><p>'+L('A equipa de socorro levou-te ao posto local. Manténs as pistas, os bens e o dinheiro.','The rescue team brought you to the local clinic. Your clues, belongings and money are safe.')+'</p>'+btn('z-revive',L('Renascer no posto','Respawn at clinic'),'gold full'))
  if(n==='pack')return panel(L('Saúde e provisões','Health and supplies'),['hp','food','energy','air'].map((k,i)=>line([L('Saúde','Health'),L('Alimentação','Food'),L('Energia','Energy'),L('Oxigénio','Oxygen')][i],Math.ceil(g[k])+'/100')).join('')+
  '<p class="mini">'+L('Q → Saúde abre as provisões. Corre com Shift. Recupera energia a pé. Usa C ou espaço para subir à superfície.','Q → Health opens supplies. Hold Shift to run. Walk to recover stamina. Press C or space to surface.')+'</p>'+
+ (g.errands&524288?'<p class="mini">'+L('Caixa térmica da Lena · +60 por refeição','Lena’s cool box · +60 per meal')+'</p>':'')+
  row(btn('z-meal',L('Comer','Eat')+' × '+g.meals),btn('z-med',L('Usar penso','Use dressing')+' × '+g.meds))+
  row(closeCard(),btn('shop-open',L('Lojas e hospital','Shops and hospital')),btn('w-craft',L('Fabricar','Craft'))))
  return ''
@@ -3200,7 +3216,7 @@ function dailyAct(a){
  }
  if(a==='pack')return show('pack')
  if(mode!=='pack')return
- if(a==='meal'&&g.meals&&g.food<100){g.meals--;g.food=Math.min(100,g.food+45);g.energy=100;return keep('pack')}
+ if(a==='meal'&&g.meals&&g.food<100){g.meals--;g.food=Math.min(100,g.food+((g.errands&524288)?60:45));g.energy=100;return keep('pack')}
  if(a==='med'&&g.meds&&g.hp<100){g.meds--;g.hp=Math.min(100,g.hp+48);return keep('pack')}
  note(L('Verifica o nível e as reservas.','Check the meter and your stock.'))
 }
@@ -3701,7 +3717,7 @@ function wildModel(sea){
 }
 const creamWild=0xffebbf,shark=wildModel(true),bushPig=wildModel(false)
 function wildTick(dt){
- const g=game,a=g.area,sea=[0,2,5,6,17,18].includes(a),jungle=[3,7,10,11].includes(a)
+ const g=game,a=g.area,sea=[0,2,5,6,17,18,19].includes(a),jungle=[3,7,10,11].includes(a)
  shark.o.visible=bushPig.o.visible=false
  if(!sea&&!jungle)return ''
  const {o,tail,legs}=sea?shark:bushPig
@@ -3892,7 +3908,7 @@ function heritageStage(){
    if(i%3===2)b(j*2.84,h/2,79+k*(4+t),.074,h,.07,clay)
   }
   sign(0,8.53,83.36,5.9,'SAMORA MACHEL')
- }else if(a!==11&&a!==16&&a!==17&&a!==18){
+ }else if(a!==11&&a!==16&&a!==17&&a!==18&&a!==19){
   const [cx,cz]=centre(a),z=cz-(a===1?22:a===2?18:20)
   const c=[0,0xf8ba44,0x5e9f98,0xf7dbc2,0,0,0,0xc07d5d,0xf8dca2,0x729499,0xc8d381,0xffc160,0x85c6c8,0,0xb27048,0xd5955e][a]
   const rail=[8,14,15].includes(a)
@@ -3923,7 +3939,7 @@ function surround(dt){
  if(ambientWait>0||submerged||motor)return
  ambientWait=7+Math.random()*8
  if([8,15,4].includes(g.area)){tone(289,.92,.018,0,.975);tone(361,.85,.012,.04,.97)}
- else if([0,2,5,6,17,18].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
+ else if([0,2,5,6,17,18,19].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
  else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
 }
 
@@ -3932,7 +3948,7 @@ function surround(dt){
 const streetShell=group(),streetWalls=[],streetMap=[],entrances=[],streetWords=[]
 const riverPlace=a=>a===11||a===13
 function districtName(){
- return [null,null,L('Rua do cais','Pier Lane'),L('Feira','Fair'),L('Baixa','Downtown'),L('Alfândega','Customs'),L('Marginal','Waterfront'),L('Feira','Fair'),L('Rua da gare','Station Row'),L('Jardim','Gardens'),L('Casa do chá','Tea House'),L('Mercado','Market'),L('Avenida','Avenue'),L('Centro','Centre'),L('Praça','Square'),L('Largo','Square'),L('Baixa','Downtown'),L('Bairro da Praia','Beach Quarter'),L('Rua das Arcadas','Arcade Street')][game.area]
+ return [null,null,L('Rua do cais','Pier Lane'),L('Feira','Fair'),L('Baixa','Downtown'),L('Alfândega','Customs'),L('Marginal','Waterfront'),L('Feira','Fair'),L('Rua da gare','Station Row'),L('Jardim','Gardens'),L('Casa do chá','Tea House'),L('Mercado','Market'),L('Avenida','Avenue'),L('Centro','Centre'),L('Praça','Square'),L('Largo','Square'),L('Baixa','Downtown'),L('Bairro da Praia','Beach Quarter'),L('Rua das Arcadas','Arcade Street'),L('Bairro do Cais','Pier Quarter')][game.area]
 }
 function inQuarter(a,x,z){
  if(a<2)return false
@@ -4349,6 +4365,7 @@ function leadIn(m,g=game){
  case 23:return saraSummary()
  case 24:return glassSummary()
  case 25:return pierSummary()
+ case 26:return maxixeSummary()
  default:return itinerary()[m-10][8]
  }
 }
@@ -4378,7 +4395,8 @@ const quarters=[
  [0x1c7665,4,'Júlio','Rádio do Campo','Pitch Radio','O microfone tem uma fita com o número oito.','There is a strip of tape marked eight on the microphone.','Na pauta, o relato começa com oito palmas.','The script opens with eight claps.','A equipa não tinha hino. As oito palmas que gravámos no recreio ainda abrem a transmissão de cada jogo.','The team had no anthem. The eight claps we recorded in the schoolyard still open every match.'],
  [0x177f83,0,'Celeste','Casa da Maré','Tide House','A vela tem três remendos de capulana.','Three patches of capulana mend the sail.','O desenho do Chiveve mostra o mangal entre duas pontes.','The drawing of the Chiveve shows mangroves between two bridges.','Quando o barco deixou de sair, a minha irmã fez da vela um toldo. Ainda hoje almoçamos debaixo dela.','When the boat stopped sailing, my sister turned its sail into an awning. We still eat lunch under it.'],
  [0x198379,0,'Rui','Casa das Velas','Sail House','O pano triangular tem uma bainha dupla.','The triangular cloth has a double hem.','Três linhas no mapa seguem os canais entre os bancos de areia.','Three lines on the chart follow channels between sandbanks.','A minha filha já remendava velas quando mal chegava à mesa. Ficou com a agulha e comigo ficou este dedal.','My daughter was mending sails when she could barely reach the table. She kept the needle and I kept this thimble.'],
- [0xb66235,4,'Ilda','Arquivo Sonoro','Sound Archive','O microfone tem uma fita vermelha junto ao interruptor.','There is red tape beside the microphone switch.','O desenho marca a primeira fila de janelas viradas à baía.','The sketch marks the first row of windows facing the bay.','Gravei a rua durante trinta anos. Conheço a chegada do barco pelas cadeiras que arrastam na varanda.','I recorded the street for thirty years. I recognise the ferry by the chairs scraping on the veranda.']
+ [0xb66235,4,'Ilda','Arquivo Sonoro','Sound Archive','O microfone tem uma fita vermelha junto ao interruptor.','There is red tape beside the microphone switch.','O desenho marca a primeira fila de janelas viradas à baía.','The sketch marks the first row of windows facing the bay.','Gravei a rua durante trinta anos. Conheço a chegada do barco pelas cadeiras que arrastam na varanda.','I recorded the street for thirty years. I recognise the ferry by the chairs scraping on the veranda.'],
+ [0x19757d,4,'Nélia','Casa da Travessia','Ferry House','O microfone anunciava o último barco.','The microphone used to announce the last boat.','O painel tem duas cores. Cada cor representa uma margem.','The panel has two colours, one for each shore.','Quando era pequena, a minha mãe esperava que eu acenasse do cais. Um dia acenei a uma desconhecida. Ela acenou de volta. Desde então, aceno a toda a gente.','As a child, my mother waited for me to wave from the pier. One day I waved to a stranger. She waved back. Now I wave to everyone.']
 ]
 const hallIndex=()=>town()?7:6
 const hallName=(a=game.area)=>quarters[a][en?4:3]
@@ -4447,7 +4465,7 @@ const panelName=j=>[L('Peça','Object'),L('Painel','Panel'),quarters[game.area][
 function visitPage(n){
  const a=game.area,q=quarters[a]
  if(n==='album'){
-  return panel(L('Postais do bairro','Neighbourhood postcards')+' · '+collectionCount()+'/19',
+  return panel(L('Postais do bairro','Neighbourhood postcards')+' · '+collectionCount()+'/20',
    '<p class="mini">'+L('Entra no espaço marcado no mapa. Observa a peça e o painel, depois fala com quem te recebeu.','Enter the venue on your map. Study the object and panel, then speak to your host.')+'</p><div class="albumGrid">'+quarters.map((v,j)=>btn('hall-card'+j,(hasPrint(j)?'✓ ':'')+region(j)+'<small>'+hallName(j)+'</small>',hasPrint(j)?'stamp':'')).join('')+'</div>'+row(btn('book',L('Diário','Journal')),closeCard()))
  }
  if(n==='exhibit'){
@@ -4456,7 +4474,7 @@ function visitPage(n){
  }
  if(n==='postcard'||n==='recall'){
   const id=n==='recall'?cardRead:a,r=quarters[id]
-  return panel(region(id)+' · '+hallName(id),'<div class="postcard"><b>'+r[2]+' · '+String(id+1).padStart(2,'0')+'/19</b>«'+r[en?10:9]+'»</div>'+row(btn('hall-album',L('Álbum','Album')),n==='recall'?closeCard():btn('arcade',L('Voltar à sala','Back to room'),'gold')))
+  return panel(region(id)+' · '+hallName(id),'<div class="postcard"><b>'+r[2]+' · '+String(id+1).padStart(2,'0')+'/20</b>«'+r[en?10:9]+'»</div>'+row(btn('hall-album',L('Álbum','Album')),n==='recall'?closeCard():btn('arcade',L('Voltar à sala','Back to room'),'gold')))
  }
  if(n==='address')return panel(hallName(cardRead),'<p>'+region(cardRead)+' · '+quarters[cardRead][2]+'</p><p>'+L('Visita este espaço para recolher o postal. A rota termina no terminal se estiveres noutra zona.','Visit this venue to collect its postcard. In another area the route ends at the terminal.')+'</p>'+row(btn('hall-album',L('Álbum','Album')),btn('hall-route',L('Marcar rota','Set route'),'gold')))
  return ''
@@ -4475,7 +4493,7 @@ function visitAct(a){
  if(a==='local'&&mode==='streetChat'){chosen=hallIndex();show('map');chosen=hallIndex();return show('map')}
  if(mode==='album'&&/^card\d+$/.test(a)){
   cardRead=Number(a.slice(4))
-  if(cardRead<19)return show(hasPrint(cardRead)?'recall':'address')
+  if(cardRead<20)return show(hasPrint(cardRead)?'recall':'address')
  }
  if(mode==='address'&&a==='route'){chosen=cardRead===g.area?hallIndex():5;waypoint=chosen;lastRadar=-1;return show('play')}
  if(mode!=='arcade'||shopId!==12)return
@@ -5649,6 +5667,7 @@ function bayAct(a){
 const beiraJobs=()=>[[L('A casa sobre pés','A house on stilts'),L('Célia quer voltar ao bairro. Compara duas maquetes, escolhe o quarto e liga a rampa à entrada.','Célia wants to move back. Compare two models, choose the bedroom and connect the ramp to the door.')],
  [L('O concerto das janelas','The window concert'),L('O coro perdeu a sala de ensaio. Dá a entrada aos três grupos nas varandas da rádio. O maestro fecha a canção.','The choir lost its rehearsal space. Cue the three groups on the radio balconies. The conductor will close the song.')]]
 function jobPrompt(){
+ if(game.side>=19)return maxixePrompt()
  if(game.side>=17)return pierPrompt()
  if(game.side>=15)return lagoonPrompt()
  return (game.side===13?[L('Testar maquetes','Test models'),L('Escolher quarto','Choose bedroom'),L('Instalar rampa','Fit ramp')]:[L('Dar entrada aos baixos','Cue basses'),L('Dar entrada aos contraltos','Cue altos'),L('Dar entrada aos sopranos','Cue sopranos')])[game.progress]
@@ -6178,7 +6197,7 @@ function validPier(g){
  return Number.isFinite(g.sharkPose)&&g.sharkPose>=0&&g.sharkPose<=1e7&&Number.isInteger(g.scoreCard)&&g.scoreCard>=0&&g.scoreCard<=15&&
  (!g.scoreCard||g.reports>=15&&(g.scoreCard&1)===1)&&
  [0,1,2,3].includes(g.restOrder)&&(!g.restOrder||g.scoreCard===15)&&
- [0,1,2].includes(g.recital)&&!!g.recital===(g.reports===16)&&(!g.recital||g.restOrder===3)
+ [0,1,2].includes(g.recital)&&!!g.recital===(g.reports>=16)&&(!g.recital||g.restOrder===3)
 }
 function pierLabel(i){
  return ['Amélia',L('A · Volta','A · Return'),L('B · Pela','B · With'),L('C · Maré','C · Tide'),L('Igreja Velha','Old Church'),L('Viagens','Departures'),'','',L('Arcadas','Arcades'),'Olívia'][i]
@@ -6254,7 +6273,7 @@ function pierPage(n){
  }
  if(n==='pierPlate'){
   const i=plate-1
-  return card(pierLabel(plate),pierLine(i),'<blockquote>'+pierNames[i]+'　'+restBars(pierRests[i])+'</blockquote>'+action('hear'+i,L('Ouvir a frase','Hear the phrase'))+(g.reports===15&&g.scoreCard&&!(g.scoreCard&(1<<plate))?action('copy',L('Copiar verso e pausa','Copy line and rest'),true):g.scoreCard&(1<<plate)?line('M24','✓'):'')+(g.errands&65536?action('song',L('Volta pela maré','Return with the tide')):''))
+  return card(pierLabel(plate),pierLine(i),'<blockquote>'+pierNames[i]+'　'+restBars(pierRests[i])+'</blockquote>'+action('hear'+i,L('Ouvir a frase','Hear the phrase'))+(g.reports===15&&g.scoreCard&&!(g.scoreCard&(1<<plate))?action('copy',L('Copiar verso e pausa','Copy line and rest'),true):g.scoreCard&(1<<plate)?line('M24','✓'):'')+(plate===3?bayTicket():'')+(g.errands&65536?action('song',L('Volta pela maré','Return with the tide')):''))
  }
  if(n==='verseDesk'){
   const k=g.progress
@@ -6626,6 +6645,534 @@ function giantPhoto(){
  return '<img alt="'+L('Tubarão-baleia','Whale shark')+'" src="'+renderer.domElement.toDataURL('image/jpeg',.87)+'">'
 }
 
+// Maxixe • the association holds the contact. The player only carries a sealed reply request.
+const maxixeStops=[[-7,84],[-10,94],[-4,89],[-4.45,96],[0,60],[0,98]]
+const maxixeExtras=[[-12.45,84],[8,94],[5.63,84],[12.28,84]]
+const bandBit=262144,iceBit=524288
+function maxixeDefaults(){return {sealed:0,reply:0,callAt:0,callPeriod:-1,seats:0,iceRoute:0}}
+function validMaxixe(g){
+ return [0,1,3,7,15].includes(g.sealed)&&(!g.sealed||g.reports>=16)&&
+ [0,1,2].includes(g.reply)&&!!g.reply===(g.sealed===15)&&!!g.reply===(g.reports===17)&&
+ Number.isFinite(g.callAt)&&g.callAt>=0&&[-1,0,1,2,3].includes(g.callPeriod)&&
+ (g.sealed===7?g.callAt>0:g.callAt===0&&g.callPeriod===-1)&&
+ Number.isInteger(g.seats)&&g.seats>=0&&g.seats<=255&&(!g.seats||g.side===19&&g.progress>0)&&
+ !(g.side===19&&g.progress===2&&g.seats!==119)&&[0,1,2,3].includes(g.iceRoute)&&
+ !!g.iceRoute===(g.side===20&&g.progress>0)
+}
+function maxixeLabel(i){
+ return ['Dona Luzia',L('Encomendas','Parcels'),L('Balcão','Desk'),L('Telefone','Phone'),L('Ponte-cais','Pier'),L('Viagens','Departures'),'','','Félix','Lena',L('Banca A','Stall A'),L('Banca B','Stall B')][i]
+}
+function mxPeriod(g){return Math.floor(g.dayMinute/360)}
+function callReady(g){
+ return g.sealed===7&&(g.callPeriod===-1||g.seconds>=g.callAt||g.dayMinute>=0&&g.callPeriod!==mxPeriod(g))
+}
+function checkReply(g){
+ if(g.sealed===7&&g.callPeriod!==-1&&callReady(g)){
+  g.callAt=Math.max(.001,g.seconds);g.callPeriod=-1
+  tone(587,.31,.095);tone(784,.31,.07,.34)
+  note(L('Dona Luzia · Já podes atender na Maxixe.','Dona Luzia · Your call is ready in Maxixe.'));save()
+ }
+}
+function maxixeMission(g){
+ const k=[0,1,3,7].indexOf(g.sealed)
+ return [25,19,k,[L('Fala com a Dona Luzia na associação.','Meet Dona Luzia at the association.'),L('Entrega a carta fechada nas Encomendas.','Deliver the sealed letter at Parcels.'),L('Confirma a autorização ao balcão.','Check consent at the desk.'),callReady(g)?L('Atende com o Dário.','Join Dário at the phone.'):L('Espera junto ao telefone ou explora.','Wait at the phone or explore.')][k]]
+}
+function maxixeHint(g){
+ return [L('Atravessa a avenida. A associação fica do lado esquerdo, perto do cais.','Cross the avenue. The association is on the left near the pier.'),L('O armazém fica na rua do terminal. Mantém a carta fechada.','Look for the warehouse on the terminal road. Keep the letter sealed.'),L('O balcão confirma quem pode ouvir. A morada fica com a associação.','The desk confirms who may listen. The address stays at the association.'),L('Podes avançar a espera no telefone ou fazer outra actividade. A chamada fica disponível até voltares.','Wait at the phone or do another activity. The call will be held for you.')][[0,1,3,7].indexOf(g.sealed)]
+}
+function maxixeSummary(){
+ return (game.reply===1?L('Deixei o Dário ouvir a mãe em privado.','I let Dário listen to his mother in private.'):L('O Dário pediu-me que ficasse para ouvir a Elisa.','Dário asked me to stay and listen to Elisa.'))+' '+L('Eles já falavam há meses. O Dário tinha omitido essa parte. Um pacote seguiu para Xai-Xai.','They had been talking for months. Dário had left that out. A parcel went to Xai-Xai.')
+}
+function maxixeJobs(){return [
+ [L('Uma sala para seis','A room for six'),L('Combina o ensaio com o Félix, põe seis cadeiras no pátio e guarda as caixas. Deixa livre a saída e reserva espaço para a timbila.','Book rehearsal with Félix, arrange six chairs in the yard and put away the cases. Leave the exit and space for the timbila clear.')],
+ [L('A viagem do gelo','The ice run'),L('Vê onde bate o sol e qual é a fila maior. Entrega gelo às duas bancas, recolhe os dois recibos e volta à Lena.','Check the sun and the queues. Deliver ice to both stalls, get both receipts and return to Lena.')]]}
+function maxixePrompt(){
+ const g=game
+ return g.side===19?[L('Marcar ensaio','Book rehearsal'),L('Arrumar cadeiras','Arrange chairs'),L('Guardar caixas','Stow cases')][g.progress]:
+ [L('Escolher percurso','Plan deliveries'),L('Primeira entrega','First delivery'),L('Segunda entrega','Second delivery'),L('Mostrar os recibos','Show receipts')][g.progress]
+}
+function maxixeReplay(){
+ return game.area===19&&game.errands&bandBit?btn('mx-room',L('♫ Sala de música','♫ Music room'),'full'):''
+}
+const iceFirst=g=>g.dayMinute>=720&&g.dayMinute<1080?2:1
+const mxBtn=(a,t,main=false)=>btn('mx-'+a,t,main?'gold full':'full')
+const bayTicket=()=>mxBtn('sail',L('Atravessar para ','Sail to ')+region(37-game.area),true)
+function maxixeEnter(i,job=false){
+ const g=game
+ if(job)return show(g.side===19?['bandMeet','bandSeats','bandCase'][g.progress]:['icePlan','iceStop','iceStop','iceEnd'][g.progress])
+ if(i===10||i===11)return show(i===10?'stallA':'stallB')
+ return show(['luzia','mxBag','mxDesk','mxCall','mxPier','ferry','','','bandLobby','iceLobby'][i])
+}
+function maxixePage(n){
+ const g=game
+ if(!g||g.area<18)return ''
+ if(n==='passage')return '<div class="pierShow mxDeck"><b id="mxLeg">'+region(g.area)+' → '+region(37-g.area)+'</b>'+mxBtn('land',L('Desembarcar','Disembark'))+'</div>'
+ if(g.area!==19)return ''
+ const action=mxBtn
+ const card=(title,t,items='')=>panel(title,'<p>'+t+'</p>'+items+row(closeCard()))
+ const job=i=>g.side?btn('l-jobs',L('Trabalho actual','Current job'),'full'):btn('l-job'+i,L('Começar','Start'),'gold full')
+ const third=g.invite===1
+ const status=g.reports<16?L('A Amélia vai dar-te uma pista na escola de música de Inhambane.','Amélia has a clue at the music school in Inhambane.'):g.reply?maxixeSummary():maxixeMission(g)[3]
+ if(n==='mxPier')return card(L('Ponte-cais da Maxixe','Maxixe pier'),L('Daqui vêem-se as velas e a outra margem. A embarcação leva passageiros e carga.','You can see sails and the opposite shore. The boat carries passengers and cargo.'),bayTicket())
+ if(n==='luzia'){
+  if(g.reports!==16||g.sealed)return card('Dona Luzia',status,action('book',L('Ler o livro de visitas','Read the guest book')))
+  return card('M25 · '+L('O nome escolhido','The chosen name'),L('«A Elisa sobreviveu à cheia. Passou anos a reunir pedidos de famílias separadas. Deixou o contacto à nossa guarda.»','“Elisa survived the flood. She spent years collecting requests from families who lost each other. She trusted us with her contact details.”'),'<blockquote>'+ (third?L('O Dário veio contigo. A carta vai directamente para ele.','Dário travelled with you. The letter goes straight to him.'):L('Ainda não avisaste o Dário. A Celina pode encaminhar a carta.','You have not told Dário yet. Celina can forward the letter.'))+'</blockquote>'+action('take',L('Levar a carta fechada','Take sealed letter'),true)+action('book',L('Livro de visitas','Guest book')))
+ }
+ if(n==='signatures')return card(L('Livro de visitas','Guest book'),L('«Chegámos com as mãos vazias. A vizinhança emprestou-nos os instrumentos. Deixámos a primeira música para quem nos abriu a porta.»','“We arrived empty-handed. The neighbours lent us their instruments. Our first song was for the people who let us in.”'),'<blockquote>Félix · Bia · Telma · Tomé · Rui · Zaida</blockquote>')
+ if(n==='mxBag')return card(L('Encomendas','Parcels'),g.sealed===1?L('O nome do destinatário está no sobrescrito. A carta continua fechada.','The recipient’s name is on the envelope. The letter is still sealed.'):status,g.sealed===1?action('send',third?L('Entregar ao Dário','Give to Dário'):L('Encaminhar pela Celina','Forward through Celina'),true)+action('open',L('Abrir o sobrescrito','Open the envelope')):'')
+ if(n==='mxDesk')return card('Dona Luzia · '+L('Balcão','Desk'),g.sealed===3?L('«A Elisa aceita falar com o Dário. Podes ficar se ele quiser. O contacto permanece aqui. Que informação levas para o diário?»','“Elisa agrees to speak to Dário. You may stay if he wants. We keep her contact here. What goes in your journal?”'):status,g.sealed===3?action('address',L('Marcar a morada no mapa','Mark her address on the map'))+action('agree',L('Apenas a autorização','Consent only')):'')
+ if(n==='mxCall'){
+  if(g.sealed!==7)return card(L('Telefone','Phone'),status)
+  if(!callReady(g))return card(L('À espera da chamada','Waiting for the call'),L('Podes continuar a explorar ou esperar aqui até ao próximo período. A resposta fica guardada.','Keep exploring or wait here until the next part of the day. The reply will be held for you.'),action('wait',L('Esperar aqui','Wait here'),true))
+  return card('Dário',L('«É a minha mãe. Ela disse que posso pôr o telefone em alta-voz. Podes ficar, se quiseres.»','“It’s my mother. She says I can put her on speaker. You can stay if you like.”'),action('alone',L('Dar privacidade ao Dário','Give Dário privacy'))+action('together',L('Ouvir com ele','Listen together')))
+ }
+ if(n==='mxEnd')return card('M25 ✓ · Maxixe',g.reply===1?L('Dário pousa o telefone. «Eu devia ter-te contado. A minha mãe e eu já falávamos há meses. Ela acaba de enviar um pacote para Xai-Xai.»','Dário hangs up. “I should have told you. My mother and I have been speaking for months. She just sent a parcel to Xai-Xai.”'):L('Elisa sorri ao telefone. «Filho, há meses que te falo daquela caixa. Hoje seguiu para Xai-Xai.» Dário baixa os olhos. «Essa parte nunca te contei.»','Elisa smiles over the phone. “Son, I’ve been telling you about that box for months. I sent it to Xai-Xai today.” Dário looks down. “I never told you that part.”'),btn('book',L('Diário','Journal'),'full gold'))
+ if(n==='bandLobby'||n==='bandMeet'){
+  if(g.errands&bandBit)return card('Félix',L('A sala é vossa. Queres ensaiar outra vez?','The room is yours. Another rehearsal?'),action('room',L('Sala de música','Music room'),true)+action('book',L('Assinaturas','Signatures')))
+  return card('S39 · '+maxixeJobs()[0][0],maxixeJobs()[0][1],n==='bandMeet'?action('reserve',L('Reservar o pátio','Book the yard'),true):job(18))
+ }
+ if(n==='bandSeats'){
+  const count=g.seats.toString(2).split('1').length-1
+  let grid=''
+  for(let i=0;i<8;i++)grid+=btn('mx-seat'+i,(g.seats&(1<<i)?'✓ ':'')+(i===3?L('Saída','Exit'):i===7?'Timbila':String(i+1)),g.seats&(1<<i)?'gold':'')
+  return card('Félix · '+count+'/6',L('Marca seis lugares. A timbila fica ao lado do sexto músico. Deixa livres as duas casas com nome.','Choose six seats. The timbila goes beside the last musician. Leave both labelled spaces clear.'),'<div class="mxSeats">'+grid+'</div>'+action('seated',L('Confirmar lugares','Confirm seats'),true))
+ }
+ if(n==='bandCase')return card('Félix',L('Onde ficam as caixas dos instrumentos durante o ensaio?','Where do we put the cases during rehearsal?'),action('door',L('Junto à saída','By the exit'))+action('shelf',L('Na estante coberta','On the covered shelf')))
+ if(n==='sixShow')return '<div class="pierShow mxBand"><b id="mxBars">'+L('Ensaio privado','Private rehearsal')+'</b>'+action('end',L('Terminar','Finish'))+'</div>'
+ if(n==='mxRoom')return card('S39 ✓ · '+L('Sala de música','Music room'),L('Toca nas lâminas para criares uma melodia ou ouve os seis músicos no pátio.','Tap the bars to make your own tune or listen to all six musicians in the yard.'),'<div class="mxKeys">'+[0,1,2,3,4,5,6].map(i=>btn('mx-key'+i,String(i+1))).join('')+'</div>'+action('again',L('Ensaio no pátio','Yard rehearsal'),true)+action('book',L('Ver assinaturas','See signatures')))
+ if(n==='iceLobby')return card('S40 · Lena',g.errands&iceBit?L('«Obrigada! A caixa térmica vai contigo. As refeições agora recuperam até 60 pontos.»','“Thank you! Keep the cool box. Meals now restore up to 60 points.”'):maxixeJobs()[1][1],g.errands&iceBit?'':job(19))
+ if(n==='icePlan'){
+  const first=iceFirst(g)===1
+  const busy=L('Ao sol · 6 clientes','In the sun · 6 customers'),quiet=L('À sombra · 2 clientes','In shade · 2 customers')
+  return card('S40 · Lena',L('«A banca com mais gente e mais sol precisa do gelo primeiro. O mercado também empresta uma carroça.»','“The hotter, busier stall needs ice first. You can also borrow a market cart.”'),line(maxixeLabel(10),first?busy:quiet)+line(maxixeLabel(11),first?quiet:busy)+row(action('a','A → B'),action('b','B → A'))+action('cart',L('Carroça · duas caixas isoladas','Cart · two insulated boxes')))
+ }
+ if(n==='iceStop'){
+  const i=sideGoal()
+  return card('S40 · '+maxixeLabel(i),g.iceRoute===3?L('A carroça trouxe as duas caixas ao mercado. Verifica o selo desta caixa e pede o recibo.','The cart brought both boxes to market. Check this seal and ask for a receipt.'):L('Confere a caixa com a vendedora antes de saíres.','Check the box with the vendor before leaving.'),action('receipt',L('Entregar e recolher recibo','Deliver and collect receipt'),true))
+ }
+ if(n==='iceEnd')return card('Lena',L('As duas bancas receberam gelo. Trazes os dois recibos?','Both stalls have ice. Do you have both receipts?'),line(maxixeLabel(10),'✓')+line(maxixeLabel(11),'✓')+action('paid',L('Mostrar recibos','Show receipts'),true))
+ if(n==='stallA'||n==='stallB')return card(maxixeLabel(n==='stallA'?10:11),L('As caixas de peixe ficam à sombra da cobertura. Procura a Lena na fábrica de gelo, do outro lado da rua.','The fish boxes sit under the awning. Look for Lena at the ice plant across the street.'))
+ return ''
+}
+const mxNotes=[262,294,330,392,440,523,587]
+function maxixeAct(a){
+ const g=game
+ if(a==='sail'&&g.area>=18&&['ferry','mxPier','pierPlate'].includes(mode))return startPassage()
+ if(a==='land'&&mode==='passage')return finishPassage()
+ if(g.area!==19)return
+ const near=i=>dist(i)<2.65
+ if(a==='book')return show('signatures')
+ if(g.reports===16){
+  const advanceLetter=n=>{g.sealed=n;return followStory()}
+  if(mode==='luzia'&&near(0)&&!g.sealed&&a==='take')return advanceLetter(1)
+  if(mode==='mxBag'&&near(1)&&g.sealed===1){
+   if(a==='open')return note(L('O destinatário é quem abre a carta.','Only the recipient opens the letter.'))
+   if(a==='send')return advanceLetter(3)
+  }
+  if(mode==='mxDesk'&&near(2)&&g.sealed===3){
+   if(a==='address')return note(L('A Elisa autorizou uma conversa. A morada continua reservada.','Elisa agreed to a conversation. Her address stays private.'))
+   if(a==='agree'){
+    g.callPeriod=g.dayMinute<0?1:mxPeriod(g)
+    g.callAt=g.seconds+(g.dayMinute<0?45:360-g.dayMinute%360)
+    return advanceLetter(7)
+   }
+  }
+  if(mode==='mxCall'&&near(3)&&g.sealed===7){
+   if(a==='wait'&&!callReady(g)){
+    if(g.dayMinute>=0)g.dayMinute=((mxPeriod(g)+1)*360)%1440
+    g.callAt=Math.max(.001,g.seconds);g.callPeriod=-1;setDistrictLight();return keep('mxCall')
+   }
+   if(callReady(g)&&(a==='alone'||a==='together')){
+    g.reply=a==='alone'?1:2;g.sealed=15;g.callAt=0;g.callPeriod=-1;g.reports=17
+    chime(true);return keep('mxEnd')
+   }
+  }
+ }
+ if(g.errands&bandBit){
+  if(a==='room')return show('mxRoom')
+  if(a==='end'&&mode==='sixShow')return show('mxRoom')
+  if(mode==='mxRoom'&&a==='again')return startSix()
+  if(mode==='mxRoom'&&/^key[0-6]$/.test(a))return tone(mxNotes[+a[3]],.56,.12)
+ }
+ if(!sideNear())return
+ function complete(){
+  g.errands|=1<<(g.side-1);g.coins+=fees[g.side-1];g.side=g.progress=g.seats=g.iceRoute=0;g.tracking=false;waypoint=-1;save()
+ }
+ if(g.side===19){
+  if(mode==='bandMeet'&&a==='reserve'){g.progress=1;return keep('bandSeats')}
+  if(mode==='bandSeats'){
+   if(/^seat[0-7]$/.test(a)){g.seats^=1<<Number(a[4]);return keep('bandSeats')}
+   if(a==='seated'){
+    if(g.seats!==119)return note(L('Seis cadeiras. Deixa livres a saída e o espaço da timbila.','Six chairs. Keep the exit and instrument space clear.'))
+    g.progress=2;return keep('bandCase')
+   }
+  }
+  if(mode==='bandCase'&&g.progress===2){
+   if(a==='door')return note(L('Deixa a passagem livre.','Keep the way clear.'))
+   if(a==='shelf'){complete();return startSix()}
+  }
+ }
+ if(g.side===20){
+  if(mode==='icePlan'&&!g.progress&&['a','b','cart'].includes(a)){
+   const route=['','a','b','cart'].indexOf(a)
+   if(route!==3&&route!==iceFirst(g))return note(L('Começa pela fila ao sol ou pede a carroça.','Start with the queue in the sun or ask for the cart.'))
+   g.iceRoute=route;g.progress=1;return keep('play',sideText())
+  }
+  if(mode==='iceStop'&&[1,2].includes(g.progress)&&a==='receipt'){g.progress++;chime(true);return keep('play',sideText())}
+  if(mode==='iceEnd'&&g.progress===3&&a==='paid'){complete();chime(true);return keep('iceLobby',L('+105 MT · Caixa térmica','+105 MT · Cool box'))}
+ }
+}
+
+// The passenger pier is on the axis of the road. Keep the central lane open to traffic.
+let maxixeScene=null,sixClock=0,sixStep=-1
+function maxixeTown(){
+ const lime=0xfff3d8,ink=0x123f50,lagoon=0x078889,sienna=0xb64122,skyBlue=0x387795,saffron=0xffb42a
+ const sign=(x,y,z,pt,en,w,c='#174858')=>nameBoard(x,y,z,pt,en,w,c)
+ b(0,-.85,89,31,1.69,24.8,0xe3b781)
+ b(0,-.46,76.66,31,.86,.36,0xa78061)
+ b(0,.004,89,5.28,.018,24.77,0x656267)
+ b(0,.002,86.41,30.98,.018,2.84,0x94705c)
+ for(let j=0;j<22;j++){
+  const z=77.1+j*1.11
+  if(j%2)b(0,.023,z,.11,.02,.62,white)
+  for(let k of [-1,1]){
+   if(j<7||j>9)b(2.74*k,.079,z,.22,.16,1.084,j%2?lime:0x263948)
+   b(2.42*k,.023,z,.082,.024,1.1,saffron)
+  }
+ }
+ for(let x=-2;x<=2;x+=.58)b(x,.025,85.3,.32,.02,1.19,lime)
+ for(let j=0;j<148;j++){
+  let x=rnd()*30-15,z=77+rnd()*23
+  if(Math.abs(x)>3)b(x,.009,z,.14+rnd()*.43,.019,.09,pick([0xf9cc91,0xeeb36e,0xc58f5d]))
+ }
+ // Layered mangrove silhouettes, pale sandbanks and houses on the far shore.
+ for(let i=0;i<54;i++){
+  const x=i*1.55-41,z=40+3*cos(i*.26)
+  b(x,-.37,z,1.68,1.14,4+rnd()*2,0xefcc89)
+  b(x,.41,z-1.5,2,.98+rnd()*1.56,3.01,pick([0x4a833d,0x298058,0x668d3c]))
+  if(i%4===0){
+   b(x,.76,z+.66,1.76,1.36,1.94,lime);b(x,1.56,z+.66,2.12,.26,2.21,red)
+  }
+ }
+ // Covered waiting room with stepped eaves and concrete piles.
+ b(0,-.17,66.7,4.22,.35,20.04,0xe2c39b)
+ for(let j=0;j<50;j++)b(0,.01,56.94+j*.398,4.06,.024,.386,j%3?0xdab18a:0xe6bd97)
+ for(let k of [-1,1]){
+  for(let j=0;j<=12;j++){
+   const z=56.9+j*1.625
+   b(k*2.04,.03,z,.2,1.99,.2,lime)
+   b(k*2.04,1.04,z,.25,.15,.25,sienna)
+   b(k*2.04,-.42,z,.33,.82,.34,0x686255)
+  }
+  for(let y of [.45,.86])b(k*2.04,y,66.66,.094,.084,19.62,skyBlue)
+  for(let z of [64,66.5,69,76.68]){
+   b(k*2.04,1.84,z,.19,3.69,.21,lagoon)
+   b(k*1.76,2.93,z,.12,1.11,.16,lime,0,-k*.62)
+  }
+  b(1.14*k,3.78,66.51,2.51,.15,6.53,skyBlue,0,-k*.26)
+  for(let j=0;j<17;j++)b(k*1.14,3.89,63.48+j*.377,2.53,.095,.065,0x86bec2,0,-k*.26)
+ }
+ b(0,3.42,76.69,4.91,1.1,.26,ink)
+ sign(0,3.42,76.84,'MAXIXE','MAXIXE',4.56);sign(0,3.42,76.54,'MAXIXE','MAXIXE',4.56)
+ scene.children[scene.children.length-1].rotation.y=pi
+ b(0,.72,56.81,4.08,.12,.11,lagoon)
+ // Cultural association. A shaded rehearsal patio under the upper gallery.
+ const ax=-9.12
+ b(ax,2.64,78.56,10.56,5.27,3.31,0xffca75)
+ b(ax,.16,79.73,10.89,.33,5.68,0xb7613b);wall(ax,79.7,10.96,5.68,6)
+ b(ax,1.83,80.28,9.95,2.98,.18,0x126664)
+ b(ax,3.37,79.86,11.33,.34,6.21,lime)
+ b(ax,4.36,81.09,10.7,2.18,2.21,0xffd589)
+ b(ax,5.66,79.78,11.28,.28,5.97,lime);b(ax,5.89,79.78,11.09,.19,5.83,lagoon)
+ for(let j=0;j<13;j++){
+  const x=ax+(j-6)*.772
+  b(x,4.54,82.23,.68,1.36,.15,ink)
+  b(x,4.54,82.42,.14,1.83,.57,lime,-.38)
+  for(let n=0;n<3;n++)b(x,4.21+n*.34,82.32,.68,.067,.08,0x6cabaa)
+  if(j%2)b(x,3.78,82.56,.69,.35,.13,j%4===1?sienna:lagoon)
+ }
+ for(const s of [-1,1]){
+  b(ax+s*5.04,1.76,82.17,.35,3.2,.37,lime)
+  b(ax+s*5.04,.63,82.17,.49,.9,.49,lagoon)
+  for(let j=0;j<7;j++)b(ax+s*5.35,4.42,77+j*.75,.13,1.36,.45,ink)
+ }
+ for(let j=0;j<7;j++)b(ax+(j-3)*1.43,4.28,76.84,1.04,1.29,.14,lagoon)
+ for(let j=0;j<21;j++){
+  const x=ax+(j-10)*.434
+  b(x,2.84,80.46,.36,.44+.37*cos(j*.98),.15,j%3?ochre:lime)
+ }
+ sign(ax,3.34,83.03,'ASSOCIAÇÃO CULTURAL','CULTURAL CENTRE',5.61,'#863623')
+ // Two market stalls under a corrugated butterfly roof.
+ b(9.12,.11,79.65,10.76,.22,5.55,0xbc7956)
+ b(9.12,1.68,77.1,10.74,3.43,.29,0xf6ca80)
+ wall(9.12,79.6,10.87,5.65,4)
+ for(let k=0;k<2;k++){
+  const x=k?11.84:6.43,c=k?sienna:lagoon
+  for(let side of [-1,1]){
+   for(let z of [77.14,82.07])b(x+side*2.46,1.96,z,.19,3.76,.22,ink)
+   for(let i=0;i<14;i++){
+    b(x+side*1.37,3.82,76.85+i*.434,2.97,.16,.445,i%3?0xc74725:0xdb6131,0,-side*.36)
+   }
+   b(x+side*1.37,3.83,82.78,2.97,.19,.17,lime,0,-side*.36)
+  }
+  b(x,3.26,82.78,5.48,.24,.29,ink)
+  for(let j=-5;j<=5;j++)b(x+j*.463,2.99,82.77,.46,.42,.27,j%2?c:lime)
+  sign(x,3.49,82.95,k?'B   PEIXE':'A   PEIXE',k?'B   FISH':'A   FISH',2.31,k?'#973e21':'#155659')
+  for(let j=0;j<3;j++){
+   const u=x-1.41+j*1.41
+   b(u,.64,81.93,1.32,.9,.91,j===1?lime:c);b(u,1.1,81.93,1.27,.1,.85,0xc7e6de)
+   for(let m=-1;m<=1;m++){
+    const v=u+.366*m
+    b(v,1.25,81.91,.24,.16,.59,0x80b6bc,.21);b(v-.082,1.24,81.56,.31,.1,.165,0xf07a35,.21)
+    b(v+.069,1.32,82.11,.119,.053,.103,ink)
+   }
+  }
+  for(let j=0;j<3;j++)b(x-1.39+j*1.39,1.51,77.34,.93,2.37,.14,c)
+ }
+ // Cargo counter and cold store. Each has an open, striped veranda.
+ for(let s of [-1,1]){
+  const x=s*9.77,c=s<0?sienna:skyBlue
+  b(x,1.51,89.92,7.45,3.02,3.37,c);b(x,3.18,90.11,7.97,.32,4.16,lime)
+  wall(x,89.9,7.68,3.56)
+  for(let j=0;j<5;j++)b(x+(j-2)*1.33,1.37,91.65,1.03,2.25,.16,ink)
+  for(let j=-6;j<=6;j++){
+   b(x+j*.58,2.69,92.21,.57,.19,1.34,j%2?c:lime,0,0,.25)
+   b(x+j*.58,2.41,92.87,.57,.31,.11,j%2?c:lime)
+  }
+  sign(x,3.33,92.41,s<0?'ENCOMENDAS':'GELO',s<0?'PARCELS':'ICE',3.72,s<0?'#813728':'#185373')
+  for(let j=-2;j<=2;j++){
+   const u=x+j*1.08
+   b(u,.396,92.11,.94,.81,.81,s<0?wood:0xd8edef);b(u,.84,92.11,.98,.12,.84,s<0?ochre:teal)
+   b(u,.47,92.53,.29,.21,.04,s<0?white:skyBlue)
+  }
+  wall(x,92.06,5.42,.91,1)
+  for(let [dx,z,h] of [[14.62,78.8,5.82],[14.44,87.2,6.1],[3.17,77.43,6.73],[13.8,97.4,5.6]])palm(s*dx,z,h)
+ }
+ // Painted information booth and a sheltered telephone with a hanging handset.
+ b(-4.48,.59,88.02,2.17,1.17,.88,lagoon);wall(-4.48,88,2.18,.91,1.1)
+ for(let x of [-5.48,-3.46])b(x,1.41,88,.12,2.8,.13,ink)
+ b(-4.48,2.64,88.21,2.64,.24,1.57,saffron)
+ sign(-4.48,2.43,89.06,'BALCÃO','DESK',2.39)
+ b(-4.47,1.32,94.47,1.83,2.64,.33,sienna);wall(-4.47,94.47,1.94,.66)
+ b(-4.47,2.66,94.86,2.07,.18,1.19,ochre);b(-4.47,1.46,94.72,.78,1.04,.36,ink)
+ b(-4.62,1.54,94.94,.1,.56,.08,white)
+ for(let k of [-1,1])b(-4.62,1.54+.27*k,94.99,.23,.15,.18,lime)
+ for(let k=0;k<9;k++)b(-4.41+k%3*.086,1.64-Math.floor(k/3)*.11,94.934,.06,.075,.08,lime)
+ sign(-4.47,2.41,95.48,'TELEFONE','PHONE',1.91,'#8e3c29')
+ for(let j=0;j<3;j++)basket(10.84+j*.69,0,96.72)
+ wall(11.51,96.72,2.02,.69,1)
+ for(let k of [-1,1])b(8.26+k*2.04,1.49,98.92,.18,3,.19,ink)
+ b(8.26,3.07,98.92,4.65,.28,2.57,lagoon)
+ b(8.26,.54,98.84,3.81,.21,.72,wood);wall(8.26,98.84,4.27,.76)
+ sign(8.26,2.88,100.24,'MAXIXE · EN1','MAXIXE · EN1',3.41)
+ // The portable box appears on the handcart only during the loan.
+ flush()
+ const cart=group(scene,9.18,0,83.72)
+ for(const k of [-1,1]){
+  b(k*.69,.39,0,.17,.74,.72,0x352a2a);b(k*.69,.39,0,.18,.28,.31,ochre)
+  b(k*.44,.73,.48,.085,.095,1.96,wood,0,0,-.17)
+ }
+ b(0,.68,0,1.48,.12,.94,wood)
+ for(let j of [-1,1]){b(j*.35,.99,0,.637,.54,.84,lime);b(j*.35,1.28,0,.68,.098,.87,teal)}
+ flush(cart);cart.visible=false
+ const ferry=bayLaunch(scene)
+ const band=group()
+ // Cases, drum and wooden keys become visible when the yard is booked.
+ for(let j=0;j<11;j++){
+  const x=-8.26+.137*j
+  b(x,1.11,82.14,.124,.105,.71-.028*j,j%2?0xffb642:0xd88231)
+  b(x,.83,82.14,.094,.53-j*.025,.16,wood)
+ }
+ for(let k of [-1,1])b(-7.59+k*.59,.71,82.14,.12,.77,.12,dark)
+ for(let j=0;j<4;j++)b(-10.81, .82,82.11,.73,.83,.73,wood,j*pi/8)
+ for(let y of [.53,1.21])b(-10.81,y,82.11,.84,.101,.84,white)
+ flush(band)
+ const players=[]
+ for(let i=0;i<6;i++){
+  const p=avatar({skin:[1,4,2,3,1,0][i],shirt:[0,3,1,2,3,1][i],hair:[2,1,3,0,1,2][i],model:i%2},'visitor')
+  p.root.position.set(-13.22+i*1.624,.33,81.34+.09*cos(i));p.shade.visible=false;p.root.visible=false;players.push(p)
+ }
+ band.visible=false
+ const host=resident(-6.31,83.17,2,3,1,1,'visitor',-.62)
+ const leader=resident(-13.27,83.16,3,1,2,0,'visitor',.46)
+ resident(8.99,93.37,1,3,0,1,'visitor',-.51)
+ for(let i=0;i<2;i++)resident(7.48+i*3.35,83.26,2+i,1+i,3-i,i,'visitor',i?.72:-.63)
+ resident(-8.37,93.23,3,0,1,0,'visitor',-.5)
+ wanderer(3.43,89.11,1.7,1);wanderer(-3.45,81.21,2.16,2)
+ maxixeScene={players,band,ferry,cart,host,leader}
+ refreshStreetSigns();flush()
+}
+function startSix(){
+ sixClock=0;sixStep=-1;show('sixShow')
+}
+function stopSix(){
+ if(!maxixeScene)return
+ const {players,band,host,leader}=maxixeScene
+ for(let p of players)p.root.visible=false
+ band.visible=false;hero.root.visible=!game.first
+ host.body.visible=leader.body.visible=true
+}
+function maxixeFrame(dt,t){
+ const {players,band,ferry,cart,host,leader}=maxixeScene
+ ferry.position.set(4.47,floatHeight(4.47,63,t)+.06,63);ferry.rotation.set(.022*sin(t),pi/2,.027*cos(1.33*t))
+ cart.visible=game.iceRoute===3&&game.progress<3
+ if(mode!=='sixShow')return
+ hero.root.visible=false;band.visible=true;host.body.visible=leader.body.visible=false
+ sixClock+=dt
+ const beat=Math.floor(sixClock/.34)
+ if(beat>=32)return show('mxRoom')
+ const scale=Math.max(1,1.55/camera.aspect)
+ camera.position.set(-9.13+1.3*sin(.62*sixClock),scale>1.34?4.67:2.36,81.51+6.39*scale)
+ if(scale>1.34)camera.position.set(-9.13+.36*sin(.67*sixClock),2.21,87.41)
+ camera.lookAt(-9.14,1.74,81.43)
+ if(scale>1.34){
+  const x=-11.73+5.23*(.5-.5*cos(sixClock*.57))
+  camera.position.x=x;camera.lookAt(x,1.51,81.47)
+ }
+ players.forEach((p,i)=>{
+  p.root.visible=true;p.body.position.y=.06*Math.abs(sin(9.24*sixClock+i*.08));p.body.rotation.z=.053*sin(4.62*sixClock+i*.28)
+  for(let j=0;j<2;j++)p.arms[j].rotation.x=i===3||i===1?-.94+.45*sin(9.24*sixClock+pi*j):-.61+.58*sin(4.62*sixClock+j+i)
+ })
+ if(beat===sixStep)return
+ sixStep=beat
+ const n=[0,2,3,4,2,1,3,1,0,2,3,5,4,3,2,1,2,3,4,6,5,4,3,2,3,1,0,1,2,1,0,0][beat]
+ tone(mxNotes[n],.27,.1);tone(mxNotes[n]*2,.12,.025,.012)
+ if(beat%2===0)tone(beat%4?122:86,.18,.081)
+ if(beat>=8&&beat%2)tone(mxNotes[(n+2)%7]/2,.39,.059,.084)
+ const bars=by('mxBars')
+ if(bars)bars.textContent=L('Ensaio · ','Rehearsal · ')+(1+Math.floor(beat/8))+' / 4'
+}
+
+// Compact stage for the two shores. A crossing is committed only at disembarkation.
+let crossing=null,crossTime=0
+function bayLaunch(parent){
+ const blue=0x166098,deck=0xfff6dc,glass=0x103d55,rail=0xe8eef2,rust=0xbc3323
+ const boat=group(parent)
+ for(let j=-10;j<=10;j++){
+  const r=Math.max(0,j-5),w=3.27-.094*r*r-.033*Math.max(0,-8-j)**2
+  b(j*.48,.04,0,.49,.71,w-.21,blue)
+  b(j*.48,.39,0,.49,.16,w,rust)
+  b(j*.48,.69,0,.49,.5,w,blue)
+  b(j*.48,.98,0,.49,.11,w+.09,deck)
+  for(const s of [-1,1]){
+   b(j*.48,.79,w*.5*s,.49,.078,.035,white)
+   if(j%2===0||j>5)b(j*.48,1.39,w*.49*s,.058,.81,.057,rail)
+   for(const y of [1.45,1.78])b(j*.48,y,w*.49*s,.51+r*.096,.052,.059,rail,s*Math.atan(.19*r))
+  }
+ }
+ b(-.64,2.96,0,8.77,.18,3.48,deck);b(-.64,3.08,0,8.83,.16,3.52,blue)
+ for(let j=-4;j<=3;j++){
+  for(let k of [-1,1]){
+   b(j*1.07,2,k*1.49,.088,2.01,.09,deck)
+   b(j*1.07,3.51,k*1.56,.073,.72,.073,deck)
+  }
+  if(j<=1){
+   b(j*1.1,1.33,0,.54,.17,2.46,wood)
+   b(j*1.1-.25,1.61,0,.14,.66,2.46,wood)
+   for(let s of [-1,1])if((j+s)%4!==0){
+    const x=j*1.11,z=s*(.82-.15*cos(j)),c=[teal,ochre,0xbe4324,0x1a5685][(7+j+s)%4]
+    b(x,1.73,z,.42,.63,.44,c);b(x,2.24,z,.45,.46,.44,j%2?0x814227:0x603422)
+    b(x-.05,2.45,z,.48,.19,.48,0x302429);b(x+.22,2.26,z+s*.16,.04,.066,.072,0x2c1d18)
+    b(x+.18,1.8,z,.33,.42,.49,0xf58224);b(x+.18,1.78,z,.36,.065,.51,white)
+   }
+  }
+ }
+ for(let s of [-1,1]){
+  for(let y of [3.48,3.86])b(-.51,y,s*1.56,7.63,.061,.071,deck)
+  for(let x of [-3.46,.7,2.58]){
+   for(let j=0;j<12;j++){
+    let a=j*pi/6
+    b(x+.33*cos(a),2.11+.33*sin(a),1.62*s,.145,.197,.113,j%3?0xff5722:deck,0,a)
+   }
+  }
+  for(let j=-3;j<=3;j+=2){
+   for(let i=0;i<8;i++)b(j+.25*cos(i*pi/4),.8+.25*sin(i*pi/4),1.71*s,.139,.21,.133,0x142734,0,i*pi/4)
+  }
+ }
+ b(1.39,3.98,0,3.34,1.64,2.43,deck)
+ for(let j=0;j<4;j++)b(.17+j*.81,4.29,0,.68,.67,2.47,glass)
+ for(let s of [-1,1])b(3.083,4.29,.56*s,.08,.68,1.02,glass)
+ b(1.39,4.88,0,3.69,.16,2.74,blue);b(1.4,5.56,0,.083,1.38,.088,rail)
+ b(1.37,5.68,0,.087,.07,1.19,rail);b(.91,6.01,0,.87,.44,.075,0xe95132)
+ for(let j=0;j<3;j++)b(-3+j*.86,3.51,.37*j-.5,.86,.7,.8,j%2?ochre:teal)
+ b(-4.99,.62,0,.61,1.1,.82,glass)
+ flush(boat,mat,false);return boat
+}
+function makePassage(){
+ flush()
+ const view=new T.Scene(),eye=new T.PerspectiveCamera(49,1,.05,180)
+ view.fog=new T.FogExp2(0xf8e5b6,.015);view.background=new T.Color(0x9eddec)
+ view.add(new T.HemisphereLight(0xfff8ea,0x91c1db,1.93))
+ const light=new T.DirectionalLight(0xffdfac,2.1);light.position.set(-9,17,9);view.add(light)
+ const water=new T.Mesh(new T.PlaneGeometry(262,183),new T.ShaderMaterial({
+  uniforms:{tick:{value:0}},
+  vertexShader:'varying vec2 sea;void main(){vec4 p=modelMatrix*vec4(position,1.);sea=p.xz;gl_Position=projectionMatrix*viewMatrix*p;}',
+  fragmentShader:'varying vec2 sea;uniform float tick;void main(){vec2 p=floor(sea*9.)/9.;float f=sin(p.y*5.+tick+1.6*sin(p.x*1.42+tick))+sin(p.y*13.2-tick*1.7+sin(p.x*3.2));vec3 c=mix(vec3(.01,.38,.50),vec3(.026,.61,.64),.52+.29*f);if(f>1.7)c=vec3(.69,.89,.82);if(f>1.27&&abs(p.x+9.+8.*sin(p.y*.43))<7.)c=vec3(1.,.88,.55);gl_FragColor=vec4(mix(c,vec3(.88,.92,.83),smoothstep(19.,91.,distance(cameraPosition.xz,sea))),1.);}'
+ }))
+ water.rotation.x=-pi/2;view.add(water)
+ const vessel=bayLaunch(view),trail=group(view)
+ for(let i=0;i<76;i++)b(12*sin(i*8.41),.067,cos(1.82*i)*(.68+2.1*(i%5)/4),.43+.24*cos(i),.054,.12,i%4?0x9cdedb:0xfffcdb)
+ flush(trail,mat,false)
+ for(let s of [-1,1]){
+  for(let j=-28;j<29;j++){
+   const x=s*(28+1.55*sin(j))
+   b(x,-.34,j*2,7,1.4,2.24,0xf1bf74);b(x+s*2,1.67,j*2,3.41,1.71+1.4*sin(j*1.6),2.44,j%3?0x608b44:0x28785e)
+   if(j%4===0){
+    b(x-s*1.12,1.32,j*2,2.97,2.49,4.76,j%3?white:0xf3af65);b(x-s*1.12,2.71,j*2,3.2,.41,5,red)
+    for(let k=-1;k<=1;k++)b(x-s*2.63,1.66,j*2+k*1.46,.13,1.09,.88,teal)
+   }
+  }
+  b(s*21,.73,-2.81,13,.33,2.38,0xdcb789)
+  for(let j=0;j<10;j++){
+   for(let k of [-1,1])b(s*(14.61+j*1.12),.65,-2.81+k, .17,1.96,.17,white)
+  }
+  b(s*21,1.64,-3.83,13,.12,.12,0x12608b)
+  for(let j=0;j<16;j++){
+   const x=sin(j*5.81)*29,z=s*(32+cos(j)*2.91)
+   b(x,6+sin(j*8.5)*3,z,2.7+(j%5),.44,2.06,0xfff7db)
+  }
+  // Small triangular sails across the channel.
+  for(let j=0;j<4;j++){
+   const x=12*sin(j*4.6+s),z=s*(11+j*4)
+   b(x,.43,z,4.8,.66,1.64,wood);b(x,.73,z,4.85,.14,1.69,j%2?teal:white);b(x+1.67,3,z,.07,5.2,.09,wood)
+   for(let k=0;k<16;k++)b(x+k*.106,1.06+k*.27,z,3.2-.195*k,.278,.1,k===1?ochre:white)
+  }
+ }
+ b(-25,3.53,6,3.54,7,2.87,0xf8c466)
+ for(let j=0;j<9;j++)b(-25,7+.27*j,6,3.71-j*.4,.28,3.41-j*.37,white)
+ b(25,2.69,-7,3.84,5.21,5.38,0xffcd79);b(25,5.37,-7,4.24,.43,6.08,red)
+ flush(view,mat,false)
+ return {view,eye,water,vessel,trail}
+}
+function startPassage(){
+ park();crossTime=0;show('passage')
+ tone(196,1,.09);tone(294,.81,.048,.21)
+}
+function finishPassage(){
+ if(mode!=='passage'||game.area<18)return
+ const dest=37-game.area
+ travel(dest)
+ game.x=0;game.z=59.66;game.yaw=pi;hero.root.rotation.y=0
+ save();show('play');note(region()+' · '+L('Segue pelo cais até à avenida.','Follow the pier to the avenue.'))
+}
+function passageFrame(dt,t){
+ crossTime+=dt
+ if(crossTime>=12)return finishPassage()
+ const {view,eye,water,vessel,trail}=crossing||(crossing=makePassage())
+ const u=crossTime/12,d=game.area===18?1:-1,x=-17*d*cos(u*pi),s=Math.max(1,1.55/camera.aspect)
+ const z=1.8*sin(pi*u)
+ vessel.position.set(x,.13+.055*sin(t*2.14),z)
+ vessel.rotation.set(.042*sin(1.72*t),d===1?0:pi,.021*sin(t*1.29))
+ trail.position.set(x-d*(17+1.22*sin(13*t)),.06,z);trail.scale.z=.65+.38*sin(u*pi);trail.visible=u>.11&&u<.9
+ water.material.uniforms.tick.value=t
+ eye.aspect=camera.aspect;eye.updateProjectionMatrix()
+ const angle=d*(.78-1.63*u)
+ eye.position.set(x+12.5*s*sin(angle),5.9+2.14*sin(pi*u),z+12.5*s*cos(angle))
+ eye.lookAt(x,2.43,z);renderer.render(view,eye)
+ const title=by('mxLeg')
+ if(title)title.textContent=region(game.area)+' → '+region(37-game.area)+'  ·  '+Math.round(100*u)+'%'
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -6640,7 +7187,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.26 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.27 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -6676,6 +7223,8 @@ function show(next){
  if(next==='play'&&game.hp<=0)next='fainted'
  if(['voyage','scope','race'].includes(mode)&&mode!==next)closeLagoon()
  if(['voyage','scope','race','guideSea','shoreJob','rings','net','glassEnd','reefQuiz'].includes(next))by('note').className=''
+ if(mode==='sixShow'&&next!=='sixShow')stopSix()
+ if(['passage','sixShow','bandSeats','bandCase','icePlan','luzia','mxDesk','mxCall','mxBag'].includes(next))by('note').className=''
  if(mode==='recital'&&next!=='recital')finishRecital()
  if(['recital','giantView','musicRoom','pierPlate','pierScore','restOrder','whaleChoice','giantQuiz','seaPrivacy','verseDesk'].includes(next))by('note').className=''
  const leavingConcert=mode==='concert'&&next!=='concert'
@@ -6714,8 +7263,8 @@ function show(next){
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
-  html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.26 · '+L('Actos I, II e III','Acts I, II and III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.27 · '+L('Actos I a III e início do IV','Acts I to III and the start of IV')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -6805,6 +7354,7 @@ function act(a){
  if(a.startsWith('w-'))return workAct(a.slice(2))
  if(a.startsWith('car-'))return fleetAct(a.slice(4))
  chime()
+ if(a.startsWith('mx-'))return maxixeAct(a.slice(3))
  if(a.startsWith('ih-'))return pierAct(a.slice(3))
  if(a.startsWith('sea-'))return lagoonAct(a.slice(4))
  if(a.startsWith('bay-'))return bayAct(a.slice(4))
@@ -6816,7 +7366,7 @@ function act(a){
  if(a.startsWith('q-'))return questAction(a.slice(2))
  let s=game,k=parseInt(a.slice(-1)),cmd=a.slice(0,-1)
  if(cmd==='paint'){materialIndex=game.belt*9+k;return show('play')}
- if(cmd==='mark'){chosen=k;return show('map')}
+ if(/^mark[0-9]+$/.test(a)){chosen=Number(a.slice(4));return show('map')}
  if(['model','hair','shirt','skin','nickname'].includes(cmd)){
   s[cmd]=k;if(cmd==='model'){s.hair=k;s.shirt=k}
   return show('create')
@@ -6861,7 +7411,7 @@ function act(a){
  case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
  case 'streetRoute':chosen=6;return act('orient')
  case 'orient':{
-  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=24)return followStory()
+  if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=25)return followStory()
   waypoint=chosen;lastRadar=-1
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
@@ -6914,6 +7464,7 @@ addEventListener('keydown',e=>{
  if(mode==='penalties'&&!e.repeat&&['ArrowLeft','ArrowRight','Space'].includes(k)){
   e.preventDefault();return kick(k==='ArrowLeft'?-1:k==='ArrowRight'?1:0)
  }
+ if(mode==='passage'&&['Escape','KeyE'].includes(k)&&!e.repeat){e.preventDefault();return finishPassage()}
  if(k==='Escape'){
   if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
@@ -7116,7 +7667,7 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===16&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===17&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -7135,7 +7686,7 @@ function advance(dt){
   if(stepAllowed(g.x+dx,g.z))g.x+=dx
   if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
- g.seconds+=dt;tickClock(dt)
+ g.seconds+=dt;tickClock(dt);checkReply(g)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
@@ -7199,6 +7750,8 @@ function frame(ms){
  if(mode==='concert')choirFrame(dt)
  if(lagoon)lagoonFrame(dt,ms*.001)
  if(estuary)estuaryFrame(dt,ms*.001)
+ if(mode==='passage')return passageFrame(dt,ms*.001)
+ if(maxixeScene)maxixeFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
