@@ -29,6 +29,7 @@ function buildRide(car){
 }
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
+ hushRide()
  riding=false;motor=throttle=banking=chase=0
  bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }

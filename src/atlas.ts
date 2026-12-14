@@ -4,14 +4,14 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
  const {x,z}=game,[tx,tz]=locations()[id]
- const [cx,cz]=centre(game.area),w=town()?66:inland()?79:44,h=town()?82:inland()?78:156,n=w*h,x0=town()?cx-16:inland()?-72:-7.5,z0=town()?cz-17:inland()?-9:-50.5
+ const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
- const updated=islandKey()+(inland()?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
+ const updated=islandKey()+(game.area!==0?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
  if(fieldKey!==updated){
   fieldKey=updated
   field=Uint8Array.from({length:n},(_,i)=>Number(free(X(i),Z(i))))
@@ -87,6 +87,7 @@ function makeAtlas(){
  for(let x=-72;x<=6;x++)for(let z=-18;z<=18;z++)if(parcel(x,z))rect(x,z,1.01,1.01,'#7fbc73')
  for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
  if(town()){
+  c.clearRect(ax-71,az-54,143,108)
   const dock=game.area===2
   for(let i=0;i<=3;i++)rect(ax,az+(dock?-3:0),38-i*2,(dock?32:52)-i*2,['#199197','#29b8b4','#89dfca','#f1c382'][i])
   rect(ax,az,4,dock?20:39,'#ffe5aa')
@@ -106,8 +107,13 @@ function makeAtlas(){
   if(dock){rect(ax,az+15,5.3,10,'#a96a38');rect(ax-5,az-5,5,3,'#7fbc73')}
   for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
  }
+ if(town()){
+  for(const [x,z,w,d,ink] of streetMap)rect(x,z,w,d,ink)
+  for(const [x,z] of entrances)rect(x,z,.91,.91,'#08766e')
+ }
  for(const o of blockers){
   const {x,z,w,d,h}=o
+  if(town()&&(Math.abs(x-ax)>25||Math.abs(z-az)>24))continue
   if(h===1||h===2){
    for(let a=0;a<3;a++)path([[x-sin(a)*1.35,z-cos(a)*1.35],[x+sin(a)*1.35,z+cos(a)*1.35]],a===1?'#86ad38':'#438650',.85)
   }else if(w>=1||d>=1){
@@ -124,7 +130,7 @@ function paintMap(el,full,id){
  makeAtlas()
  const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
  const theta=full?(town()||inland()?0:wide?1.27:0):-game.yaw
- const cx=full?(town()?centre(game.area)[0]:inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+2:inland()?10:-13):game.z,k=full?town()?Math.min(w/43,h/49):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
+ const cx=full?(town()?centre(game.area)[0]+(riverPlace(game.area)?0:10):inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+(riverPlace(game.area)?-12:1):inland()?10:-13):game.z,k=full?town()?Math.min(w/61,h/(riverPlace(game.area)?74:49)):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
  const point=(x,z)=>[w/2+k*((x-cx)*cos(theta)-(z-cz)*sin(theta)),h/2+k*((x-cx)*sin(theta)+(z-cz)*cos(theta))]
  const ink='#063a3e',sand='#fff2cd',yellow='#ffc036'
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
@@ -147,7 +153,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=town()?[48,-58,45,-48,-56,45][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=town()?[48,-58,45,-48,-56,45,-36][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const X=clamp(u+offX,86,w-86),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
    dot(u,v,11,ink);dot(u,v,7,active?yellow:sand)

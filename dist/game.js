@@ -128,6 +128,7 @@ function boat(x,z,a){
 for(let i=0;i<460*5;i++)rnd()
 for(let i=0;i<38;i++)b(rnd()*125-62,9+rnd()*11,rnd()*161-95,4+rnd()*9,.29+rnd()*.36,2+rnd()*3,0xffbc89)
 flush(scene,mat,false)
+const islandFrom=scene.children.length
 b(3,-.77,-10,23,1.54,58,0xf2c585)
 b(0,-.77,22.89,5,1.44,7.85,wood)
 for(let i=0;i<26;i++)b(0,-.05,19.12+i*.3,5,.1,.274,i%3?0xb27340:0xd3914f)
@@ -178,6 +179,7 @@ for(let j=0;j<4;j++)b(-6,6.61+j*.2,-39.6,1.91-j*.44,.21,1.91-j*.44,ochre)
 palm(-4,-47,6)
 flush()
 const boats=[boat(-13,9,.83),boat(-19,-18,-.34),boat(6,24,1),boat(-27,-39,1)]
+const islandShell=scene.children.slice(islandFrom)
 const delivery=group();basket(3.28,1.23,4.54);basket(4.14,1.23,4.54);flush(delivery)
 const skins=[0x49281f,0x6d3725,0x8c4326,0xa55831,0xbe754a,0xda9762],shirts=[0xffb408,0x009578,0xffedc9,0xf05237]
 const mask=document.createElement('canvas');mask.width=mask.height=128
@@ -401,7 +403,7 @@ const inland=()=>game.area===1
 function locationIndex(){return game.tracking?sideGoal():goalIndex()}
 function door(s=game){return [s.hx+sin(s.turn*pi/2)*2.59,s.hz+cos(s.turn*pi/2)*2.59]}
 function orchard(){return !game.request||game.harvest===0?[-48,1]:game.harvest===1?[-60,-4]:[-68,7]}
-function locations(){if(town())return stops();return inland()?[orchard(),[-68,22],[-57,23],[-49,14],[-43,-5],[-35,20]]:[[-2.51,16.55],[2.15,5.33],[2.1,-8.21],game.parts===6?door():[0,-23],[1,-43],[0,25]]}
+function locations(){if(town())return stops().concat([districtCentre()]);return inland()?[orchard(),[-68,22],[-57,23],[-49,14],[-43,-5],[-35,20]]:[[-2.51,16.55],[2.15,5.33],[2.1,-8.21],game.parts===6?door():[0,-23],[1,-43],[0,25]]}
 function label(i){if(town())return stopName(i);return (inland()?[game.request&&game.harvest?L('Mangueira','Mango tree'):L('Pomar','Orchard'),L('Lagoa','Lagoon'),L('Banca','Stall'),L('Estaleiro','Yard'),L('Miradouro','Viewpoint'),L('Barco','Boat')]:['Amina',L('Mercado','Market'),L('Oficina','Workshop'),L('Talhão','Plot'),L('Fortaleza','Fortress'),L('Barco','Boat')])[i]}
 function dist(i){let [x,z]=locations()[i];return Math.hypot(game.x-x,game.z-z)}
 function nearest(){
@@ -410,6 +412,7 @@ function nearest(){
  return locations().findIndex((_,i)=>dist(i)<(inland()?[3,3,3,3,3,3.5]:[3.4,3.5,3.5,game.parts===6?2:6.3,3.7,3.6])[i])
 }
 function free(x,z){
+ if(streetBlocked(x,z))return false
  if(seaAt(game.area,x,z))return !riding&&!building
  if(town())return townFree(x,z)
  if(!(x>=-71&&x<=-39.45&&z>=-8.4&&z<=28.4||x>=-39.6&&x<=-33.5&&z>=18&&z<=22||z<=18.92&&z>=-38.9&&x>=-7.27&&x<=13||z>18.9&&z<26.42&&Math.abs(x)<2.08||z<=-38.4&&z>=-50.1&&x>=-6.09&&x<=10))return false
@@ -418,7 +421,7 @@ function free(x,z){
  return !blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
 function recover(){if(!free(game.x,game.z)){if(town())return townSpawn();game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}}
-function targetText(){return game.tracking?sideText():taskText()}
+function targetText(){return waypoint>=0?L('Segue a linha amarela. Toca para rever a missão.','Follow the yellow line. Tap to review your mission.'):game.tracking?sideText():taskText()}
 function actionText(i){if(game.area===5&&i===1&&submerged)return L("Fotografar","Take photo");if(town())return label(i);if(i===6)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
 function exportSlot(i){
  const data=JSON.stringify(slots[i])
@@ -517,6 +520,7 @@ function renderMusic(){
 let ctx,score,water,effects,musicVol=.56,ambientVol=.66,effectsVol=.77,footTimer=0
 try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(a&&a.length===3&&a.every(n=>n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
 function setMix(){
+ if(mode!=='play'||!sound||document.hidden)hushRide()
  if(!ctx)return
  if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
  const level=sound&&!document.hidden?1:0,now=ctx.currentTime
@@ -673,8 +677,9 @@ function marketSound(dt){
  lastAmbience+=dt
  if(lastAmbience<.21)return
  lastAmbience=0
- const d=game.area===14?Math.hypot(game.x-5.4,game.z-90):town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
- voices.gain.setTargetAtTime(sound&&!document.hidden?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
+ let d=game.area===14?Math.hypot(game.x-5.4,game.z-90):town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
+ if(town()){const [x,z]=districtCentre();d=Math.min(d,Math.hypot(game.x-x,game.z-z)*.64)}
+ voices.gain.setTargetAtTime(sound&&!submerged&&!document.hidden&&mode==='play'?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
 }
 
 // One draw call for the Indian Ocean. Projected ripples stay anchored in world space.
@@ -1005,14 +1010,14 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
  const {x,z}=game,[tx,tz]=locations()[id]
- const [cx,cz]=centre(game.area),w=town()?66:inland()?79:44,h=town()?82:inland()?78:156,n=w*h,x0=town()?cx-16:inland()?-72:-7.5,z0=town()?cz-17:inland()?-9:-50.5
+ const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
- const updated=islandKey()+(inland()?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
+ const updated=islandKey()+(game.area!==0?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
  if(fieldKey!==updated){
   fieldKey=updated
   field=Uint8Array.from({length:n},(_,i)=>Number(free(X(i),Z(i))))
@@ -1088,6 +1093,7 @@ function makeAtlas(){
  for(let x=-72;x<=6;x++)for(let z=-18;z<=18;z++)if(parcel(x,z))rect(x,z,1.01,1.01,'#7fbc73')
  for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
  if(town()){
+  c.clearRect(ax-71,az-54,143,108)
   const dock=game.area===2
   for(let i=0;i<=3;i++)rect(ax,az+(dock?-3:0),38-i*2,(dock?32:52)-i*2,['#199197','#29b8b4','#89dfca','#f1c382'][i])
   rect(ax,az,4,dock?20:39,'#ffe5aa')
@@ -1107,8 +1113,13 @@ function makeAtlas(){
   if(dock){rect(ax,az+15,5.3,10,'#a96a38');rect(ax-5,az-5,5,3,'#7fbc73')}
   for(let [x,y,z] of game.blocks)rect(x,z,1,1,'#137568')
  }
+ if(town()){
+  for(const [x,z,w,d,ink] of streetMap)rect(x,z,w,d,ink)
+  for(const [x,z] of entrances)rect(x,z,.91,.91,'#08766e')
+ }
  for(const o of blockers){
   const {x,z,w,d,h}=o
+  if(town()&&(Math.abs(x-ax)>25||Math.abs(z-az)>24))continue
   if(h===1||h===2){
    for(let a=0;a<3;a++)path([[x-sin(a)*1.35,z-cos(a)*1.35],[x+sin(a)*1.35,z+cos(a)*1.35]],a===1?'#86ad38':'#438650',.85)
   }else if(w>=1||d>=1){
@@ -1125,7 +1136,7 @@ function paintMap(el,full,id){
  makeAtlas()
  const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
  const theta=full?(town()||inland()?0:wide?1.27:0):-game.yaw
- const cx=full?(town()?centre(game.area)[0]:inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+2:inland()?10:-13):game.z,k=full?town()?Math.min(w/43,h/49):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
+ const cx=full?(town()?centre(game.area)[0]+(riverPlace(game.area)?0:10):inland()?-52:2):game.x,cz=full?(town()?centre(game.area)[1]+(riverPlace(game.area)?-12:1):inland()?10:-13):game.z,k=full?town()?Math.min(w/61,h/(riverPlace(game.area)?74:49)):inland()?Math.min(w/52,h/49):(wide?Math.min(w/94,h/55):Math.min(w/40,h/92)):w/28
  const point=(x,z)=>[w/2+k*((x-cx)*cos(theta)-(z-cz)*sin(theta)),h/2+k*((x-cx)*sin(theta)+(z-cz)*cos(theta))]
  const ink='#063a3e',sand='#fff2cd',yellow='#ffc036'
  const dot=(x,y,r,col)=>{c.beginPath();c.arc(x,y,r,0,pi*2);c.fillStyle=col;c.fill()}
@@ -1148,7 +1159,7 @@ function paintMap(el,full,id){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
    const offX=town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=town()?[48,-58,45,-48,-56,45][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=town()?[48,-58,45,-48,-56,45,-36][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const X=clamp(u+offX,86,w-86),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
    dot(u,v,11,ink);dot(u,v,7,active?yellow:sand)
@@ -1216,7 +1227,7 @@ function storyValid(g){
  for(const [k,m] of Object.entries({area:15,trust:2,answer:2,modelStep:3,stamps:7,tracks:3,broadcast:2,beds:2,wood:12,clay:6,fibre:6}))if(!int(g[k],m))return false
  if(g.crafted&&!g.bought||g.trust&&(!g.clock||!g.bagFound)||g.bike&&(!g.startedRide||g.stamps!==7)||g.broadcast&&g.tracks!==3)return false
  const [x,z]=centre(g.area)
- return g.area>=2?Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23:g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
+ return g.area>=2?(Math.abs(g.x-x)<19&&Math.abs(g.z-z)<23||inQuarter(g.area,g.x,g.z)):g.area===1?g.x>=-74&&g.x<=-32:Math.abs(g.x)<=13
 }
 function centre(id){if(id>=5)return [0,82];return [[0,0],[-55,10],[62,0],[62,-79],[-55,-85]][id]}
 const town=()=>game.area>=2
@@ -1231,6 +1242,7 @@ function stops(){
  ][game.area-2].map(([a,b])=>[a+x,b+z])
 }
 function stopName(i){
+ if(i===6)return districtName()
  if(game.area>=5)return northLabel(i)
  return [
  [L('Mala','Suitcase'),L('Relógio','Clock'),'Bina',L('Músico','Musician'),'Lia',L('Cais','Pier')],
@@ -1243,7 +1255,7 @@ function townFree(x,z){
  if(game.area>=14&&riding&&isRoom(x,z))return false
  if([11,13].includes(game.area)&&v> -6&&v<0&&Math.abs(u)>2.28)return false
  if([5,6].includes(game.area)&&v< -5.4&&Math.abs(u)>=13.95)return false
- return (Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
+ return (inQuarter(game.area,x,z)||Math.abs(u)<14.8&&v> -15&&v<(game.area===2?10:18.5)||game.area===2&&Math.abs(u)<2.42&&v>=10&&v<20)&&
   !occupied(x,z)&&!blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
 function townSpawn(){
@@ -1359,10 +1371,10 @@ resident(57,-73,2,0,1,0,'salimo',.65);resident(-60,-82,3,2,3,1,'sara',.6)
 resident(68,-75,1,3,0,1,'post',-.5);resident(-49,-80,1,0,1,0,'clerk',-.8)
 function relight(){
  cityPlaques.forEach(update=>update())
- loadRegion();heritageStage()
+ loadRegion();heritageStage();dressStreets()
  const [x,z]=centre(mode==='create'?0:game.area)
  sun.position.set(x-19,26,z-39);sun.target.position.set(x,0,z-5)
- setDistrictLight()
+ setDistrictLight();dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
  renderer.shadowMap.needsUpdate=true
 }
 const bicycle=group()
@@ -1570,9 +1582,10 @@ function trailHint(){
  const g=game,[m,a,i]=mission()
  if(m>20)return L('A campanha continua na Beira numa edição futura. Já podes visitar as 16 zonas e jogar no campo do Dondo.','The story continues in Beira in a future edition. Visit all 16 areas or play football in Dondo.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
- if(g.area!==a)return L('Segue a linha amarela até ao ','Follow the yellow route to the ')+label(5)+L('. Abre as viagens e escolhe ','. Open departures and choose ')+region(a)+'.'
+ if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
  if(m===20)return dondoHint(i)
  if(m===19)return manicaHint(i)
+ if((m===17||m===18)&&!(marks(g)&1))return L('Fala com ','Meet ')+label(0)+L(' antes de comparar as três provas.',' before comparing the three clues.')
  if(m===17||m===18)return i?L('Segue o marcador, usa E e guarda a pista. A ponte liga as duas margens.','Follow the marker, press E and save the clue. The bridge joins the banks.'):L('Volta a falar com ','Talk again to ')+label(0)+L(' para comparar as provas.',' to compare your clues.')
  if(m===1)return [L('Procura a mala castanha à direita do pontão. Aproxima-te e usa E ou o botão amarelo.','Look to the right of the pier for a brown case. Get close and press E or tap the yellow button.'),L('Atravessa a praça até à torre. Confere os ponteiros e copia o desenho.','Cross the square to the tower. Check the hands and copy the sketch.'),L('Bina trabalha debaixo do toldo verde do Centro Comunitário. Escolhe quem guarda a mala.','Bina is under the green awning of the community centre. Decide who keeps the case.')][i]
  if(m===2)return i===1?L('A banca amarela fica à direita da rua. Pede o talão à Celina e volta à Amina.','The yellow stall is on the right. Get Celina’s slip, then return to Amina.'):L('Procura o lenço azul da Amina à esquerda da saída do pontão. Fala com ela.','Look for Amina’s blue headwrap to the left of the pier exit. Talk to her.')
@@ -1586,7 +1599,7 @@ function trailHint(){
 }
 function currentCard(){
  const g=game,[m,a,i,goal]=mission(),finished=m>20
- return '<div class="current"><strong>'+ (finished?L('Acto III · Até ao Dondo','Act III · Through Dondo'):missionCode(m)+' · '+headlines()[m-1])+'</strong><p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ return '<div class="current"><strong>'+ (finished?L('Acto III · Até ao Dondo','Act III · Through Dondo'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+
@@ -1705,7 +1718,7 @@ function northStops(){
  if(game.area===15)return dondoStops
  const p=[[-5,6],[6,3],[-7,-9],[7,-9],[0,-4],[0,16]]
  if(game.area===5){p[1]=[0,-11];p[2]=[-9,-2];p[3]=[8,-3];p[4]=[9,11]}
- if(game.area===11||game.area===13)p[4]=[0,5]
+ if(game.area===11||game.area===13)p[4]=[3.81,5]
  if(game.area===13&&game.reports>=9){p[0]=[5,12];p[1]=[-6,4];p[2]=[7,-9];p[3]=[-7,-9]}
  if(game.area===6){p[2]=[-8,-3];p[3]=[7,-3]}
  return p.map(([x,z])=>[x,z+82])
@@ -1759,17 +1772,21 @@ function northAct(a){
  const g=game,idx=caseNumber(g)
  if(idx<0&&a!=='surface')return
  if(a==='dive'){g.yaw=Math.atan2(-g.x,g.z-68);park();submerged=true;return show('play')}
- if(a==='surface'){surfaceNow();return show('play')}
+ if(a==='surface')return setDiving(false)
  if(a==='photoHelp'){evidence=1;return show('evidence')}
  if(a==='collect'||a==='openCase'){
   const i=a==='openCase'?0:evidence
   if(idx>=8)g.tete|=1<<((idx-8)*4+i)
   else g.notes=(g.notes|(1<<(idx*4+i)))>>>0
-  surfaceNow();chime(true);return keep('play',marks(g)===15?L('Provas reunidas','Evidence ready'):taskText())
+  submerged=false;chime(true)
+  const later=!g.broadcast||idx!==g.reports
+  return keep('play',later?L('Pista guardada para M','Clue saved for M')+String(9+idx).padStart(2,'0')+' · '+region():marks(g)===15?L('Provas reunidas · Volta a ','Evidence ready · Return to ')+itinerary()[idx][1]:taskText())
  }
  if(a.startsWith('solve')&&g.broadcast&&g.reports===idx&&marks(g)===15){
   if(Number(a.slice(-1))!==itinerary()[idx][7])return note(L('Revê as três provas acima e tenta de novo.','Review the three clues above and try again.'))
-  g.reports++;waypoint=-1;chime(true);return keep('reveal')
+  g.reports++
+  if(g.reports===9){relight();recover()}
+  waypoint=-1;chime(true);return keep('reveal')
  }
 }
 function travelDesk(){
@@ -1786,7 +1803,7 @@ function travelDesk(){
 }
 
 // A single region is built on this stage. Release its geometry on departure.
-let loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
+let loadedChapter=false,loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
 function seaAt(id,x,z){
  if(id===5||id===6)return z<76.6&&z>67&&Math.abs(x)<13.95
  if(id===2)return x>=64.4&&x<=74&&z>=10&&z<=19.8
@@ -1820,38 +1837,15 @@ const ceiling=new T.Mesh(new T.PlaneGeometry(68,68),new T.ShaderMaterial({
 }))
 ceiling.rotation.x=-pi/2;ceiling.position.set(0,-.45,71);ceiling.visible=false;scene.add(ceiling)
 function surfaceNow(){
+ shoreMix=depthMix=0;wasWet=false;ripplesOut.visible=false;mist.visible=false
  reef.visible=shoal.visible=ceiling.visible=false;sky.visible=true;scene.background.setHex(0xffe3b2)
  submerged=false;ocean.visible=true;scene.fog.color.setHex(0xffbc91);scene.fog.density=.0145
-}
-function waterPose(){
- hero.spot.visible=!swimming()
- if(!swimming()){if(submerged){surfaceNow();if(mode==='play')show('play')}return}
- riding=false;jump=lift=0
- hero.root.position.y=(submerged?-4.32:-1.64)+sin(game.seconds*3)*.065
- hero.body.rotation.x=.73+walkMix*.4
- for(let i of [0,1]){
-  hero.arms[i].rotation.x=-1.18+sin(game.seconds*3+i*pi)*.85
-  hero.arms[i].rotation.z=(i?1:-1)*.88
-  hero.legs[i].rotation.x=.26+cos(game.seconds*5+i*pi)*.43
- }
- if(submerged){
-  const cx=game.area===2?69:game.area===0?7:0,cz=game.area===2?15:game.area===0?23:71
-  reef.visible=game.area<5;reef.position.set(cx,0,cz);ceiling.position.set(cx,-.45,cz)
-  shoal.visible=true
-  const a=game.seconds*.57
-  shoal.position.set(cx+4*sin(a),-2.55+.35*sin(2*a),cz+2.9*cos(a));shoal.rotation.y=a
-  sky.visible=false;ceiling.visible=true;ceiling.material.uniforms.clock.value=game.seconds;scene.background.setHex(0x086777)
-  scene.fog.color.setHex(0x086777);scene.fog.density=.082;ocean.visible=false
-  const ax=sin(game.yaw),az=-cos(game.yaw),d=game.first?0:3.9,side=game.first?0:1.85
-  camera.position.set(game.x-ax*d-az*side,game.first?-3.07:-2.3,game.z-az*d+ax*side)
-  camera.lookAt(game.x+ax*2.7,(game.first?-3.07:-3.75)-Math.sin(tilt)*1.63,game.z+az*2.7)
- }else if(game.first)camera.position.y=.32
- else camera.position.y=Math.max(.7,camera.position.y-.7)
 }
 function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
- if(loadedCity===id){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
+ const nextChapter=id===13&&game.reports>=9
+ if(loadedCity===id&&loadedChapter===nextChapter){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
  pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
@@ -1866,7 +1860,7 @@ function loadRegion(){
    scene.remove(obj)
   }
  }
- loadedCity=id
+ loadedCity=id;loadedChapter=nextChapter
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
@@ -1880,7 +1874,7 @@ function loadRegion(){
  const base=[0xd9a97a,0xf6d998,0xb6aa65,0xc18a69,0x91aa6a,0xa8bf60,0xe7b977,0xcfaf84,0xc87745][id-5]
  if(river){
   b(0,-.74,69,36,1.48,14,base);b(0,-.74,92,36,1.48,20,base)
-  for(let n=0;n<22;n++)b(0,-.16,76+n*.29,5.4,.32,.27,wood)
+  for(let n=0;n<22;n++)b(0,-.16,76+n*.29,5.4,.32,.3,wood)
   for(let s of [-1,1]){b(2.6*s,.81,79,.17,.17,6.32,red);for(let n=0;n<=4;n++)b(2.6*s,.37,76+n*1.5,.16,1,.16,white)}
  }else b(0,-.75,bay?89:82,36,1.5,bay?26:42,base)
  if(!bay&&!river)b(0,.009,83,4.8,.022,35,forest?0xd7945a:0xf6ce95)
@@ -1900,13 +1894,13 @@ function loadRegion(){
     }else if(![8,9,13].includes(id))palm(x,z,4.1+rnd()*2)
    }
   }
-  if(!bay)for(let j=0;j<7;j++)b(side*(6+rnd()*20),-.41,56-rnd()*7,9,7+rnd()*10,8,forest?0x547a44:0xa7896d)
+  if(!bay&&!river)for(let j=0;j<7;j++)b(side*(6+rnd()*20),-.41,56-rnd()*7,9,7+rnd()*10,8,forest?0x547a44:0xa7896d)
  }
  kiosk(-5,86.3,accent)
  districtDetail(id,accent)
  for(const [i,[x,z]] of northStops().entries()){
   if(i===0||i===5||id===5&&i===1)continue
-  wall(x,z,1.32,.78,1.32)
+  wall(x,z,1.32,.78,id===6||id===12?3.24:1.8)
   b(x,.55,z,1.32,1.1,.74,wood);b(x,1.13,z,1.53,.19,.97,white)
   b(x,1.48,z,.82,.61,.38,accent);b(x,1.48,z+.21,.49,.28,.05,gold)
   if(id===6||id===12){
@@ -2083,7 +2077,7 @@ function lifeAct(a){
  const g=game,poor=()=>note(L('Saldo insuficiente. Podes pescar ou aceitar trabalhos.','Insufficient funds. Try fishing or local jobs.'))
  if(a==='phone'||a==='garage')return show(a)
  if(a==='route'){g.roam=g.tracking=false;save();waypoint=5;return show('play')}
- if(a==='depth'&&swimming()){if(submerged)surfaceNow();else submerged=true;return show('play')}
+ if(a==='depth'&&swimming())return setDiving(!submerged)
  if(a==='buy'&&!g.phone&&stores.includes(g.area)){
   if(g.coins<120)return poor()
   g.coins-=120;g.phone=true;return keep('phone')
@@ -2232,7 +2226,8 @@ function fieldUse(){
 function neighbours(){
  if(riding||building||swimming())return
  let best,d=2.18
- for(const p of people){
+ for(const p of people.concat(cityPeople)){
+  if(!p.root.visible&&cityPeople.includes(p))continue
   const {x,z}=p.root.position,dist=Math.hypot(x-game.x,z-game.z)
   if(dist<d){best=p;d=dist}
  }
@@ -2351,6 +2346,7 @@ function buildRide(car){
 }
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
+ hushRide()
  riding=false;motor=throttle=banking=chase=0
  bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
@@ -2719,8 +2715,8 @@ function chimoioStreet(){
   b(k*3.17,h+.15,49,3.75,.68,3.62,0x839643)
  }
  for(let side of [-1,1]){
-  for(let j=0;j<4;j++)house(side*18,71+j*8,4.4,5.9,3.29+j%2,side<0?red:teal,true)
-  for(let j=0;j<3;j++)fruitTree(side*12.9,85+j*6,j)
+  for(let j=0;j<4;j++)house(side>0?39:-18,71+j*8,4.4,5.9,3.29+j%2,side<0?red:teal,true)
+  for(let j=0;j<3;j++)fruitTree(side*12.9,85+j*6+(side>0?2:0),j)
   for(let j=0;j<4;j++)fruitTree(side*(3+j*3.8),65+cos(j),j)
   for(let k=0;k<38;k++){
    const x=side*(10.5+rnd()*4),z=83+rnd()*16
@@ -2860,7 +2856,7 @@ function stationYard(){
  }
  for(let j of [-1,1]){
   for(const z of [60,83.6])b(0,.052,z+j*.78,65,.067,.134,iron)
-  for(let k=0;k<6;k++)fruitTree(j*((j>0&&k>=3?23:16)+rnd()*3),70+k*5,1)
+  for(let k=0;k<6;k++)fruitTree(j*((j>0?39:16)+rnd()*3),70+k*5,1)
  }
  // Clock tower and platform arch.
  for(const j of [-1,1]){
@@ -3293,7 +3289,7 @@ let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
  if(n==='arcade')return '<div class="cup"><span>'+businessNames()[shopId]+'</span>'+btn('shop-open',L('Rua','Street'))+'</div><div class="shopMove">'+btn('shop-step','▲')+btn('shop-counter',L('Balcão','Counter'),'gold')+btn('play',L('Sair','Exit'))+'</div>'
- if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+L('Rua comercial · Escolhe uma porta. Dentro, aproxima-te do balcão.','Shopping street · Pick a doorway. Walk up to the counter inside.')+'</p><div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+L('Rua comercial · Escolhe uma porta. Dentro, aproxima-te do balcão.','Shopping street · Pick a doorway. Walk up to the counter inside.')+'</p>'+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
  let body=''
@@ -3413,7 +3409,7 @@ function arcadeFrame(dt){
 }
 
 // A local hire expires when crossing a region boundary. Private vehicles can be recalled with T.
-let fleetArea=-1,carChoice=0,enginePulse=0
+let fleetArea=-1,carChoice=0
 const hireFees=[0,0,24,45],roadside=[null,bicycle.clone(),scooter.clone(),auto.clone()]
 for(const o of roadside.slice(1)){scene.add(o);o.visible=false}
 function hired(i){return game.rental===i&&game.leaseArea===game.area}
@@ -3494,11 +3490,6 @@ function fleetTick(dt){
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
  if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('T → O · Oficina / combustível','T → O · Service / fuel'))
- enginePulse-=dt
- if(enginePulse<=0&&g.condition&&g.fuel){
-  enginePulse=.095-speed*.003
-  tone((motor===3?49:76)+speed*5,.21,.027,0,1.035);noiseHit(.14,.024,400+speed*33)
- }
 }
 
 // Two low-poly roaming species. Danger requires close contact and stops at the shoreline.
@@ -3711,13 +3702,13 @@ function heritageStage(){
   }
   sign(0,2.32,55.25,3.8,'WIMBE')
  }else if(a===13){
-  for(let j of [-1,1])for(let k of [-1,1])for(let i=0;i<16;i++){
-   const t=i*.73,h=8.68-.56*t
-   b(j*2.84,h,79+k*(4+t),.126,.14,.91,ink,0,k*.51)
+  for(let j of [-1,1])for(let k of [-1,1])for(let i=0;i<11;i++){
+   const t=i*.73,h=8.68-.84*t
+   b(j*2.84,h,79+k*(4+t),.126,.14,.99,ink,0,k*.70)
    if(i%3===2)b(j*2.84,h/2,79+k*(4+t),.074,h,.07,clay)
   }
   sign(0,8.53,83.36,5.9,'SAMORA MACHEL')
- }else{
+ }else if(a!==11){
   const [cx,cz]=centre(a),z=cz-(a===1?22:a===2?18:20)
   const c=[0,0xf8ba44,0x5e9f98,0xf7dbc2,0,0,0,0xc07d5d,0xf8dca2,0x729499,0xc8d381,0xffc160,0x85c6c8,0,0xb27048,0xd5955e][a]
   const rail=[8,14,15].includes(a)
@@ -3752,6 +3743,426 @@ function surround(dt){
  else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
 }
 
+// Local coordinates: v follows the road away from the terminal, u is its cross street.
+// The road, building footprints, walking limits and the map share the same transform.
+const streetShell=group(),streetWalls=[],streetMap=[],entrances=[],streetWords=[]
+const riverPlace=a=>a===11||a===13
+function districtName(){
+ return [null,null,L('Rua do cais','Pier Lane'),L('Feira','Fair'),L('Baixa','Downtown'),L('Alfândega','Customs'),L('Marginal','Waterfront'),L('Feira','Fair'),L('Rua da gare','Station Row'),L('Jardim','Gardens'),L('Casa do chá','Tea House'),L('Mercado','Market'),L('Avenida','Avenue'),L('Centro','Centre'),L('Praça','Square'),L('Largo','Square')][game.area]
+}
+function inQuarter(a,x,z){
+ if(a<2)return false
+ const [cx,cz]=centre(a)
+ if(riverPlace(a))return Math.abs(x)<21.3&&z>=36&&z<=66.9||Math.abs(x)<14.8&&z>66.8&&z<=67.2
+ const edge=a===2?9.8:17.9
+ return x-cx>=14.53&&x-cx<35.5&&z-cz>=((a===5||a===6)?-5:-14.45)&&z-cz<=edge
+}
+function districtCentre(){
+ const [x,z]=centre(game.area)
+ return riverPlace(game.area)?[0,51]:[x+25,z+streetAxis(game.area)]
+}
+function streetAxis(a){return a===2?1:a===15?2:a===14?3:a===5||a===6?6:5}
+function streetBlocked(x,z){
+ return streetWalls.some(o=>Math.abs(x-o[0])<o[2]*.5+.26&&Math.abs(z-o[1])<o[3]*.5+.26)
+}
+function streetDoor(near=nearest()){
+ if(riding||building||swimming())return -1
+ if(near>=0&&near<6)return -1
+ for(const [x,z,id] of entrances)if(Math.hypot(game.x-x,game.z-z)<1.76)return id
+ return -1
+}
+function refreshWords(){for(const f of streetWords)f()}
+function streetLabel(x,y,z,w,words,yaw=0,tint='#124951'){
+ const c=document.createElement('canvas');c.width=512;c.height=112
+ const pen=c.getContext('2d'),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const m=new T.Mesh(new T.PlaneGeometry(w,w*112/512),new T.MeshBasicMaterial({map}))
+ streetWords.push(()=>{
+  pen.fillStyle=tint;pen.fillRect(0,0,512,112);pen.fillStyle='#ffc656';pen.fillRect(0,100,512,12)
+  pen.fillStyle='#fff4d1';pen.font='bold 63px Segoe UI, sans-serif';pen.textAlign='center'
+  pen.fillText(words(),256,73,479);map.needsUpdate=true
+ })
+ m.position.set(x,y,z);m.rotation.y=yaw;streetShell.add(m)
+}
+function dressStreets(){
+ const a=mode==='create'?0:game.area,[cx,cz]=centre(a),north=riverPlace(a),axis=streetAxis(a)
+ for(const m of islandShell)m.visible=a<5
+ streetShell.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh)m.material.map?.dispose()})
+ clearGroup(streetShell);streetMap.length=streetWalls.length=entrances.length=streetWords.length=0
+ atlasKey=fieldKey=lastPath=''
+ const sand=0xf4c98d,slate=0x666a71,cream=0xffebc6,green=0x066760,ink=0x143846
+ const tiles=[0xe99147,0x117579,0xc74631,0x345582,0x9f3159,0x378364]
+ const local=(u,v)=>north?[u,82-v]:[cx+v,cz+axis+u]
+ function ground(x,z,w,d,y,col,hex){
+  b(x,y-.018,z,w,.036,d,col)
+  if(hex)streetMap.push([x,z,w,d,hex])
+ }
+ function tile(u,v,w,d,y,col,hex){const [x,z]=local(u,v);ground(x,z,north?w:d,north?d:w,y,col,hex)}
+ function solid(x,z,w,d){streetWalls.push([x,z,w,d]);streetMap.push([x,z,w,d,'#ba6545'])}
+ function shop(u,v,w,d,i,levels,face){
+  const [x,z]=local(u,v)
+  const front=face,rx=cos(front),rz=-sin(front),tone=tiles[(a+i)%6]
+  function part(xx,y,zz,ww,h,dd,c){b(x+xx*rx-zz*rz,y,z+zz*rx+xx*rz,ww,h,dd,c,front)}
+  const h=3.75+levels*2.55
+  const base=[0xffdb98,0xffedd5,0xd7e5cd,0xfdb781][(a*2+i)%4]
+  solid(x,z,Math.abs(rx)>.5?w:d,Math.abs(rx)>.5?d:w)
+  part(0,h*.5,0,w,h,d,base);part(0,.34,0,w+.06,.68,d+.06,tone)
+  for(let j=0;j<=levels;j++){
+   const y=j*2.55
+   part(0,3.64+y,0,w+.25,.2,d+.35,cream)
+   for(let q of [-1,0,1]){
+    const xx=q*w*.31
+    part(xx,1.52+y,d/2+.02,w*.205,1.48,.14,ink)
+    part(xx,.81+y,d/2+.14,w*.235,.14,.26,cream)
+    if(j>0||q!==0)for(let l=0;l<4;l++)part(xx,1.05+y+.31*l,d/2+.102,w*.192,.13,.067,tone)
+   }
+   if(j>0){
+    part(0,y+.66,d/2+.32,w*.91,.17,.86,cream)
+    part(0,y+1.42,d/2+.68,w*.9,.11,.09,tone)
+    for(let k=-5;k<=5;k++)part(k*w*.086,y+1.04,d/2+.68,.075,.78,.08,tone)
+   }
+  }
+  if([2,3,6,7,10,11,15].includes(a)){
+   for(let k=0;k<6;k++)part(0,h+.12+k*.16,0,w+.41-k*.24,.18,d+.44-k*d*.16,k%2?0xac402a:red)
+  }else{
+   part(0,h+.21,0,w+.08,.38,d+.12,tone)
+   part(w*.22,h+.87,0,1.36,1.21,1.71,ink)
+  }
+  part(0,1.15,d/2+.18,1.35,2.3,.13,0x704334)
+  part(.45,1.17,d/2+.28,.1,.22,.09,gold)
+  for(let k=-4;k<=4;k++){
+   part(k*w*.103,2.55,d/2+.62,w*.104,.13,1.32,k%2?tone:cream)
+   part(k*w*.103,2.44,d/2+1.2,w*.104,.22,.09,k%2?tone:cream)
+  }
+  const wsign=Math.min(4.36,w*.84)
+  streetLabel(x-rz*(d/2+.17),3.11,z+rx*(d/2+.17),wsign,()=>businessNames()[i],front)
+  entrances.push([x-rz*(d/2+1.1),z+rx*(d/2+1.1),i])
+ }
+ function lampPost(x,z){
+  b(x,1.96,z,.145,3.92,.145,ink);b(x,.32,z,.37,.64,.37,green)
+  b(x,4.02,z,.49,.64,.49,0xffdb7c);b(x,4.38,z,.74,.17,.74,ink);b(x,4.55,z,.4,.19,.4,ink)
+ }
+ if(north){
+  b(0,-1,50.91,45,1.96,32.9,a===13?0xcd8148:0xe7b969)
+  streetMap.push([0,51,44,33,'#e3ad73'])
+  // The former dead end on the north bank is now the start of the main avenue.
+  tile(0,26,8,40,.039,cream,'#fff0cb')
+  tile(0,26,5.1,40,.055,slate,'#7e8084')
+  ground(0,92,4.7,20,.035,slate,'#828285')
+  for(let z of [65,51,38]){
+   ground(0,z,42,4.38,.068,sand,'#ffe6b6')
+   ground(0,z,42,3.38,.078,slate,'#85817e')
+  }
+  for(let z=39;z<100;z+=3)if(z<75||z>82)b(0,.088,z,.113,.016,1.41,cream)
+  for(let z of [69,62,54,48,41])for(let j=-3;j<=3;j++)b(j*.68,.094,z,.34,.013,1.33,cream)
+  for(let j of [-1,1]){
+   tile(j*11.7,31,3.15,25,.049,cream,'#fff3c7')
+   tile(j*19.65,31,2.53,25,.05,sand,'#f8d491')
+   for(let z of [68,62,54,48,41])lampPost(j*3.31,z)
+   for(let row=0;row<2;row++){
+    const v=row?37.5:23.5
+    shop(j*7.26,v,6.87,5.76,(row*2+(j>0?1:0)),a===13?row+1:row,-j*pi/2)
+    shop(j*15.85,v,5.13,6.73,4+row*2+(j>0?1:0),row?2:1,0)
+    tile(j*11.9,v-4.84,15,1.88,.045,cream,'#fae7ba')
+   }
+   for(let i=0;i<6;i++){
+    const u=j*(4+i*3.45)
+    b(u,3.36,31.4,3.46,6.77+(i%3)*1.55,7,a===13?0x93472e:0x557e38)
+    b(u,6.98+.42*(i%3),31.45,3.53,1.1,7.3,a===13?0xb86037:0x70973e)
+   }
+  }
+  shop(0,48.1,9.8,4.12,10,2,0)
+  for(let j of [-1,1]){
+   b(j*21.63,.44,51,.44,.88,31,0xac5e36);b(j*3.76,2.11,71,.18,4.22,.18,ink)
+  }
+  b(0,4.43,71,8.49,1.51,.22,green)
+  streetLabel(0,4.45,71.13,6.99,()=>a===13?L('↑  CENTRO DE TETE','↑  TETE CENTRE'):L('↑  MERCADO DE MOCUBA','↑  MOCUBA MARKET'))
+  streetLabel(0,4.45,70.87,6.99,()=>L('↑  PONTE  ·  VIAGENS','↑  BRIDGE  ·  DEPARTURES'),pi)
+  // Retaining banks, trees and foothills follow the water instead of floating above it.
+  for(let j of [-1,1])for(let n=0;n<10;n++){
+   const x=j*(24+n*3.6),h=4+sin(n*.7)*3.4
+   b(x,1,55,4.72,4+2*h,19,0x9f5a37)
+   b(x,h+2.99,55,4.84,.81,19.4,0x93934b)
+  }
+ }else if(a>=2){
+  const low=(a===5||a===6)?-5.37:-14.8,high=a===2?10:18.4,c=(low+high)*.5
+  b(cx+25.1,-.87,cz+c,21.96,1.7,high-low,sand)
+  streetMap.push([cx+25.1,cz+c,22,high-low,'#e6bc7d'])
+  const rustic=[2,3,7,10].includes(a)
+  ground(cx+25,.0+cz+c,4.5,high-low-.42,.042,cream,'#ffedbe')
+  for(let v of [16.45,33.9])ground(cx+v,cz+c,2.3,high-low-.39,.046,0xfad695,'#fee6b4')
+  for(let z of [low+1.48,high-1.63])ground(cx+25,cz+z,18,2.63,.055,cream,'#ffe8bc')
+  const doorZ=a===2?6:a===15?2:a===14?3:a===5?15:13.25
+  ground(cx+9.3,cz+doorZ,18.6,3.32,.058,cream,'#ffebbb')
+  ground(cx+16.38,cz+(doorZ+axis)/2,3.08,Math.abs(doorZ-axis)+3.3,.064,cream,'#ffebbb')
+  tile(0,25,4.46,20,.079,rustic?0xd9884d:slate,'#a28a78')
+  for(let k=0;k<6;k++)tile(0,17+k*3,.125,1.3,.095,white,null)
+  for(const j of [-1,1]){
+   const available=j<0?axis-low:high-axis
+   const rows=available>14?2:1
+   const d=(available-5.61-(rows-1)*1.94)/rows
+   for(let k=0;k<rows;k++){
+    const u=j*(2.67+d/2+k*(d+1.94))
+    if(k)tile(u-j*(d*.5+.92),25,1.76,16,.068,cream,'#fff0c8')
+    for(const v of [20.41,29.48]){
+     const i=(a+(j>0?2:0)+(v>25?1:0)+k*4)%12
+     shop(u,v,5.41,d,i,rustic?k:(i+a)%3,j<0?0:pi)
+    }
+   }
+   lampPost(cx+25,cz+axis+j*2.28)
+   if(j>0)b(cx+36.08,.46,cz+c,.45,.92,high-low,0xb66032)
+  }
+  const qx=cx+14.74,qz=cz+doorZ
+  b(qx,1.82,qz-.99,.165,3.65,.17,wood)
+  streetLabel(qx-.09,3.37,qz-.95,4.95,()=>districtName().toUpperCase()+'  ↑',-pi/2)
+  for(let j=0;j<10;j++){
+   const x=cx+39+j%2*2,z=cz+low+j*(high-low)/10
+   b(x,1.51,z,4.9,6.5+4*sin(j*.58),4.9,rustic?0x497540:0xda965a)
+  }
+ }else if(a===0){
+  ground(0,-9.9,3.22,57,.023,0xffdc9b,'#ffe2a2')
+  for(let z of [10,-2,-15,-29])ground(-.57,z,13.25,2.25,.027,0xffe5b0,'#fff0ca')
+  for(let z of [8,-4,-16,-27])lampPost(-7.52,z)
+  entrances.push([5.13,15,0],[5.2,-1.56,4],[5.17,-18.21,10])
+ }else{
+  ground(-55,20,31,2.79,.036,0xffdb95,'#ffe9a8')
+  ground(-55,10.48,2.21,36,.035,0xffdb95,'#ffe9a8')
+  for(const z of [12,21.5])lampPost(-69.9,z)
+ }
+ flush(streetShell);refreshWords();layWalks(a);fleetArea=-1
+}
+
+// Keep a small pool of rigs and pick clear pavement runs only when changing region.
+const ways=[],cityPeople=[]
+function layWalks(a){
+ const [cx,cz]=centre(a)
+ ways.length=0
+ for(const p of cityPeople)p.root.visible=p.shade.visible=false
+ if(mode==='create')return
+ const prior=riding;riding=false
+ const clear=(x,z)=>free(x,z)&&!seaAt(a,x,z)&&!(a>=14&&isRoom(x,z))&&!entrances.some(p=>Math.hypot(x-p[0],z-p[1])<1.08)
+ function lane(x,z,dx,dz,k){
+  let start=-1,best=0,from=0
+  const n=Math.ceil(Math.hypot(dx,dz)*4)
+  for(let i=0;i<=n;i++){
+   if(clear(x+dx*i/n,z+dz*i/n)){
+    if(start<0)start=i
+    if(i-start>best){best=i-start;from=start}
+   }else start=-1
+  }
+  if(best<8)return
+  ways.push([x+dx*from/n,z+dz*from/n,dx*best/n,dz*best/n,k])
+ }
+ if(a<2){
+  if(!a)for(let k=0;k<8;k++)lane(k%2?1.94:-2.37,16-k*6,0,-5.4,k)
+  else for(let k=0;k<5;k++)lane(-69,7+3*k,23,0,k)
+ }else{
+  for(let j of [-1,1]){
+   for(let k=0;k<4;k++)lane(cx+j*(2.1+k%2*1.36),cz-13+k*8,0,6.6,k+j)
+   lane(cx+j*7.33,cz-12,0,14,3*j)
+   lane(cx+j*8.23,cz+4,0,a===2?5:12,5*j)
+   if(riverPlace(a)){
+    for(let k=0;k<3;k++)lane(j*3.39,40+k*9,0,7.87,k*3+j)
+    for(let k=0;k<2;k++)lane(j*11.64,41+k*12,0,10,k*2+j)
+    lane(j*19.7,42,0,20,5*j)
+   }else{
+    lane(cx+16.5,cz+(j<0?-5:2),0,6,3*j)
+    lane(cx+17.5,cz+streetAxis(a)+j*1.56,14,0,4*j)
+    lane(cx+25+j*.8,cz-4,0,13,2*j)
+   }
+  }
+ }
+ riding=prior
+ while(cityPeople.length<Math.min(24,ways.length)){
+  const n=cityPeople.length
+  const p=avatar({skin:(n*5+2)%6,hair:(n*3+1)%4,shirt:(n+2)%4,model:n%2,outfit:n%3?0:n%4+1},'visitor')
+  p.root.scale.setScalar(.89+.038*(n%5));p.root.visible=p.shade.visible=false
+  cityPeople.push(p)
+ }
+ footTraffic(0)
+}
+// Keep the view clear in third person, especially when backing into a crowd.
+function coversPlayer(x,z){
+ if(!hero.root.visible||game.first||building)return false
+ const dx=camera.position.x-game.x,dz=camera.position.z-game.z
+ const len=Math.hypot(dx,dz)
+ if(len<.1)return false
+ const t=((x-game.x)*dx+(z-game.z)*dz)/len
+ return t>.25&&t<len+.36&&Math.abs((x-game.x)*dz-(z-game.z)*dx)<.62*len
+}
+function footTraffic(dt){
+ const g=game,active=['play','phone','conduct','streetChat','ferry','map','book'].includes(mode)
+ for(let i=0;i<cityPeople.length;i++){
+  const p=cityPeople[i],w=ways[i]
+  p.root.visible=p.shade.visible=false
+  if(!active||!w||submerged||quality===0&&i%3===1)continue
+  const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
+  const t=g.seconds*(.95+.1*(i%4))+i*2.7+k*1.52,s=((t%(2*len+3))+2*len+3)%(2*len+3)
+  const dir=s>len+1.5?-1:1,d=clamp(dir===1?s:2*len+1.5-s,0,len)
+  const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
+  if(dist>(quality===0?14:26)||dist<.86||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
+  p.root.visible=true;p.root.position.set(px,0,pz)
+  const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
+  p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
+  p.pose(t*4,d>0&&d<len?.89:0,0,0,g.seconds+i)
+  if(near||p===speaker)p.arms[1].rotation.z=.86+.14*sin(t*5)
+  if(flinch&&p===rebuff)p.body.rotation.x=-.45*sin(flinch*4)
+  groundShadow(p)
+ }
+}
+
+// Contact with the water, depth and exit are independent, reversible phases.
+let shoreMix=0,depthMix=0,wasWet=false,strokeClock=0
+const ripplesOut=group(),mist=group()
+for(let i=0;i<18;i++){
+ const a=i*pi/9
+ b(.83*cos(a),0,.83*sin(a),.048,.032,.21,0xc7fff3,-a)
+}
+flush(ripplesOut,mat,false)
+for(let i=0;i<11;i++)b(.26*sin(13*i),i*.14,.18*cos(i),.06,.07,.066,0xa2eeee)
+flush(mist,mat,false);mist.visible=ripplesOut.visible=false
+const easeWave=v=>v*v*(3-2*v)
+function stepAllowed(x,z){
+ if(!free(x,z))return false
+ if(swimming()&&depthMix>.025&&!seaAt(game.area,x,z)){
+  if(submerged)setDiving(false)
+  return false
+ }
+ return true
+}
+function waterPose(dt){
+ const g=game,wet=swimming(),t=g.seconds
+ if(wet!==wasWet){
+  noiseHit(.48,.17,wet?1320:1980)
+  if(!wet&&submerged)setDiving(false)
+  wasWet=wet;strokeClock=0
+ }
+ if(!wet&&!shoreMix&&!depthMix){hero.spot.visible=true;return}
+ const wasDeep=depthMix
+ shoreMix=clamp(shoreMix+dt*(wet?2.05:-1.72),0,1)
+ depthMix=clamp(depthMix+dt*(wet&&submerged?1.04:-1.23),0,1)
+ const f=easeWave(shoreMix),d=easeWave(depthMix),rise=wet?0:sin(shoreMix*pi),drift=sin(t*3)*.062
+ jump=lift=0;hero.spot.visible=!wet&&f<.12
+ hero.root.position.y=f*(-1.56-2.76*d+drift)+.19*rise
+ const phase=t*(walkMix>.15?4.1:2.6)
+ hero.body.rotation.x+=f*(.65+walkMix*.51+(submerged?.37:-.39)*sin(pi*d))+.42*rise
+ hero.head.rotation.x-=f*.47
+ for(const i of [0,1]){
+  const k=i?1:-1,arm=hero.arms[i]
+  arm.rotation.x+=( -1.18+sin(phase+i*pi)*.96-arm.rotation.x)*f-.76*rise
+  arm.rotation.z+=k*(.81+.21*cos(phase))*f
+  hero.legs[i].rotation.x+=(.32+cos(phase*1.6+i*pi)*.55)*f-(i?.91:.25)*rise
+ }
+ const cx=g.area===2?69:g.area===0?7:0,cz=g.area===2?15:g.area===0?23:71
+ const ax=sin(g.yaw),az=-cos(g.yaw),dist=g.first?0:3.85,side=g.first?0:1.72
+ const eye=g.first?.36:Math.max(1.1,camera.position.y-.7),under=g.first?-3.07:-2.36
+ const dy=(eye+(under-eye)*d-camera.position.y)*f
+ camera.position.y+=dy
+ if(depthMix>0){
+  const to=new T.Vector3(g.x-ax*dist-az*side,under,g.z-az*dist+ax*side)
+  camera.position.x+=(to.x-camera.position.x)*d
+  camera.position.z+=(to.z-camera.position.z)*d
+  const aim=new T.Vector3(g.x+ax*2.7,(g.first?-3.07:-3.75)-sin(tilt)*1.63,g.z+az*2.7)
+  const start=camera.quaternion.clone()
+  camera.lookAt(aim);camera.quaternion.slerp(start,1-d)
+ }
+ const below=camera.position.y<-.38
+ if(below===ocean.visible&&wasDeep!==depthMix)noiseHit(.25,.081,490)
+ ocean.visible=sky.visible=!below
+ ceiling.visible=below;ceiling.position.set(cx,-.41,cz);ceiling.material.uniforms.clock.value=t
+ reef.visible=g.area<5&&depthMix>0
+ reef.position.set(cx,0,cz)
+ shoal.visible=depthMix>0
+ shoal.position.set(cx+4*sin(t*.57),-2.55+.35*sin(t*1.14),cz+2.9*cos(t*.57));shoal.rotation.y=t*.57
+ const blend=clamp((d-.11)*1.56,0,1)
+ scene.background.setHex(0xffe3b2).lerp(seaTint,blend)
+ scene.fog.color.setHex(dryTint).lerp(seaTint,blend);scene.fog.density=dryMist+(.083-dryMist)*blend
+ mist.visible=below;mist.position.set(g.x+.34*cos(g.yaw),-3.46+(t*.91)%1.12,g.z+.34*sin(g.yaw))
+ ripplesOut.visible=!below&&f>.01;ripplesOut.position.set(g.x,-.21+.047*sin(3*t),g.z)
+ ripplesOut.scale.setScalar(.78+(t*.94%1)*.55+.45*rise)
+ strokeClock-=dt
+ if(strokeClock<=0&&walkMix>.2&&wet){noiseHit(.31,below?.044:.072,below?360:1300);strokeClock=below?.92:.66}
+}
+const seaTint=new T.Color(0x086777)
+let dryTint=0xffbc91,dryMist=.0145
+// Looped crank pulses, tyre wash and a bicycle ratchet. Avoid a new oscillator on every frame.
+let rideMix=null
+function hushRide(){
+ if(!rideMix)return
+ const t=ctx.currentTime
+ rideMix.bus.gain.setTargetAtTime(0,t,.033)
+ for(const src of rideMix.sources)src.stop(t+.18)
+ rideMix=null
+}
+function beginMotor(id){
+ const bike=id===1,moto=id===2
+ const bus=ctx.createGain();bus.gain.value=.0001;bus.connect(effects)
+ const sources=[]
+ function track(make,filter,frequency){
+  const n=ctx.sampleRate,buf=ctx.createBuffer(1,n,n),p=buf.getChannelData(0)
+  for(let j=0;j<n;j++)p[j]=make(j/n,Math.random()*2-1)
+  const src=ctx.createBufferSource(),eq=ctx.createBiquadFilter(),level=ctx.createGain()
+  src.buffer=buf;src.loop=true;eq.type=filter;eq.frequency.value=frequency;level.gain.value=.001
+  src.connect(eq).connect(level).connect(bus);src.start();sources.push(src)
+  return {src,eq,level}
+ }
+ const main=track((t,n)=>{
+  if(bike){const u=t*17%1;return Math.exp(-39*u)*(.53*sin(t*2*pi*3196)+.45*n)}
+  const phase=2*pi*t*(moto?26:36)+.095*sin(12*pi*t)
+  const v=(phase/(2*pi))%1
+  return .34*sin(phase)+.24*sin(phase*2)+.16*sin(phase*3)+.14*sin(phase*.5)+Math.exp(-v*9)*(n*.31+.21*sin(phase*7))
+ },'lowpass',bike?3600:moto?1060:680)
+ const road=track((t,n)=>n*(.85+.15*cos(12*pi*t)),'bandpass',bike?1780:650)
+ if(!bike){noiseHit(.29,.13,800);tone(moto?86:52,.38,.061,.04,1.59)}
+ else{tone(1574,.19,.033);tone(2390,.21,.019,.065)}
+ rideMix={bus,sources,main,road,id,prev:0}
+}
+function vehicleAudio(dt,speed){
+ if(!ctx||!effects||!sound||!riding||document.hidden||motor&&(!game.fuel||!game.condition))return hushRide()
+ const id=motor||1
+ if(rideMix&&rideMix.id!==id)hushRide()
+ if(!rideMix)beginMotor(id)
+ const r=rideMix,bike=id===1,moto=id===2,t=ctx.currentTime
+ const tune=(p,v,tau=.08)=>p.setTargetAtTime(v,t,tau)
+ const v=bike?speed:Math.abs(throttle),load=clamp(v/10,0,1),gear=v<4.7?1:v<8.5?1.46:1.87
+ const rate=bike?.46+v*.128:(moto?1.18:.86)+v*(moto?.438:.286)/gear
+ tune(r.bus.gain,bike?Math.min(.44,v*.11):.56,.04)
+ tune(r.main.src.playbackRate,rate,.094);tune(r.main.level.gain,bike?.28:.25+.25*load)
+ tune(r.main.eq.frequency,bike?3950:(moto?960:500)+load*1140)
+ tune(r.road.level.gain,load*(bike?.12:.092));tune(r.road.eq.frequency,(bike?1390:390)+v*57)
+ if(r.prev>3&&v<.2)noiseHit(.29,.09,1260)
+ r.prev=v
+}
+
+function setDiving(want){
+ submerged=want
+ const btn=by('depth')
+ if(btn)btn.innerHTML=key('C')+(want?L('Subir','Surface'):L('Mergulhar','Dive'))
+ const prompt=by('prompt')
+ if(prompt)prompt.dataset.near=''
+}
+
+// Keep clues tied to events the player has already witnessed, including free exploration.
+function leadIn(m,g=game){
+ switch(m){
+ case 1:return g.clock?L('Duas datas, a mesma hora. Quem no cais se lembra do que aconteceu há doze anos?','Two dates, the same time. Who at the pier remembers what happened twelve years ago?'):g.bagFound?L('No verso do bilhete há um relógio desenhado. Compara-o com a torre.','Someone drew a clock on the back of the ticket. Compare it with the tower.'):L('Um apito numa terra sem carris. A rede da Bina trouxe uma mala até ao pontão.','A whistle in a place with no tracks. Bina’s net brought a suitcase to the pier.')
+ case 2:return g.stall?L('Safina fura as etiquetas como alguém furou o bilhete. A entrega da Amina leva-te até ela.','Safina punches labels just like the ticket. Amina’s delivery will take you to her.'):g.met?L('Amina reconheceu a mala da Rosa, mas teve medo de falar no cais. Procura a banca que ela indicou.','Amina recognised Rosa’s case but was afraid to talk on the pier. Find the stall she pointed out.'):L('O bilhete tem um A. Amina trabalha no cais da Ilha e pode reconhecer a mala.','The ticket bears an A. Amina works on the island pier and might recognise the case.')
+ case 3:return L('Os cestos vão para a Celina. Guarda as duas etiquetas para comparar os furos com os do bilhete.','The baskets are for Celina. Keep both labels to compare the holes with those on the ticket.')
+ case 4:return g.jobs?L('A entrega está paga. Porque aparece um passageiro num recibo de fruta?','The delivery is paid. Why is a passenger listed on a fruit receipt?'):L('As etiquetas encaixam no bilhete. Só falta ver o que a Celina registou na banca.','The labels fit the ticket. What did Celina record at the stall?')
+ case 5:return (g.answer===1?L('Celina reconheceu o irmão na foto. A varanda é da Lina.','Celina recognised her brother in the photo. That is Lina’s balcony.'):L('O registo liga Dário à oficina da Lina.','The register links Dário to Lina’s workshop.'))+' '+L('Monta as peças da estação para revelar a marca.','Fit the station pieces together to reveal the mark.')
+ case 6:return L('O quadrado azul na madeira também aparece num desenho que a Zena guarda na fortaleza.','The blue square on the wood also appears in a sketch Zena keeps at the fort.')
+ case 7:return L('O desenho aponta para o relógio de Mossuril. Segue o percurso da encomenda para descobrir de onde veio o som.','The drawing points to the Mossuril clock. Retrace the parcel route to find where the sound came from.')
+ case 8:return L('A campainha foi gravada na rádio. Será que alguém trocou a ordem dos sons?','The bell was recorded at the radio station. Did someone rearrange the sounds?')
+ case 9:return (g.broadcast===1?L('A gravação foi para o ar.','The recording aired.'):L('Protegeste a fonte.','You protected the source.'))+' '+L('O recado menciona uma plataforma em Nacala. A Yara conhece o porto.','The message mentions a platform in Nacala. Yara knows the port.')
+ case 20:return recordSummary()
+ case 21:return dondoSummary()
+ default:return itinerary()[m-10][8]
+ }
+}
+function threadCard(m){
+ const label=L('O fio da história','The story so far')
+ return '<p class="mini"><b>'+label+'</b> · '+leadIn(m)+'</p>'
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -3766,7 +4177,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.16 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.17 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -3820,9 +4231,9 @@ function show(next){
    line(L('Camisola','Shirt'),colors('shirt',shirts))+
    row(btn('rotate','↻ '+L('Rodar','Rotate')),back())+btn('begin',playLabel()+' →','gold full'),'right')
  }else if(next==='play'){
-  let title=s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
+  let title=waypoint>=0?region()+' · '+spotName(waypoint):s.tracking?localCode(s.side-1)+' · '+localStories()[s.side-1][0]:chapter()
   html='<button class="hud task trail" data-act="'+(s.tracking?'l-jobs':'guidebook')+'">'+title+'<small>'+targetText()+'</small><span>'+L('Pista','Hint')+' ›</span></button><button class="hud cash" data-act="l-phone">'+money()+'<small>'+key('P')+(s.phone?L('Celular','Phone'):L('Loja','Shop'))+'</small></button><div class="marker" id="pin">◆</div>'+
-  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':btn(riding?'l-ride0':'l-garage',key('T')+(riding?L('Descer','Get off'):L('Viajar','Ride'))))+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
+  '<button class="navDial" data-act="map" aria-label="'+L('Mapa','Map')+'"><canvas id="radar" width="320" height="320"></canvas><span id="range"></span></button><div class="keys">'+btn('book',key('J')+L('Diário','Journal'))+btn('bag',key('I')+L('Mochila','Bag')+(s.cargo?' · 2':''))+btn('pause','Ⅱ')+'</div><div class="modes">'+(building?'':btn(riding?'l-ride0':'l-garage',key('T')+(riding?L('Descer','Get off'):L('Garagem','Garage'))))+btn('view',key('V')+(s.first?'3P':'1P'))+(building?'':btn('freebuild',key('G')+L('Blocos','Blocks')))+'</div><button class="hint gold" id="prompt" data-act="interact"></button><div class="touch" id="stick"><i></i></div>'
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button>'+(s.tracking?'<button hidden class="jobstop" id="checkin" data-act="l-stop">'+key('X')+L('Registar','Check in')+'</button>':'')+'<button hidden id="readnote" data-act="l-pick">'+key('L')+L('Ler carta','Read letter')+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button><div class="nearby"><button hidden id="usekit" data-act="l-use"></button><button hidden id="person" data-act="l-conduct">'+key('N')+L('Morador','Resident')+'</button></div>'
   html+=vitalHUD()
@@ -3834,7 +4245,7 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade'].includes(next)?'':'<div class="dim"></div>')+(dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.16 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.17 · '+L('Actos I, II e início do III','Acts I, II and the start of III')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
@@ -3862,9 +4273,11 @@ function start(i){
  waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play');if(game.legacy){advance(0);show('legacy')}
 }
 function interact(){
+ const shop=streetDoor();if(shop>=0)return openStreet(shop)
  if(nearDoor()&&!riding)return workAct('door')
  const s=game,i=nearest();if(waypoint===i)waypoint=-1
  if(i<0)return note(targetText())
+ if(town()&&i===6){dismount();return show('business')}
  if(town())return townAction(i)
  if(i>=5||inland())return localAction(i)
  if(i<3)hero.root.rotation.y=Math.atan2(people[i].root.position.x-game.x,people[i].root.position.z-game.z)
@@ -3934,7 +4347,7 @@ function act(a){
  switch(a){
  case 'continue':return start([1,2,3].sort((a,b)=>(slots[b]?.updated||0)-(slots[a]?.updated||0))[0])
  case 'lang':en=!en;prefs();return show('title')
- case 'en':case 'pt':en=a==='en';refreshStreetSigns();cityPlaques.forEach(update=>update());prefs();return show('settings')
+ case 'en':case 'pt':en=a==='en';refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
  case 'settings':returnMode=mode;return show(a)
  case 'back':return show(mode==='settings'?returnMode:['bag','map'].includes(mode)?'play':'title')
@@ -3957,9 +4370,10 @@ function act(a){
  case 'addCube':return changeBlock(false)
  case 'delCube':return changeBlock(true)
  case 'buy':if(s.coins<600)return note(L('Faltam meticais. Podes fabricar ou usar a maquete.','Not enough cash. Try crafting or the model.'));if(!s.bought&&s.coins>=600){s.bought=true;s.coins-=600;save();chime(true)}return show('play')
+ case 'streetRoute':chosen=6;return act('orient')
  case 'orient':{
   if(!s.tracking&&chosen===locationIndex()&&mission()[0]<=20)return followStory()
-  waypoint=chosen
+  waypoint=chosen;lastRadar=-1
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
@@ -4089,15 +4503,19 @@ function updateHints(){
  radar()
  const near=nearest(),el=by('prompt'),pin=by('pin'),i=destination(),[x,z]=locations()[i]
  if(!el)return
- if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
- v.set(x,i===1?3.8:2.8,z).project(camera)
+ const shop=streetDoor(near)
+ if(shop>=0){el.dataset.near='door';el.innerHTML=key('E')+businessNames()[shop]}
+ else if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
+ const corner=route.length>2&&route.slice(1,-1).find(([u,w])=>Math.hypot(u-game.x,w-game.z)>1.55)
+ const [u,w]=corner||[x,z]
+ v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
  let on=v.z<1&&Math.abs(v.x)<.92&&Math.abs(v.y)<.83
  if(on){
   pin.style.left=(v.x+1)*50+'%';pin.style.top=(1-v.y)*50+'%';pin.style.fontSize='1.82em'
-  pin.textContent='◆'
+  pin.textContent=corner?'◇':'◆'
  }else{
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
-  pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
+  pin.textContent=(Math.sin(Math.atan2(u-game.x,game.z-w)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
@@ -4114,12 +4532,13 @@ function advance(dt){
  const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
+ if(!swimming()&&shoreMix>0)speed*=.31
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
  if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
-  if(free(g.x+dx,g.z))g.x+=dx
-  if(free(g.x,g.z+dz))g.z+=dz
+  if(stepAllowed(g.x+dx,g.z))g.x+=dx
+  if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
  g.seconds+=dt
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
@@ -4132,7 +4551,7 @@ function advance(dt){
   if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);if(!swimming())stepSound(g.x,g.z,true)}
  }
  stomp=Math.max(0,stomp-dt)
- if(!swimming()&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
+ if(!swimming()&&shoreMix===0&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  hero.root.position.set(g.x,0,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
@@ -4144,10 +4563,10 @@ function advance(dt){
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
-  if(blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
+  if(streetBlocked(x,z)||blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
      occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
  }
- hero.root.visible=len>1.28&&motor!==3
+ hero.root.visible=len>1.95&&motor!==3
  camera.position.set(g.x+ax*len,1.43+len*Math.tan(tilt),g.z+az*len)
  camera.lookAt(g.x-ax*(1.9+chase),1.16,g.z-az*(1.9+chase))
  if(motor===3&&len<1.9)auto.visible=false
@@ -4157,7 +4576,7 @@ function advance(dt){
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);surround(dt);marketSound(dt)
+ waterPose(dt);flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
@@ -4200,7 +4619,7 @@ function frame(ms){
    if(Math.abs(dz)>.0001)p.base=dz>0?0:pi
   }
   // Portrait cameras sit behind the public walkway. Keep spectators off the shooting line.
-  if(dist>29||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
+  if(dist>29||mode==='play'&&coversPlayer(p.root.position.x,p.root.position.z)||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
   const speaks=mode==='bento'&&p.local==='bento'||mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
@@ -4219,7 +4638,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
- streetFrame(ms*.001,dt)
+ streetFrame(ms*.001,dt);footTraffic(dt)
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }

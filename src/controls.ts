@@ -113,15 +113,19 @@ function updateHints(){
  radar()
  const near=nearest(),el=by('prompt'),pin=by('pin'),i=destination(),[x,z]=locations()[i]
  if(!el)return
- if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
- v.set(x,i===1?3.8:2.8,z).project(camera)
+ const shop=streetDoor(near)
+ if(shop>=0){el.dataset.near='door';el.innerHTML=key('E')+businessNames()[shop]}
+ else if(el.dataset.near!==String(near)){el.dataset.near=String(near);el.innerHTML=near>=0?key('E')+actionText(near):''}
+ const corner=route.length>2&&route.slice(1,-1).find(([u,w])=>Math.hypot(u-game.x,w-game.z)>1.55)
+ const [u,w]=corner||[x,z]
+ v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
  let on=v.z<1&&Math.abs(v.x)<.92&&Math.abs(v.y)<.83
  if(on){
   pin.style.left=(v.x+1)*50+'%';pin.style.top=(1-v.y)*50+'%';pin.style.fontSize='1.82em'
-  pin.textContent='◆'
+  pin.textContent=corner?'◇':'◆'
  }else{
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
-  pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
+  pin.textContent=(Math.sin(Math.atan2(u-game.x,game.z-w)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
@@ -138,12 +142,13 @@ function advance(dt){
  const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
+ if(!swimming()&&shoreMix>0)speed*=.31
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
  if(riding&&g.area>=14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
-  if(free(g.x+dx,g.z))g.x+=dx
-  if(free(g.x,g.z+dz))g.z+=dz
+  if(stepAllowed(g.x+dx,g.z))g.x+=dx
+  if(stepAllowed(g.x,g.z+dz))g.z+=dz
  }
  g.seconds+=dt
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
@@ -156,7 +161,7 @@ function advance(dt){
   if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);if(!swimming())stepSound(g.x,g.z,true)}
  }
  stomp=Math.max(0,stomp-dt)
- if(!swimming()&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
+ if(!swimming()&&shoreMix===0&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
  hero.root.position.set(g.x,0,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
@@ -168,10 +173,10 @@ function advance(dt){
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
-  if(blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
+  if(streetBlocked(x,z)||blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
      occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
  }
- hero.root.visible=len>1.28&&motor!==3
+ hero.root.visible=len>1.95&&motor!==3
  camera.position.set(g.x+ax*len,1.43+len*Math.tan(tilt),g.z+az*len)
  camera.lookAt(g.x-ax*(1.9+chase),1.16,g.z-az*(1.9+chase))
  if(motor===3&&len<1.9)auto.visible=false
@@ -181,7 +186,7 @@ function advance(dt){
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);surround(dt);marketSound(dt)
+ waterPose(dt);flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
@@ -224,7 +229,7 @@ function frame(ms){
    if(Math.abs(dz)>.0001)p.base=dz>0?0:pi
   }
   // Portrait cameras sit behind the public walkway. Keep spectators off the shooting line.
-  if(dist>29||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
+  if(dist>29||mode==='play'&&coversPlayer(p.root.position.x,p.root.position.z)||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
   const speaks=mode==='bento'&&p.local==='bento'||mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
@@ -243,7 +248,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
- streetFrame(ms*.001,dt)
+ streetFrame(ms*.001,dt);footTraffic(dt)
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }

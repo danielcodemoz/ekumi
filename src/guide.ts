@@ -4,9 +4,10 @@ function trailHint(){
  const g=game,[m,a,i]=mission()
  if(m>20)return L('A campanha continua na Beira numa edição futura. Já podes visitar as 16 zonas e jogar no campo do Dondo.','The story continues in Beira in a future edition. Visit all 16 areas or play football in Dondo.')
  if(m===1&&g.jobs&&!g.trust)return L('A entrega já foi paga. Lê o recado da Bina aqui ou vai ao cais de Entreáguas. O saldo e a casa ficam contigo.','Already paid. Read Bina’s message here or visit Entreáguas pier. Your wallet and house are safe.')
- if(g.area!==a)return L('Segue a linha amarela até ao ','Follow the yellow route to the ')+label(5)+L('. Abre as viagens e escolhe ','. Open departures and choose ')+region(a)+'.'
+ if(g.area!==a)return L('Podes explorar à vontade. Para continuar, segue a linha até ao ponto ','Explore freely. To continue, follow the line to ')+label(5)+L('. Usa E e escolhe ','. Use E and choose ')+region(a)+'.'
  if(m===20)return dondoHint(i)
  if(m===19)return manicaHint(i)
+ if((m===17||m===18)&&!(marks(g)&1))return L('Fala com ','Meet ')+label(0)+L(' antes de comparar as três provas.',' before comparing the three clues.')
  if(m===17||m===18)return i?L('Segue o marcador, usa E e guarda a pista. A ponte liga as duas margens.','Follow the marker, press E and save the clue. The bridge joins the banks.'):L('Volta a falar com ','Talk again to ')+label(0)+L(' para comparar as provas.',' to compare your clues.')
  if(m===1)return [L('Procura a mala castanha à direita do pontão. Aproxima-te e usa E ou o botão amarelo.','Look to the right of the pier for a brown case. Get close and press E or tap the yellow button.'),L('Atravessa a praça até à torre. Confere os ponteiros e copia o desenho.','Cross the square to the tower. Check the hands and copy the sketch.'),L('Bina trabalha debaixo do toldo verde do Centro Comunitário. Escolhe quem guarda a mala.','Bina is under the green awning of the community centre. Decide who keeps the case.')][i]
  if(m===2)return i===1?L('A banca amarela fica à direita da rua. Pede o talão à Celina e volta à Amina.','The yellow stall is on the right. Get Celina’s slip, then return to Amina.'):L('Procura o lenço azul da Amina à esquerda da saída do pontão. Fala com ela.','Look for Amina’s blue headwrap to the left of the pier exit. Talk to her.')
@@ -20,7 +21,7 @@ function trailHint(){
 }
 function currentCard(){
  const g=game,[m,a,i,goal]=mission(),finished=m>20
- return '<div class="current"><strong>'+ (finished?L('Acto III · Até ao Dondo','Act III · Through Dondo'):missionCode(m)+' · '+headlines()[m-1])+'</strong><p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ return '<div class="current"><strong>'+ (finished?L('Acto III · Até ao Dondo','Act III · Through Dondo'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+

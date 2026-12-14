@@ -65,3 +65,9 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 ## 0.16 · Antes da Beira
 
 As fases 0.10–0.16 foram reunidas numa edição. Mantêm-se M01–M20, 14 histórias locais e 16 zonas. Inclui sobrevivência e regresso ao hospital, peças fabricadas, fauna e pesca, aluguer e estacionamento, doze espaços comerciais e serviços, fachadas e paisagem sonora. As representações arquitectónicas são interpretações voxel. Os espaços comerciais usam interiores compactos acessíveis por O. Os transportes interurbanos mantêm o jogador como passageiro. Validar proporções e desempenho com jogadores locais antes de abrir a etapa seguinte.
+
+## 0.17 · Exploração das 16 zonas existentes
+
+A entrada de Tete prolonga-se pela ponte até ao centro. Mocuba tem acesso pela segunda margem. Há arruamentos comerciais, portas interactivas, peões e placas bilingues. A rota passa pelas ruas e o jogador pode optar por uma viagem directa através de O. A Baía do Pomar conserva o traçado rural. Confirmar os acessos no mapa e no terreno ao editar qualquer bairro.
+
+A pista em F explica a relação entre a descoberta anterior e o objectivo actual nas 20 missões. O desfecho de M20 permanece disponível no diário. O percurso até à Beira continua planeado. A condução é local e as viagens entre regiões continuam nos terminais.

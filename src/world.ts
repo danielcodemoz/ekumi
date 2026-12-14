@@ -127,6 +127,7 @@ function boat(x,z,a){
 for(let i=0;i<460*5;i++)rnd()
 for(let i=0;i<38;i++)b(rnd()*125-62,9+rnd()*11,rnd()*161-95,4+rnd()*9,.29+rnd()*.36,2+rnd()*3,0xffbc89)
 flush(scene,mat,false)
+const islandFrom=scene.children.length
 b(3,-.77,-10,23,1.54,58,0xf2c585)
 b(0,-.77,22.89,5,1.44,7.85,wood)
 for(let i=0;i<26;i++)b(0,-.05,19.12+i*.3,5,.1,.274,i%3?0xb27340:0xd3914f)
@@ -177,6 +178,7 @@ for(let j=0;j<4;j++)b(-6,6.61+j*.2,-39.6,1.91-j*.44,.21,1.91-j*.44,ochre)
 palm(-4,-47,6)
 flush()
 const boats=[boat(-13,9,.83),boat(-19,-18,-.34),boat(6,24,1),boat(-27,-39,1)]
+const islandShell=scene.children.slice(islandFrom)
 const delivery=group();basket(3.28,1.23,4.54);basket(4.14,1.23,4.54);flush(delivery)
 const skins=[0x49281f,0x6d3725,0x8c4326,0xa55831,0xbe754a,0xda9762],shirts=[0xffb408,0x009578,0xffedc9,0xf05237]
 const mask=document.createElement('canvas');mask.width=mask.height=128

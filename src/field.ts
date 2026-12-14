@@ -61,7 +61,8 @@ function fieldUse(){
 function neighbours(){
  if(riding||building||swimming())return
  let best,d=2.18
- for(const p of people){
+ for(const p of people.concat(cityPeople)){
+  if(!p.root.visible&&cityPeople.includes(p))continue
   const {x,z}=p.root.position,dist=Math.hypot(x-game.x,z-game.z)
   if(dist<d){best=p;d=dist}
  }

@@ -1,5 +1,5 @@
 // A single region is built on this stage. Release its geometry on departure.
-let loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
+let loadedChapter=false,loadedCity=0,northBase=0,northCast=0,castStart=0,submerged=false
 function seaAt(id,x,z){
  if(id===5||id===6)return z<76.6&&z>67&&Math.abs(x)<13.95
  if(id===2)return x>=64.4&&x<=74&&z>=10&&z<=19.8
@@ -33,38 +33,15 @@ const ceiling=new T.Mesh(new T.PlaneGeometry(68,68),new T.ShaderMaterial({
 }))
 ceiling.rotation.x=-pi/2;ceiling.position.set(0,-.45,71);ceiling.visible=false;scene.add(ceiling)
 function surfaceNow(){
+ shoreMix=depthMix=0;wasWet=false;ripplesOut.visible=false;mist.visible=false
  reef.visible=shoal.visible=ceiling.visible=false;sky.visible=true;scene.background.setHex(0xffe3b2)
  submerged=false;ocean.visible=true;scene.fog.color.setHex(0xffbc91);scene.fog.density=.0145
-}
-function waterPose(){
- hero.spot.visible=!swimming()
- if(!swimming()){if(submerged){surfaceNow();if(mode==='play')show('play')}return}
- riding=false;jump=lift=0
- hero.root.position.y=(submerged?-4.32:-1.64)+sin(game.seconds*3)*.065
- hero.body.rotation.x=.73+walkMix*.4
- for(let i of [0,1]){
-  hero.arms[i].rotation.x=-1.18+sin(game.seconds*3+i*pi)*.85
-  hero.arms[i].rotation.z=(i?1:-1)*.88
-  hero.legs[i].rotation.x=.26+cos(game.seconds*5+i*pi)*.43
- }
- if(submerged){
-  const cx=game.area===2?69:game.area===0?7:0,cz=game.area===2?15:game.area===0?23:71
-  reef.visible=game.area<5;reef.position.set(cx,0,cz);ceiling.position.set(cx,-.45,cz)
-  shoal.visible=true
-  const a=game.seconds*.57
-  shoal.position.set(cx+4*sin(a),-2.55+.35*sin(2*a),cz+2.9*cos(a));shoal.rotation.y=a
-  sky.visible=false;ceiling.visible=true;ceiling.material.uniforms.clock.value=game.seconds;scene.background.setHex(0x086777)
-  scene.fog.color.setHex(0x086777);scene.fog.density=.082;ocean.visible=false
-  const ax=sin(game.yaw),az=-cos(game.yaw),d=game.first?0:3.9,side=game.first?0:1.85
-  camera.position.set(game.x-ax*d-az*side,game.first?-3.07:-2.3,game.z-az*d+ax*side)
-  camera.lookAt(game.x+ax*2.7,(game.first?-3.07:-3.75)-Math.sin(tilt)*1.63,game.z+az*2.7)
- }else if(game.first)camera.position.y=.32
- else camera.position.y=Math.max(.7,camera.position.y-.7)
 }
 function loadRegion(){
  surfaceNow()
  const id=mode==='create'?0:game.area
- if(loadedCity===id){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
+ const nextChapter=id===13&&game.reports>=9
+ if(loadedCity===id&&loadedChapter===nextChapter){if(pitch)pitch.relief.visible=!!(game.errands&1024);return}
  pitch=null;freight=null;streetSigns.length=0;streamers.length=0;fans.length=0;speaker=null
  if(loadedCity>=5){
   blockers.length=northBase
@@ -79,7 +56,7 @@ function loadRegion(){
    scene.remove(obj)
   }
  }
- loadedCity=id
+ loadedCity=id;loadedChapter=nextChapter
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
  const oldSeed=seed;seed=id*1571
@@ -93,7 +70,7 @@ function loadRegion(){
  const base=[0xd9a97a,0xf6d998,0xb6aa65,0xc18a69,0x91aa6a,0xa8bf60,0xe7b977,0xcfaf84,0xc87745][id-5]
  if(river){
   b(0,-.74,69,36,1.48,14,base);b(0,-.74,92,36,1.48,20,base)
-  for(let n=0;n<22;n++)b(0,-.16,76+n*.29,5.4,.32,.27,wood)
+  for(let n=0;n<22;n++)b(0,-.16,76+n*.29,5.4,.32,.3,wood)
   for(let s of [-1,1]){b(2.6*s,.81,79,.17,.17,6.32,red);for(let n=0;n<=4;n++)b(2.6*s,.37,76+n*1.5,.16,1,.16,white)}
  }else b(0,-.75,bay?89:82,36,1.5,bay?26:42,base)
  if(!bay&&!river)b(0,.009,83,4.8,.022,35,forest?0xd7945a:0xf6ce95)
@@ -113,13 +90,13 @@ function loadRegion(){
     }else if(![8,9,13].includes(id))palm(x,z,4.1+rnd()*2)
    }
   }
-  if(!bay)for(let j=0;j<7;j++)b(side*(6+rnd()*20),-.41,56-rnd()*7,9,7+rnd()*10,8,forest?0x547a44:0xa7896d)
+  if(!bay&&!river)for(let j=0;j<7;j++)b(side*(6+rnd()*20),-.41,56-rnd()*7,9,7+rnd()*10,8,forest?0x547a44:0xa7896d)
  }
  kiosk(-5,86.3,accent)
  districtDetail(id,accent)
  for(const [i,[x,z]] of northStops().entries()){
   if(i===0||i===5||id===5&&i===1)continue
-  wall(x,z,1.32,.78,1.32)
+  wall(x,z,1.32,.78,id===6||id===12?3.24:1.8)
   b(x,.55,z,1.32,1.1,.74,wood);b(x,1.13,z,1.53,.19,.97,white)
   b(x,1.48,z,.82,.61,.38,accent);b(x,1.48,z+.21,.49,.28,.05,gold)
   if(id===6||id===12){
