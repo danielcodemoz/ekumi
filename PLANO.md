@@ -77,3 +77,7 @@ A pista em F explica a relação entre a descoberta anterior e o objectivo actua
 Seis terrenos repartidos pela Ilha, Baía do Pomar e Entreáguas. O modo G mantém os blocos antigos e permite compor linhas, pisos e paredes, escolher formas, pintar e copiar. A lista de operações pode ser desfeita durante a sessão. A grelha tem 15 níveis e o limite é de 1 000 peças por partida.
 
 As 16 visitas e os respectivos postais são opcionais. Os moradores têm quatro períodos de actividade e o trânsito circula em percursos locais. As ligações interurbanas continuam nos terminais. Antes de expandir o mapa, manter os testes de circulação, a recuperação das partidas e a paridade entre português e inglês.
+
+## 0.19 · Edição por área
+
+A caixa delimitada por duas peças inclui todos os blocos do jogador entre os cantos. A cópia pode ser rodada e repetida. A pintura altera apenas a cor. Cada colocação verifica o terreno, as colisões, a altura, as peças fabricadas disponíveis e o limite de 1 000 peças. Os três modelos usam o formato de gravação existente. A campanha mantém-se na M20.

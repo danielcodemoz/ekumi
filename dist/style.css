@@ -188,3 +188,8 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .blockbar #aimText{display:block;max-width:90vw;font-size:.96em;white-space:normal;color:#fff2c5;line-height:1.28}
 .blockbar .selected{outline:2px solid #ffdb41;outline-offset:0}
 @media(max-width:600px){#ui:has(.blockbar) .touch{bottom:31%}.builderChoices{grid-template-columns:repeat(3,1fr)}.blockbar button{font-size:.94em}}
+
+.tools18 .builderChoices:first-of-type{grid-template-columns:repeat(5,minmax(0,1fr))}
+.tools18 .builderChoices button[data-act^=b-model]{border-bottom:3px solid #ffbc3c}
+.tools18 .builderChoices:has([data-act^=b-model]){grid-template-columns:repeat(3,1fr)}
+@media(max-width:600px){.tools18 .builderChoices:first-of-type{grid-template-columns:repeat(3,minmax(0,1fr))}.tools18 .builderChoices button{white-space:normal;min-height:36px}}
