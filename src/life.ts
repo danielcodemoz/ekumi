@@ -1,0 +1,140 @@
+// All balances are fictional and stored with this character.
+function lifeDefaults(){return {conduct:0,kit:0,harvested:0,letters:0,nickname:0,phone:false,garage:0,debt:0,errands:0,side:0,progress:0,tracking:false}}
+const fees=[85,60,65,70,75,95,110,80]
+function lifeMoney(g){
+ return fees.reduce((a,v,i)=>a+((g.errands>>i)&1)*v,0)+g.debt-(g.phone?120:0)-(g.garage&1?220:0)-(g.garage&2?480:0)
+}
+function lifeValid(g){
+ const ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n
+ return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+100,150)&&ok(g.letters,16383)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
+ ok(g.errands,255)&&ok(g.side,8)&&ok(g.progress,3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
+}
+function who(){return ['Mika','Nélia','Isac','Yasmin'][game.nickname]}
+function identity(){return who()+L(' · Aprendiz da Rádio Maré',' · Radio Maré trainee')}
+const localNames=['Rachida','Eva','Safina','Mussa','Saída','Salimo','Sara','Ismael']
+const circuits=[[1,2,1],[0,3,0],[0,4,0],[2,3,1],[0,2,0],[1,2,3],[0,1,0],[4,2,4]]
+const localCode=i=>'S'+String(i+3).padStart(2,'0')
+let localCache=[]
+function localStories(){return localCache[+en]??=(en?[
+ ['The reverse print','Rachida needs to mend a capulana. Match the pattern from the inside.','The repeat starts with a blue shell and a yellow sun.','The fabric offcut shows a blue shell again.','Which motif follows the second shell?','A sun','A leaf','Rachida stitches the sun. The join disappears.'],
+ ['After the rain','Eva wants a dry route for the children who cross the lane after rain.','The drain is full of leaves.','The wall on the uphill side has no puddles.','What should the neighbours tackle first?','Paint the wall','Clear the drain','Eva marks the dry route for the school run.'],
+ ['Who ate the mangoes?','Safina suspects a neighbour. Find out what visits after dark.','There are tooth marks on fruit still high on the tree.','At dusk fruit bats return to the same branch.','What do you suggest?','Leave one tree for the bats','Blame the neighbour','Safina apologises and ties a ribbon around the shared tree.'],
+ ['Mussa’s canoe','Rain washed the design off Mussa’s canoe. He wants the old colours back.','The drawing shows the sea beneath a red sun.','The pigment jars are labelled ocean blue and sunset red.','Which colour goes at the top?','Blue','Red','Mussa paddles away under a red sun.'],
+ ['Grandma’s map','Saída wants to put a forgotten place back on the map.','Her notebook says “We met where the tide turned.”','The post by the water used to mark high tide.','Which place did she mean?','The grove','The tide post','Saída traces her childhood path on the map.'],
+ ['No rush','Borrow a bicycle and deliver three trays of eggs. Ride to every stop.','The first shop hands you an empty tray.','The second shop leaves another empty tray.','How many full trays are left for the last stop?','One','Two','The last customer checks the eggs. All intact!'],
+ ['Thirty seconds on air','Two vendors let Sara record their morning calls. Help cut a short radio spot.','The first voice lasts twelve seconds.','The market sounds take another eight seconds.','How much time is left for the closing line?','Twenty seconds','Ten seconds','Sara signals through the glass. Your first spot is on air.'],
+ ['The empty bench','Ismael can only pay half the rent. Find a way to share the bench.','The weaver only works in the morning.','The repairer needs the bench after lunch.','What works for both?','Different shifts','Two mornings','Ismael pins up the new timetable.']
+ ]:[
+ ['O pano do avesso','A Rachida quer remendar uma capulana. Reconstrói a sequência do desenho pelo avesso.','O desenho começa com uma concha azul e um sol amarelo.','O retalho da oficina mostra outra concha azul.','O que vem depois da segunda concha?','Um sol','Uma folha','A Rachida borda o sol. Já nem se vê a costura.'],
+ ['A rua que a chuva leva','A Eva precisa de um caminho seco para as crianças passarem depois da chuva.','A saída de água está cheia de folhas.','Do lado mais alto da rua, o muro está seco.','Por onde devem começar os vizinhos?','Pintar o muro','Desobstruir a saída de água','A Eva marca o caminho para a escola.'],
+ ['Quem comeu as mangas?','A Safina desconfia do vizinho. Procura sinais de quem visita o pomar à noite.','Há marcas de dentes na fruta que ainda está no alto da árvore.','Ao anoitecer, os morcegos voltam ao mesmo ramo.','Que sugeres à Safina?','Deixar uma árvore para os morcegos','Acusar o vizinho','A Safina pede desculpa ao vizinho e marca a árvore com uma fita.'],
+ ['A canoa do Mussa','A chuva apagou a pintura da canoa. O Mussa quer recuperar as cores originais.','O desenho mostra o mar debaixo de um sol vermelho.','Nos frascos lê-se azul do mar e vermelho do poente.','Qual é a cor da parte de cima?','Azul','Vermelho','O Mussa dá a primeira volta com o sol vermelho na proa.'],
+ ['O mapa da avó','A avó Saída quer voltar a pôr um lugar esquecido no mapa.','Na caderneta lê-se «Encontrávamo-nos onde a maré virava».','O poste à beira da água marcava a maré alta.','Que lugar procurava a avó?','A mata','O marco da maré','A Saída traça com o dedo o caminho da infância.'],
+ ['Corrida sem pressa','Usa a bicicleta gratuita e leva três tabuleiros de ovos às bancas. Vai a pedalar a cada paragem.','Recebes um tabuleiro vazio na primeira banca.','Na segunda banca, recebes mais um tabuleiro vazio.','Quantos tabuleiros cheios faltam entregar?','Um','Dois','A última cliente abre a caixa. Todos os ovos chegaram inteiros!'],
+ ['Trinta segundos de antena','Dois vendedores autorizaram a gravação das suas chamadas. Ajuda a Sara a preparar um anúncio.','A primeira voz ocupa doze segundos.','O som do mercado ocupa mais oito segundos.','Quanto tempo resta para a despedida?','Vinte segundos','Dez segundos','A Sara faz sinal pelo vidro. O teu primeiro anúncio está no ar.'],
+ ['A bancada vazia','O Ismael só consegue pagar metade da renda da banca. Procura uma forma de partilhar o espaço.','A tecelã só trabalha de manhã.','O reparador precisa do espaço depois do almoço.','Como organizar a bancada?','Em turnos diferentes','Duas manhãs','O Ismael afixa o novo horário.']
+ ])}
+const sideArea=i=>[0,0,1,1,3,3,4,4][i]
+function sideGoal(){
+ const g=game,i=g.side-1,a=sideArea(i)
+ return a===g.area?circuits[i][Math.min(g.progress,2)]:5
+}
+function sideText(){
+ const g=game,i=g.side-1,a=sideArea(i)
+ if(g.area!==a)return label(5)+' → '+region(a)
+ return g.progress===3?L('Abre o trabalho e responde.','Open job and answer.'):label(sideGoal())+' · '+(g.progress+1)+'/3 · '+(i===5?L('Bicicleta','Bike'):'X')
+}
+function sideNear(){return game.side&&game.tracking&&game.area===sideArea(game.side-1)&&game.progress<3&&dist(sideGoal())<2.65}
+function sidePage(){
+ const g=game,i=g.side-1
+ if(!g.side)return panel(L('Trabalhos locais','Local jobs'),'<p class="mini">'+L('Escolhe um percurso opcional. X regista cada paragem. Seguir a história guarda o trabalho.','Pick an optional route. X records a stop. Tracking the story keeps this job.')+'</p>'+localStories().map((r,j)=>g.errands&(1<<j)?line('✓ '+r[0],fees[j]+' MT'):btn('l-job'+j,localCode(j)+' · '+r[0]+'<small>'+region(sideArea(j))+' · '+fees[j]+' MT</small>','full job')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
+ const r=localStories()[i]
+ return panel(localCode(i)+' · '+r[0],'<h2>'+localNames[i]+' · '+region(sideArea(i))+' · '+fees[i]+' MT</h2><p>'+r[1]+'</p>'+[0,1].map(j=>g.progress>j?'<blockquote>'+r[j+2]+'</blockquote>':'').join('')+
+ (g.progress===3?'<p>'+r[4]+'</p>'+row(btn('l-opt0',r[5]),btn('l-opt1',r[6])):'<p>'+sideText()+'</p>'+btn('l-follow',L('Seguir trabalho','Track job'),'gold full'))+
+ row(closeCard(),btn('l-cancel',L('Desistir','Give up')),btn('track',L('Seguir história','Track story'))))
+}
+function sideAct(a){
+ const g=game,i=g.side-1
+ if(a==='jobs')return show('jobs')
+ if(/^job[0-7]$/.test(a)&&!g.side&&!(g.errands&(1<<Number(a[3])))){g.side=Number(a[3])+1;return keep('jobs')}
+ if(i<0)return
+ if(a==='cancel'){g.side=g.progress=0;g.tracking=false;return keep('jobs')}
+ if(a==='follow'){g.tracking=true;g.roam=false;return keep('play',sideText())}
+ if(a==='stop'){
+  if(g.progress===3)return show('jobs')
+  if(!sideNear())return note(sideText())
+  if(i===5&&(!riding||motor))return note(L('Escolhe a bicicleta em Transportes.','Choose the bicycle in Transport.'))
+  g.progress++;chime(true);return keep('jobs')
+ }
+ if(a.startsWith('opt')&&g.progress===3){
+  if(Number(a[3])!==[0,1,0,1,1,0,1,0][i])return note(L('Revê as duas pistas.','Read both clues again.'))
+  g.errands|=1<<i;g.coins+=fees[i];g.side=g.progress=0;g.tracking=false;chime(true)
+  return keep('play',localStories()[i][7]+'  +'+fees[i]+' MT')
+ }
+}
+
+function dispatch(){
+ const [m]=mission(),g=game
+ const reason=m===1?L('Aprendi a gravar os sons da vila com as velhas cassetes da Rosa. Hoje ouvi um comboio onde nunca houve carris. Será ela a chamar-me?','I learnt to record village sounds from Rosa’s old tapes. Today I heard a train where there are no tracks. Is she calling me?'):
+ m<5?L('A letra A levou-me à Amina. Se os furos forem um código, o mercado pode dizer-me a quem pertencia o bilhete.','The letter A led me to Amina. If the holes are a code, the market may tell me who owned the ticket.'):
+ m<9?L('Quem ouviu o apito junto do Dário? Vou comparar o que se vê na fotografia com o que se ouve na cassete.','Who heard the whistle near Dário? I will compare the photo with the sounds on the tape.'):
+ m<19?L('Para reconstruir a última emissão da Rosa, preciso de separar os sons verdadeiros dos cortes.','To piece together Rosa’s last broadcast, I must tell the original sounds from the edits.')+' '+itinerary()[m-9][3]:
+ L('O recibo de Tete aponta para Chimoio. Aqui termina a parte disponível da reportagem.','The receipt from Tete points to Chimoio. This is the last playable part of the investigation.')
+ return '<h2>'+identity()+'</h2><p class="mini">'+reason+'</p>'+row(btn('track',L('História principal','Main story'),'gold'),btn('l-jobs',L('Secundárias','Side jobs')+' · '+[...g.errands.toString(2)].filter(x=>x==='1').length+'/8'),btn('l-letters',L('Cartas','Letters')+' · '+[...g.letters.toString(2)].filter(x=>x==='1').length+'/14')) 
+}
+const stores=[4,5,12,13]
+const price=[0,0,220,480]
+const vehicleName=i=>[L('A pé','Walk'),L('Bicicleta','Bicycle'),L('Mota','Motorbike'),L('Carro','Car')][i]
+const owns=i=>i<2||!!(game.garage&(1<<(i-2)))
+function lifePage(next){
+ if(next==='conduct'||next==='equipment')return fieldPage(next)
+ if(next==='paperView'||next==='letters')return correspondence(next)
+ const g=game
+ if(next==='jobs')return sidePage()
+ if(next==='garage')return panel(L('Transportes','Transport')+' · '+money(),'<p class="mini">'+L('Usa W e S para acelerar e recuar. A e D viram. T para descer. As viagens entre cidades fazem-se no terminal.','W and S accelerate and reverse. A and D steer. T to get off. Use the terminal for intercity travel.')+'</p>'+
+ [1,2,3].map(i=>btn('l-ride'+i,vehicleName(i)+' · '+(owns(i)?i===1?L('Grátis','Free'):L('Conduzir','Drive'):L('Comprar','Buy')+' '+price[i]+' MT'),'full')).join('')+closeCard())
+ if(next==='phone'){
+  if(!g.phone)return panel(L('Loja de celulares','Phone shop')+' · '+money(),'<p>'+L('Banco, câmara e diário no bolso. Disponível em Nampula, Nacala, Quelimane e Tete.','Bank, camera and journal in your pocket. Available in Nampula, Nacala, Quelimane and Tete.')+'</p>'+row(closeCard(),stores.includes(g.area)?btn('l-buy',L('Comprar · 120 MT','Buy · 120 MT'),'gold'):btn('l-route',L('Marcar terminal','Mark terminal'),'gold')))
+  return panel(who()+'   /   '+region(),'<div class="phone"><strong>'+L('Saldo','Balance')+' · '+money()+'</strong><small>'+L('Dívida','Debt')+' · '+g.debt+' MT</small></div><div class="apps">'+btn('l-shoot',L('Tirar foto','Take photo')+' ↓ PNG')+btn('l-bank',L('Banco','Bank'))+btn('map',L('Mapa','Map'))+btn('book',L('Diário','Journal'))+btn('l-jobs',L('Trabalhos','Jobs'))+btn('l-garage',L('Transportes','Transport'))+'</div><p class="mini">'+L('Enquadra a cena antes de abrir o celular. A foto fica nas transferências do dispositivo.','Frame your shot before opening the phone. Photos go to device downloads.')+'</p>'+closeCard())
+ }
+ if(next==='bank'&&g.phone)return panel(L('Banco · Simulação','Bank · Simulation'),line(L('Saldo','Balance'),money())+line(L('Em dívida','Debt'),g.debt+' MT')+'<p>'+L('Apenas no jogo. Um empréstimo de cada vez, sem juros nem prazo.','In-game only. One loan at a time, no interest or deadline.')+'</p>'+
+ (g.debt?row(btn('l-pay',L('Amortizar até 50 MT','Pay up to 50 MT')),btn('l-full',L('Liquidar','Repay in full'))):btn('l-loan',L('Pedir empréstimo · 300 MT','Borrow 300 MT'),'gold full'))+row(btn('l-phone',L('Celular','Phone')),closeCard()))
+}
+async function takePhoto(){
+ try{
+  renderer.render(scene,camera)
+  const url=renderer.domElement.toDataURL('image/png')
+  if(!url.startsWith('data:image/png;base64,'))throw Error()
+  if(native)await native('export_photo',{data:Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))})
+  else{
+   const a=document.createElement('a');a.href=url;a.download='EKUMI-'+region()+'-'+Date.now()+'.png';a.click()
+  }
+  note(L('Foto PNG · Ver transferências','PNG photo · Check downloads'))
+ }catch{note(L('Não foi possível guardar a foto.','Could not save photo.'))}
+}
+function lifeAct(a){
+ if(a==='equipment'||a==='conduct')return show(a)
+ if(a==='give'||a==='shove')return social(a)
+ if(a==='use')return fieldUse()
+ if(['letters','pick','bell'].includes(a)||a.startsWith('read'))return readPaper(a)
+ const g=game,poor=()=>note(L('Saldo insuficiente. Podes pescar ou aceitar trabalhos.','Insufficient funds. Try fishing or local jobs.'))
+ if(a==='phone'||a==='garage')return show(a)
+ if(a==='route'){g.roam=g.tracking=false;save();waypoint=5;return show('play')}
+ if(a==='depth'&&swimming()){if(submerged)surfaceNow();else submerged=true;return show('play')}
+ if(a==='buy'&&!g.phone&&stores.includes(g.area)){
+  if(g.coins<120)return poor()
+  g.coins-=120;g.phone=true;return keep('phone')
+ }
+ if(/^ride[0-3]$/.test(a))return rideSelect(Number(a[4]))
+ if(g.phone){
+  if(a==='bank')return show('bank')
+  if(a==='shoot')return takePhoto()
+  if(a==='loan'&&!g.debt){g.coins+=300;g.debt=300;return keep('bank')}
+  if((a==='pay'||a==='full')&&g.debt){
+   const amount=a==='full'?g.debt:Math.min(50,g.coins,g.debt)
+   if(!amount||g.coins<amount)return poor()
+   g.coins-=amount;g.debt-=amount;return keep('bank')
+  }
+ }
+ return sideAct(a)
+}

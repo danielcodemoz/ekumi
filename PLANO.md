@@ -43,3 +43,9 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 - Testar o modo leve em equipamentos modestos e no telemóvel. Medir a fluidez durante a travessia e com o máximo de blocos.
 - Verificar cada itinerário sem depender da missão, incluindo o regresso sem saldo. Rever nomes, património e descrições locais com residentes antes de tratar novos lugares como representações reais.
 - Para uma fase posterior, estudar contas opcionais e sincronização. O multijogador e o chat exigem um servidor e medidas de privacidade e moderação.
+
+## 0.7 · Acto III
+
+- M17 e M18 em Tete. A travessia sem registo leva ao reencontro com Dário. A cantina de Chimoio é a pista para M19.
+- S03–S10 entre a Ilha e Nampula, 14 cartas, materiais recolhíveis, mobilidade, celular, reputação e natação livre em quatro zonas.
+- Próxima etapa prevista em Chimoio, com a ligação entre recibo e cantina e mais trabalhos regionais.

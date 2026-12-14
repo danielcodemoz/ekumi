@@ -1,0 +1,64 @@
+// One 14-bit collection per save. Keep only IDs so a language change also translates old finds.
+const postOrder=[2,0,1,3,4,5,6,7,8,9,10,11,12,13]
+const mailSpots=[[1.48,20.45],[-41,19],[60.35,13.55],[64,-67],[-57,-72],[-2,79],[3,78],[3,90],[-3,77],[3,87],[-3,91],[1.8,83],[3,93],[-1.7,76]]
+const letterCache=[]
+function papers(){return letterCache[+en]??=[
+ ['Amina',L('Um fio de linha','A loose thread'),L('Celina, deixei a ponta da linha de fora. Se alguém descoser a etiqueta, guarda os dois pedaços. Um sem o outro parece lixo.','Celina, I left the thread sticking out. If someone unpicks the label, keep both pieces. One without the other looks like rubbish.')],
+ ['Safina',L('Verso de uma factura','Back of an invoice'),L('Dois cestos. Dois pesos iguais. Dois preços diferentes. A Celina diz que no segundo preço está incluída uma viagem. Mas as mangas vão no mesmo barco!','Two baskets. Same weight. Different prices. Celina says the second price includes a fare. But the mangoes are on the same boat!')],
+ ['Sara',L('Primeira reportagem','First assignment'),L('Grava dez segundos antes de fazeres a primeira pergunta. Às vezes é aí que está a resposta. Se ouvires um apito, compara a hora com a da torre.','Record ten seconds before your first question. Sometimes that’s where the answer is. If you hear a whistle, check the time against the tower clock.')],
+ ['Salimo',L('Recibo da oficina','Workshop receipt'),L('Uma campainha nova, paga. A antiga, rachada, voltou para a dona. Pediu-me que não endireitasse o metal. Disse que a reconheceria de olhos fechados.','One new bell, paid for. The cracked one went back to its owner. She asked me not to straighten the metal. Said she’d know it with her eyes closed.')],
+ ['Sara',L('Silêncio no estúdio','Quiet in the studio'),L('Quando cortares a fita, escuta o fundo. Se a mesma ave cantar duas vezes, com a mesma tosse no meio, encontraste a emenda.','When you cut the tape, listen to the background. If the same bird sings twice with the same cough halfway through, you’ve found the splice.')],
+ ['Yara',L('Lápis de cera','Wax pencil'),L('O sal apaga a tinta. Gravei o número na chapa, por baixo da bóia. Se não quiseres mergulhar, chama-me. Tenho uma fotografia.','Salt eats paint. I carved the number on the plate below the buoy. Call me if you prefer to stay up here. I have a photograph.')],
+ ['Nuru',L('Atrás da fotografia','Behind the photograph'),L('Prometi não mostrar os rostos. Repara nas sombras. A miúda no canto esquerdo levantou os dois braços para parecer uma vela. Funcionou.','I promised to hide their faces. Look at the shadows. The girl on the left raised both arms to look like a sail. It worked.')],
+ ['Ivo',L('Um pote vazio','An empty jar'),L('O meu irmão punha o ouvido no pote e jurava que ouvia o mar. Hoje voltei a experimentar. Era o zumbido das colmeias do outro lado da parede.','My brother would put his ear to the jar and swear he heard the sea. I tried it again today. It was the hives on the other side of the wall.')],
+ ['Ernesto',L('Turno da madrugada','Dawn shift'),L('Se dois relógios dizem a verdade e mesmo assim discordam, pergunta primeiro o que é que cada um marca. Uma chegada também pode ser uma partida.','If two clocks tell the truth yet disagree, ask what each is timing. One arrival can be another departure.')],
+ ['Teresa',L('Lado B','Side B'),L('Quase apaguei o ruído entre as canções. Depois ouvi a minha avó a pedir que tirássemos os sapatos antes de entrar. É a única gravação que tenho da voz dela.','I nearly erased the noise between the songs. Then I heard my grandmother asking us to take our shoes off. It’s the only recording I have of her voice.')],
+ ['Rosa Bela',L('Papel de embrulho','Wrapping paper'),L('Ao rapaz da rádio, devolvo-te o papel. A data estampada é a do embrulho. O chá esteve guardado muito antes disso.','To the boy from the radio station, here’s your paper back. The stamp dates the wrapping. The tea was in storage long before that.')],
+ ['Ana',L('Duas margens','Two banks'),L('O meu pai escrevia as direcções como se toda a gente viesse de casa dele. Vira o papel ao contrário se chegaste pela outra margem.','My father wrote directions as if everyone started at his house. Turn the paper round if you arrived from the other bank.')],
+ ['Bento',L('Bilhete de bicicleta','Bicycle ticket'),L('O passageiro do banco de trás pagou duas viagens. Uma para ele e outra para o silêncio. Fiz o caminho inteiro sem tocar a campainha.','The passenger on the back seat paid for two rides. One for himself and one for silence. I went the whole way without ringing the bell.')],
+ ['Dalila',L('À luz da janela','Against the light'),L('Encosta a página à janela. A tinta desapareceu, mas quem escreveu fez tanta força que o nome ficou marcado na folha seguinte.','Hold the page to the light. The ink is gone, but whoever wrote that name pressed hard enough to leave it on the next sheet.')]
+]}
+const envelope=group()
+b(0,0,0,.76,.48,.07,0xffedba)
+for(const j of [-1,1])for(const k of [-1,1])b(.18*j,.108,.046*k,.43,.034,.02,0xad7548,0,j*.53)
+b(0,0,0,.135,.14,.14,0xbb422a)
+b(0,.53,0,.16,.16,.16,gold,0,.78)
+flush(envelope);envelope.visible=false
+let openedLetter=0
+const found=i=>!!(game.letters&(1<<i))
+const seal=id=>L('OUVEACAMPAINHA','HEARTHEOLDBELL')[postOrder.indexOf(id)]
+function nearPaper(){
+ const [x,z]=mailSpots[game.area]
+ return !building&&!swimming()&&Math.hypot(game.x-x,game.z-z)<2.95
+}
+function flutter(){
+ const [x,z]=mailSpots[game.area],t=game.seconds
+ envelope.visible=!found(game.area)&&!building
+ envelope.position.set(x,1.37+sin(t*2.25)*.11,z)
+ envelope.rotation.y=pi-game.yaw;envelope.rotation.z=.07*sin(t)
+ const el=by('readnote')
+ if(el)el.hidden=!envelope.visible||!nearPaper()
+}
+function sealRow(){
+ return '<div class="stamps">'+postOrder.map(j=>'<span>'+(found(j)?seal(j):'·')+'</span>').join('')+'</div>'
+}
+function correspondence(next){
+ if(next==='letters')return panel(L('Papéis encontrados','Found papers'),'<p class="mini">'+L('Procura um envelope por zona. Lê as letras dos selos pela ordem do diário.','Look for one envelope per area. Read the stamps in journal order.')+'</p>'+sealRow()+
+ (game.letters===16383?btn('l-bell',L('Ouvir a gravação escondida','Play hidden recording'),'gold full'):'')+
+ postOrder.map(j=>found(j)?btn('l-read'+j,region(j)+' · '+papers()[j][1],'full'):line(region(j),'—')).join('')+row(btn('book',L('Diário','Journal')),closeCard()))
+ if(next==='paperView'){
+  const i=openedLetter,[author,title,body]=papers()[i]
+  return panel(title,'<div class="sheet"><b>'+seal(i)+'</b><small>'+region(i)+'</small><p>'+body+'</p><em>'+author+'</em></div>'+sealRow()+row(btn('l-letters',L('Colecção','Collection')),closeCard()),'center stationery')
+ }
+}
+function readPaper(a){
+ if(a==='letters')return show('letters')
+ if(a==='bell'&&game.letters===16383){sampleTape(2);return note(L('Na fita, a Bina sussurra «Já podes entrar, Rosa.»','On the tape, Bina whispers “You can come in now, Rosa.”'))}
+ const i=a==='pick'?game.area:Number(a.slice(4))
+ if(!Number.isInteger(i)||i<0||i>13)return
+ if(!found(i)){
+  if(i!==game.area||!nearPaper())return
+  game.letters|=1<<i;chime(true);save()
+ }
+ openedLetter=i;show('paperView')
+}

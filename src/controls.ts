@@ -28,6 +28,13 @@ addEventListener('keydown',e=>{
  if(mode==='play'){
   keys.add(k)
   if(e.repeat)return
+  if(k==='KeyU'&&!building)return fieldUse()
+  if(k==='KeyN'&&!building)return show('conduct')
+  if(k==='KeyL'&&nearPaper())return act('l-pick')
+  if(k==='KeyP'&&!building)return act('l-phone')
+  if(k==='KeyT'&&!building)return act(riding?'l-ride0':'l-garage')
+  if(k==='KeyC'&&swimming())return act('l-depth')
+  if(k==='KeyX'&&game.tracking&&!building)return act('l-stop')
   if(k==='KeyF')return show('guidebook')
   if(k==='KeyJ')return show('book')
   if(k==='KeyH'&&!building){ui.classList.toggle('scenic');return}
@@ -37,7 +44,7 @@ addEventListener('keydown',e=>{
   if(building&&k==='KeyR')return changeBlock(true)
   if(building&&k==='KeyE')return changeBlock(false)
   if(k==='Space'&&submerged)return act('surface')
-  if(k==='Space'&&!swimming()&&jump===0){e.preventDefault();lift=4.35;noiseHit(.16,.065,880)}
+  if(k==='Space'&&!swimming()&&!riding&&jump===0){e.preventDefault();lift=4.35;noiseHit(.16,.065,880)}
   if(k==='KeyE')act('interact')
   if(k==='KeyM')show('map')
   if(k==='KeyI')show('bag')
@@ -56,6 +63,10 @@ setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
 addEventListener('wheel',e=>{if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
 addEventListener('pointerdown',e=>{
  if(e.target.closest('button,section'))return
+ if(mode==='play'&&envelope.visible&&nearPaper()&&e.target===renderer.domElement){
+  const ndc=v.copy(envelope.position).project(camera)
+  if(ndc.z<1&&Math.hypot(e.clientX-(ndc.x+1)*innerWidth/2,e.clientY-(1-ndc.y)*innerHeight/2)<Math.max(44,innerHeight*.11))return act('l-pick')
+ }
  if(building&&mode==='play'&&e.button===2){changeBlock(true);return}
  if(e.target.closest('#stick')){stickId=e.pointerId;return}
  if(mode==='build'&&e.target===renderer.domElement&&e.button===0){
@@ -76,7 +87,7 @@ addEventListener('pointermove',e=>{
   joyX=x/d;joyY=-y/d;by('stick').firstChild.style.transform='translate('+joyX*35+'px,'+(-joyY*35)+'px)'
  }
  if(!drag||drag.id!==e.pointerId)return
- if(mode==='play'){game.yaw+=(e.clientX-drag.x)*.007;tilt=clamp(tilt+(e.clientY-drag.y)*.004,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
+ if(mode==='play'){const angle=game.yaw+(e.clientX-drag.x)*.007;if(!motor||clearRide(game.x,game.z,angle,motor))game.yaw=angle;tilt=clamp(tilt+(e.clientY-drag.y)*.004,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
  if(mode==='create')createRot+=(e.clientX-drag.x)*.015
  drag.x=e.clientX;drag.y=e.clientY
 })
@@ -101,7 +112,10 @@ function updateHints(){
   pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
   pin.textContent=(Math.sin(Math.atan2(x-game.x,game.z-z)-game.yaw)<0?'◀ ':'▶ ')+label(i)
  }
- pin.hidden=game.reports===8&&waypoint<0||near===i||building||game.roam&&waypoint<0
+ const checkin=by('checkin'),depth=by('depth')
+ if(checkin)checkin.hidden=!sideNear()
+ if(depth)depth.hidden=!swimming()
+ pin.hidden=!game.tracking&&game.reports===10&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -114,8 +128,11 @@ function advance(dt){
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
- if(free(g.x+dx,g.z))g.x+=dx
- if(free(g.x,g.z+dz))g.z+=dz
+ if(motor)drive(dt,f,r)
+ else{
+  if(free(g.x+dx,g.z))g.x+=dx
+  if(free(g.x,g.z+dz))g.z+=dz
+ }
  g.seconds+=dt
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
@@ -131,32 +148,33 @@ function advance(dt){
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,d>.08?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
- cyclePose();hero.body.position.y+=jump-stomp*.4
+ cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
- let len=zoom*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
+ let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
   if(blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
      occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
  }
- hero.root.visible=len>1.28
+ hero.root.visible=len>1.28&&motor!==3
  camera.position.set(g.x+ax*len,1.43+len*Math.tan(tilt),g.z+az*len)
- camera.lookAt(g.x-ax*1.9,1.16,g.z-az*1.9)
+ camera.lookAt(g.x-ax*(1.9+chase),1.16,g.z-az*(1.9+chase))
+ if(motor===3&&len<1.9)auto.visible=false
  if(g.first||building){
   hero.root.visible=false
-  const eye=1.78+jump+.023*walkMix*sin(step*2)
+  const eye=(motor===3?1.46:1.78)+jump+(riding?0:.023*walkMix*sin(step*2))
   camera.position.set(g.x,eye,g.z)
   camera.lookAt(g.x+sin(g.yaw)*cos(tilt),eye-sin(tilt),g.z-cos(g.yaw)*cos(tilt))
  }
- waterPose();camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
+ waterPose();flutter();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();marketSound(dt)
 }
 function frame(ms){
  requestAnimationFrame(frame)
  if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
- if(mode!=='play')bicycle.visible=false
+ if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
  if(mode==='create'){
   let portrait=innerWidth/innerHeight<.8
   hero.root.position.set(-.1,0,21.9);hero.root.rotation.y=createRot;hero.pose(0,0)
@@ -204,6 +222,9 @@ function frame(ms){
   p.arms[1].rotation.z=.085+p.greet*(speaks?.29:.74+.18*sin(t*6.2))
   p.arms[0].rotation.z=-.095-.026*sin(1.7*t)
   p.body.position.y=.011*sin(2*t);p.body.rotation.z=.015*sin(1.2*t)
+  if(flinch&&p===rebuff){p.body.rotation.x=-.38*sin(flinch*4);p.head.rotation.y=.5;p.arms[1].rotation.x=-1.27}
+  else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
+  if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)

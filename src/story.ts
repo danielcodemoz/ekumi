@@ -25,7 +25,7 @@ function taskText(){
 }
 function chapterName(){
  const [m]=mission()
- return game.roam||m>16?region():missionCode(m)+' · '+headlines()[m-1]
+ return game.roam||m>18?region():missionCode(m)+' · '+headlines()[m-1]
 }
 function signal(){
  for(const i of [0,.52]){tone(394,.97,.092,i,1.035);tone(521,1,.058,i,1.02);tone(790,.8,.015,i,1.05)}
@@ -41,7 +41,7 @@ function talk(title,pt,eng,...opts){return panel(title,speech(L(pt,eng))+row(clo
 function keep(page='play',msg=''){
  waypoint=-1;save();show(page);if(msg)note(msg)
 }
-function respect(){return (game.beds===2?8:0)+(game.rattle?8:0)+(game.jobs?5:0)}
+function respect(){return 3*[...game.errands.toString(2)].filter(x=>x==='1').length+(game.beds===2?8:0)+(game.rattle?8:0)+(game.jobs?5:0)}
 function book(){
  const g=game,[m,a,i]=mission()
  const done=[
@@ -54,16 +54,16 @@ function book(){
   L('A campainha foi gravada na rádio de Nampula.','The bell was recorded at Nampula radio.'),
   L('Montagem confirmada. Um recado aponta para Nacala.','Edited tape confirmed. A message points to Nacala.')
  ].concat(itinerary().map(r=>r[8]))
- return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' +'+respect()+'</span></div>'+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
- (g.broadcast?btn('q-end',L('Rever o final','Replay ending'),'gold full'):'')+
- '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · Uma cama a mais — ','S01 · One more bed — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
- (g.bike?'<p class="mini">'+L('Bicicleta disponível em Mossuril e Nampula.','Bicycle available in Mossuril and Nampula.')+'</p>':'')+
+ return panel(L('Diário de viagem','Travel journal'),'<div class="folio"><b>'+region()+'</b><span>'+L('Respeito','Respect')+' '+trustScore()+'/100</span></div>'+dispatch()+currentCard()+'<ol class="chapters">'+headlines().map((t,j)=>'<li class="'+(j+1===m?'now':'')+'"><b>'+(j+1<m?'✓ ':'') +missionCode(j+1)+' · '+t+'</b>'+(j+1<=m?'<small>'+(j+1<m?done[j]:taskText())+'</small>':'')+'</li>').join('')+'</ol>'+
+ (g.broadcast?btn('q-end',L('Rever o final do Acto I','Replay the Act I ending'),'gold full'):'')+
+ '<h2>Entreáguas</h2><p class="mini">'+(g.beds===2?'✓ ':'')+L('S01 · O mapa da Lia — ','S01 · Lia’s map — ')+(g.beds===1?'Lia':'Bina')+'<br>'+(g.rattle?'✓ ':'')+L('S02 · A mala que canta — Músico','S02 · The singing case — Musician')+'</p>'+
+ (g.bike?'<p class="mini">'+L('Bicicleta gratuita em Transportes.','Free bicycle in Transport.')+'</p>':'')+
  row(closeCard(),btn('roam',g.roam?L('Mostrar missão','Track story'):L('Explorar livremente','Free roam')),btn('map',L('Mapa','Map'),'gold')),'center journal')
 }
 function departures(){return travelDesk()}
 function travel(area){
- if(area===game.area||!Number.isInteger(area)||area<0||area>12)return
- game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
+ if(area===game.area||!Number.isInteger(area)||area<0||area>13)return
+ park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
  if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
  else{game.x=0;game.z=24}
@@ -72,20 +72,20 @@ function travel(area){
 }
 function storyPage(next){
  const g=game
- const detail=helpPage(next)||northPage(next);if(detail)return detail
+ const detail=lifePage(next)||helpPage(next)||northPage(next);if(detail)return detail
  if(next==='book')return book()
  if(next==='ferry')return departures()
- if(next==='case')return talk('Entreáguas   /   05h17','Um apito de comboio? Aqui nunca houve carris. A rede trouxe uma mala com um bilhete sem destino, uma fotografia e uma cassete com a data de hoje.','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
+ if(next==='case')return talk('Entreáguas   /   05h17','Há um rapaz na fotografia. Dentro da cassete encontras um bilhete sem destino. No verso, alguém desenhou o relógio da torre. Será uma pista?','A train whistle? There have never been tracks here. A net caught a case with a ticket to nowhere, a photo and a cassette dated today.',storyBtn('case','Recolher a mala','Retrieve suitcase'))
  if(next==='tower')return talk('05h17','Os ponteiros pararam. No verso do bilhete, alguém desenhou este relógio com duas datas. Uma é de há doze anos. A outra é hoje.','The hands have stopped. On the ticket someone drew this clock twice. One date is twelve years ago. The other is today.',storyBtn('clock','Copiar o desenho','Copy sketch'))
  if(next==='bina'){
- const offer=!g.beds?storyBtn('bed','Ajudar na pensão','Help at the inn',false):null
- if(g.bagFound&&g.clock&&!g.trust)return talk('Bina   /   Pensão','O meu relógio também parou às 05h17. A fita diz «Não deixem a carruagem zero chegar vazia». Este A é da Amina. Vive na Ilha. Queres que guarde a mala?','My clock stopped at 05:17 too. The tape says “Don’t let carriage zero arrive empty.” A stands for Amina on the island. Shall I keep the case?',storyBtn('trust1','Guardar com Bina','Leave with Bina'),storyBtn('trust2','Levar a mala','Take the case',false),...(offer?[offer]:[]))
- return talk('Bina',g.beds===1?'A Lia espera junto à torre, do lado esquerdo. Leva-lhe a chave.':g.beds===2?'Há sempre uma cama para ti. Viste o músico na banca amarela?':'Se a mala for tua, confere as horas na torre. E se tiveres um minuto, perdi uma reserva e preciso de ajuda.',g.beds===1?'Lia is to the left of the tower. Give her the key.':g.beds===2?'You always have a bed here. Seen the musician by the yellow stall?':'If that case is yours, check the tower clock. I lost a reservation, could you lend a hand?',...(offer?[offer]:[]))
+ const offer=!g.beds?storyBtn('bed','Ajudar no centro','Help at the centre',false):null
+ if(g.bagFound&&g.clock&&!g.trust)return talk(L('Bina · Centro Comunitário','Bina · Community Centre'),'O meu relógio também parou às 05h17. A fita diz «Não deixem a carruagem zero chegar vazia». Este A é da Amina. Vive na Ilha. Queres que guarde a mala?','My clock stopped at 05:17 too. The tape says “Don’t let carriage zero arrive empty.” A stands for Amina on the island. Shall I keep the case?',storyBtn('trust1','Guardar com Bina','Leave with Bina'),storyBtn('trust2','Levar a mala','Take the case',false),...(offer?[offer]:[]))
+ return talk('Bina',g.beds===1?'Leva a caixa de lápis à Lia. Está à esquerda da torre.':g.beds===2?'A Lia já desenhou metade do cais! Viste o músico na banca amarela?':g.trust?'A Amina conhece o fecho da mala. Apanha o barco para a Ilha no pontão. Também podes ajudar a Lia.':'Investiga a mala no pontão e compara o bilhete com o relógio da torre. Depois volta aqui.',g.beds===1?'Bring the pencils to Lia, left of the tower.':g.beds===2?'Lia has drawn half the pier! Seen the musician at the yellow stall?':g.trust?'Amina knows that clasp. Take the boat to the island. You can also help Lia.':'Check the case on the pier and compare the ticket with the clock. Then come back.',...(offer?[offer]:[]),btn('guidebook',L('Ver pista','See hint')))
  }
- if(next==='bed')return talk('S01 · Bina','No quarto 3 só há um hóspede. No 4, uma família de cinco. Como abrimos mais um lugar?','One guest in room 3, five in room 4. How can we make space?',storyBtn('room','Trocar os quartos','Swap rooms'),storyBtn('screen','Montar um biombo','Set up a screen',false))
- if(next==='lia')return talk('Lia',g.beds===1?'A Bina encontrou um quarto? A minha irmã já adormeceu aqui no banco.':'Gosto de passar a manhã a desenhar a torre. A Bina trabalha na pensão.',g.beds===1?'Did Bina find us a room? My sister has fallen asleep on this bench.':'I spend mornings sketching this tower. Bina runs the inn.',...(g.beds===1?[storyBtn('lia','Dar a chave · 45 MT','Hand over key · 45 MT')]:[]))
+ if(next==='bed')return talk('S01 · Bina','A chuva estragou o mapa do cais. A Lia vai redesenhá-lo para os passageiros. Podes preparar os materiais?','Rain ruined our pier map. Lia will redraw it for the passengers. Can you prepare her supplies?',storyBtn('room','Separar lápis','Sort pencils'),storyBtn('screen','Juntar papel e lápis','Pack paper and pencils',false))
+ if(next==='lia')return talk('Lia',g.beds===1?'Trouxeste os lápis? Vou começar pela torre. Sabias que daqui se vê uma segunda data no relógio?':'Vou desenhar um mapa para os passageiros. A Bina coordena a oficina de desenho no Centro Comunitário.',g.beds===1?'Got the pencils? I’ll start with the tower. Did you spot the second date on its clock?':'I’m drawing a map for travellers. Bina runs the art class at the community centre.',...(g.beds===1?[storyBtn('lia','Entregar materiais · 45 MT','Hand over supplies · 45 MT')]:[]))
  if(next==='music')return talk('S02 · '+L('A mala que canta','The singing case'),g.rattle?'O chocalho já é teu. Toca comigo?':'Trocaram as malas. A minha soa assim, duas pancadas curtas e uma longa. Escolhe pelo desenho ou pelo som.',g.rattle?'The shaker is yours. Play along?':'The bags got mixed up. Mine has two short beats and a long one. Use the pattern or listen.',storyBtn('listen','Ouvir','Listen',false),...(g.rattle?[]:[storyBtn('wrong','— • •','— • •'),storyBtn('right','• • —','• • —'),storyBtn('wrong2','• — •','• — •')]))
- if(next==='arrival')return panel('Entreáguas   /   05h17','<p>'+L('Ouve-se um apito. A Bina chama da pensão.','A whistle sounds. Bina calls from the inn.')+'</p><blockquote>'+L('«Olha a rede! Veio lá uma mala. Vais abri-la ou tens um barco para apanhar?»','“Look at the net! A case just washed up. Will you open it or do you have a boat to catch?”')+'</blockquote>'+row(btn('roam',L('Explorar primeiro','Explore first')),btn('play',L('Investigar','Investigate'),'gold')),'dialog')
+ if(next==='arrival')return panel('Entreáguas   /   05h17','<h2>'+identity()+'</h2><p>'+L('É o teu primeiro dia de reportagem a solo. A Sara pediu-te o som da vila a acordar.','It’s your first solo assignment. Sara wants the sound of the village waking up.')+'</p><p>'+L('Um comboio apita em Entreáguas. Aqui nunca houve carris. A Bina corre do Centro Comunitário até ao cais.','A train whistles in Entreáguas. There have never been tracks here. Bina runs down from the community centre.')+'</p><blockquote>'+L('«A rede trouxe uma mala! Reconheço a letra da Rosa. Ela desapareceu há doze anos… porque é que a etiqueta tem a data de hoje?»','“A suitcase in the net! I know Rosa’s handwriting. She disappeared twelve years ago… why is the tag dated today?”')+'</blockquote>'+row(btn('roam',L('Explorar primeiro','Explore first')),btn('play',L('Investigar','Investigate'),'gold')),'dialog')
  if(next==='letter')return talk('Amina','Reconheço o fecho. Esta mala era da Rosa, a locutora que desapareceu há doze anos. Não quero falar aqui. Reconheces a banca da Celina pelo toldo amarelo?','I recognise that clasp. Rosa, the radio host who disappeared twelve years ago, owned this case. Not here. Can you find Celina’s yellow awning?',storyBtn('met',g.stall?'Já conheço a banca':'Vou procurá-la',g.stall?'I know the stall':'I’ll look for her'))
  if(next==='stall')return talk('Celina','Viste os cestos vazios? A Safina usa etiquetas furadas como esse bilhete. Mostra este talão à Amina.','See the empty baskets? Safina punches her labels just like that ticket. Show this slip to Amina.',storyBtn('stall','Guardar o talão','Save the slip'))
  if(next==='receipt')return talk('Celina   /   '+L('Duas pesagens','Two weighings'),'A caixa vazia pesa o mesmo nas duas balanças. Mas esta linha do recibo é para um passageiro. Na foto há um rapaz sentado no chão do barco.','The empty box weighs the same on both scales. But this line on the receipt is for a passenger. The photo shows a boy sitting on the boat floor.',storyBtn('private','Perguntar em privado','Ask privately'),storyBtn('ledger','Ver o livro da banca','Read the ledger',false))
@@ -149,7 +149,7 @@ function questAction(a){
  case 'clock':g.clock=true;break
  case 'trust1':case 'trust2':g.trust=k;break
  case 'bed':return show('bed')
- case 'room':case 'screen':g.beds=1;return keep('play',L('Entrega a chave à Lia junto à torre.','Give Lia the key by the tower.'))
+ case 'room':case 'screen':g.beds=1;return keep('play',L('Leva os lápis à Lia, à esquerda da torre.','Give Lia the pencils left of the tower.'))
  case 'lia':if(g.beds===1){g.beds=2;g.coins+=45;chime(true)}return keep('play','S01  ·  +45 MT')
  case 'listen':tone(410,.12,.1);tone(410,.12,.1,.22);tone(410,.65,.09,.44);return
  case 'wrong':case 'wrong2':return note(L('O som longo é o último.','The long note comes last.'))
@@ -158,9 +158,9 @@ function questAction(a){
  case 'stall':g.stall=true;break
  case 'private':case 'ledger':g.answer=a==='private'?1:2;return keep('photo')
  case 'blue':g.blueMark=true;g.blue=true;drawHome(g);break
- case 'ride':case 'walk':g.startedRide=true;riding=a==='ride';break
+ case 'ride':case 'walk':g.startedRide=true;park();riding=a==='ride';break
  case 'bike':g.bike=true;g.startedRide=true;break
- case 'mount':if(swimming())return;riding=!riding;return show('play')
+ case 'mount':return rideSelect(riding?0:1)
  case 'hear':g.heard=true;break
  case 'direct':return note(L('As três redes não se tocam.','The three networks do not meet.'))
  case 'edit':return show('decision')
