@@ -49,3 +49,9 @@ O jogador pode viver de actividades locais, construir e viajar sem aceitar a his
 - M17 e M18 em Tete. A travessia sem registo leva ao reencontro com Dário. A cantina de Chimoio é a pista para M19.
 - S03–S10 entre a Ilha e Nampula, 14 cartas, materiais recolhíveis, mobilidade, celular, reputação e natação livre em quatro zonas.
 - Próxima etapa prevista em Chimoio, com a ligação entre recibo e cantina e mais trabalhos regionais.
+
+## 0.8 · A caixa que voltou cheia
+
+- Chimoio é o 15.º destino. A praça liga o mercado à cantina da Paula e à sala de desenho da Lídia. As pistas de M19 podem ser guardadas antes de M18. O recibo de Tete permite fechar a reportagem e escolher a fonte a citar.
+- S29 e S30, a carta com estrela e as conversas de rua ficam abertas a todos. O caderno desbloqueia a mudança de luz na cidade. Os identificadores S11–S28 mantêm-se reservados para os trabalhos previstos nas regiões anteriores.
+- Próxima etapa planeada no Dondo, com a maquete e o banco número oito de M20.

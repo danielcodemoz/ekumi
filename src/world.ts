@@ -6,16 +6,21 @@ document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)
 const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,
+ side:T.BackSide,depthWrite:false,uniforms:{dawn:{value:0},breeze:{value:0}},
  vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`
  varying vec3 ray;
+ uniform float dawn,breeze;
  void main(){
   vec3 n=normalize(ray);
   float h=n.y;
   vec3 warm=mix(vec3(1.,.77,.46),vec3(.99,.48,.39),smoothstep(-.055,.21,h));
   vec3 col=mix(warm,vec3(.48,.33,.65),smoothstep(.15,.52,h));
-  vec2 p=vec2(dot(n,vec3(.886,0.,-.464)),n.y-.14);
+  col=mix(col,mix(vec3(1.,.86,.65),vec3(.19,.56,.78),smoothstep(.01,.65,h)),dawn);
+  vec2 q=floor(vec2(48.,86.)*n.xz/max(.10,h)+vec2(.35*breeze,0.))*.102;
+  float haze=sin(q.x+cos(q.y))*.51+cos(q.y*.77)+.35*cos(q.x*2.+q.y*1.9);
+  col=mix(col,vec3(1.,.91,.78),smoothstep(.89,1.69,haze)*smoothstep(.05,.23,h)*.44);
+  vec2 p=vec2(dot(n,vec3(.886,0.,mix(-.464,.464,dawn))),n.y-.14-.085*dawn);
   float d=length(p);
   if(n.z<0.){
     col+=vec3(.19,.29,.02)*exp(-5.2*d);
@@ -26,7 +31,7 @@ const sky=new T.Mesh(new T.SphereGeometry(125,24,16),new T.ShaderMaterial({
  }`
 }))
 scene.add(sky)
-scene.add(new T.HemisphereLight(0xffeee8,0xffbcba,1.61))
+const skylight=new T.HemisphereLight(0xffeee8,0xffbcba,1.61);scene.add(skylight)
 const sun=new T.DirectionalLight(0xffcf83,2.48)
 sun.position.set(-19,26,-39);sun.target.position.set(0,0,-10)
 Object.assign(sun.shadow.camera,{left:-36,right:36,top:48,bottom:-48,near:.1,far:100})
@@ -248,11 +253,11 @@ function avatar(style,role=''){
  function pose(phase,mix,run=0,air=0,clock=0){
   let rise=sin(phase)**2
   body.position.y=(rise-.68)*(.095+.069*run)*mix+.006*cos(clock*2.8)*(1-mix)
-  body.rotation.z=.033*sin(phase)*mix
+  body.rotation.z=.033*sin(phase)*mix+.008*cos(clock*1.76)*(1-mix)
   body.rotation.y=.095*cos(phase)*mix
   body.rotation.x=(.055+.093*run)*mix+.08*air
   head.rotation.y=-body.rotation.y*.81+.07*sin(clock*1.6)*(1-mix)
-  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)
+  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)-.026*rise*mix
   for(let i=0;i<2;i++){
    let side=i?1:-1,cycle=phase+i*pi,swing=Math.max(0,-sin(cycle)),drive=cos(cycle)
    const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)
@@ -317,4 +322,5 @@ function drawHome(s,preview=false){
  if(n<6){part(n);batch.forEach(p=>p[6]=0x5cffe1);flush(homePreview,ghost,false)}
  homePreview.visible=preview;renderer.shadowMap.needsUpdate=true
 }
+
 

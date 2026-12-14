@@ -123,3 +123,8 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 .nearby{position:absolute;display:flex;flex-direction:column;gap:.5em;right:2%;top:43%;align-items:end}
 .nearby button{font-size:.8em}
 @media(max-width:760px),(pointer:coarse){.reputation{top:calc(3% + 9.4em);font-size:10px}.nearby button{font-size:11px}}
+
+.bowl{width:5em;height:2.3em;background:#197bb5;border-top:5px solid #104778;border-radius:0 0 3em 3em;margin:0 auto .6em}
+.ridge{height:9em;position:relative;overflow:hidden;background:linear-gradient(#508594,#ffd08b 68%,#df7450)}
+.ridge i{position:absolute;inset:0;background:#244849;clip-path:polygon(0% 85%,18% 72%,27% 47%,43% 45%,53% 32%,65% 31%,78% 59%,90% 73%,100% 81%,100% 100%,0 100%)}
+.ridge:before{content:"";position:absolute;right:18%;top:20%;width:2em;height:2em;background:#ffe094;box-shadow:0 0 2em #ffff9e}

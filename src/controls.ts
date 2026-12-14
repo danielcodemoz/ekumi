@@ -115,7 +115,7 @@ function updateHints(){
  const checkin=by('checkin'),depth=by('depth')
  if(checkin)checkin.hidden=!sideNear()
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===10&&waypoint<0||near===i||building||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===11&&waypoint<0||near===i||building||game.roam&&waypoint<0
  el.hidden=building
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
@@ -128,6 +128,7 @@ function advance(dt){
  let speed=(swimming()?2.85:riding?8:sprint?6:3.7)*dt/Math.max(1,d)
  let px=g.x,pz=g.z
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*speed,dz=(-f*cos(g.yaw)+r*sin(g.yaw))*speed
+ if(riding&&g.area===14&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){park();show('play');note(L('Entrada a pé','Continue on foot'))}
  if(motor)drive(dt,f,r)
  else{
   if(free(g.x+dx,g.z))g.x+=dx
@@ -151,6 +152,7 @@ function advance(dt){
  cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
  hero.spot.scale.setScalar(1-jump*.25)
  let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(g.yaw),az=cos(g.yaw)
+ if(g.area===14&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
  // Pull the camera forward rather than passing through a house.
  for(let n=.65;n<len;n+=.19){
   let x=g.x+ax*n,z=g.z+az*n
@@ -195,12 +197,12 @@ function frame(ms){
  coast(ms*.001)
  people.forEach((p,i)=>{
   const delta=v.copy(hero.root.position).sub(p.root.position),dist=delta.length()
-  const walking=i===3||i===5
+  const walking=i===3||i===5||p.route
   if(walking){
    const old=p.root.position.z
    if(mode==='play'&&dist>2.25)p.pace+=dt
-   const phase=p.pace*.63
-   const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(i===3?1.94:2.49)
+   const phase=p.pace*(p.route?.rate||.63)
+   const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(p.route?.radius||(i===3?1.94:2.49))
    if(Math.hypot(hero.root.position.x-p.root.position.x,hero.root.position.z-z)>.84)p.wall.z=p.root.position.z=z
    const dz=p.root.position.z-old
    p.stride+=Math.abs(dz)*3.5
@@ -210,10 +212,10 @@ function frame(ms){
   if(dist>29){p.root.visible=false;return}
   p.root.visible=true
   p.pose(p.stride,p.blend,0,0,ms*.001+i)
-  const speaks=i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
+  const speaks=mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
   const t=ms*.001+i,weight=1-Math.exp(-dt*7)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,speaks||dist<2.3?Math.atan2(delta.x,delta.z):p.base,weight)
-  if(p.blend>.1)return
+  if(p.blend>.1){p.head.rotation.y+=.17*sin(p.pace*1.78);return}
   p.head.rotation.x=speaks?.066*sin(7*t):.02*cos(2*t)
   p.head.rotation.y=dist<4.4?.04*sin(3*t):.21*sin(.9*t)
   p.greet=(p.greet||0)+(Number(speaks||dist<3.7)-(p.greet||0))*weight
@@ -226,6 +228,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
+ streetFrame(ms*.001,dt)
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)
 }
