@@ -5,7 +5,7 @@ const bandBit=262144,iceBit=524288
 function maxixeDefaults(){return {sealed:0,reply:0,callAt:0,callPeriod:-1,seats:0,iceRoute:0}}
 function validMaxixe(g){
  return [0,1,3,7,15].includes(g.sealed)&&(!g.sealed||g.reports>=16)&&
- [0,1,2].includes(g.reply)&&!!g.reply===(g.sealed===15)&&!!g.reply===(g.reports===17)&&
+ [0,1,2].includes(g.reply)&&!!g.reply===(g.sealed===15)&&!!g.reply===(g.reports>=17)&&
  Number.isFinite(g.callAt)&&g.callAt>=0&&[-1,0,1,2,3].includes(g.callPeriod)&&
  (g.sealed===7?g.callAt>0:g.callAt===0&&g.callPeriod===-1)&&
  Number.isInteger(g.seats)&&g.seats>=0&&g.seats<=255&&(!g.seats||g.side===19&&g.progress>0)&&
@@ -110,7 +110,7 @@ function maxixePage(n){
 const mxNotes=[262,294,330,392,440,523,587]
 function maxixeAct(a){
  const g=game
- if(a==='sail'&&g.area>=18&&['ferry','mxPier','pierPlate'].includes(mode))return startPassage()
+ if(a==='sail'&&g.area>=18&&g.area<=19&&['ferry','mxPier','pierPlate'].includes(mode))return startPassage()
  if(a==='land'&&mode==='passage')return finishPassage()
  if(g.area!==19)return
  const near=i=>dist(i)<2.65
