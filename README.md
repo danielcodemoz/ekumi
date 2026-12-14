@@ -1,6 +1,19 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.17 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.18 · Actos I, II e início do III para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.18 · Construir em primeira pessoa
+
+Em terra usa **G → Q → Terrenos**. A viagem para a Ilha, a Baía do Pomar ou Entreáguas é gratuita. O Pomar tem o terreno maior. Escolhe uma ferramenta e volta ao jogo com Construir.
+
+- **Peça, Linha, Piso e Parede**. Usa E ou um clique esquerdo. Para conjuntos, marca o início e o fim. X cancela a primeira marca. A parede pode ter de 1 a 8 blocos de altura. Uma posição inválida cancela a colocação de todo o conjunto.
+- **Forma e cor**. Há oito formas para a barra de materiais, onze cores e o acabamento natural. Combina madeira e Lagoa num mosaico ou aplica uma cor nova com Pintar. C ou o botão central copia o estilo. T roda 90°. As peças da bancada mantêm a sua forma.
+- **Inventário**. Usa 1–9 ou a roda do rato. Z troca de barra, K abre a bancada, R ou o botão direito desmonta uma peça. U desfaz, Y refaz. O histórico guarda até 40 alterações na sessão. A obra fica gravada. Lajes, degraus e mosaicos no chão admitem passagem se houver espaço por cima. As restantes formas usam a grelha de colisão.
+- **Exploração**. Cada zona tem uma sala com dois objectos e um anfitrião. Entra pela rua ou em O e colecciona os 16 postais em J. As ruas têm veículos em circulação e moradores com rotinas. Usa N perto de um morador.
+
+### Verificação da edição
+
+Depois de `node build.mjs`, corre `node tests/bairro.cjs` e `node tests/story.cjs`. Com Playwright e CHROME_EXE configurados, corre também `node tests/studio.cjs`. O teste cobre a visita a Tete, o álbum, o editor, o inventário guardado e os ecrãs em PT e EN.
 
 ## 0.17 · Do terminal ao centro
 
@@ -24,7 +37,7 @@ Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se j
 
 ## Actualizar uma partida
 
-Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.17 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
+Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https://ekumi.danielpro.dev/jogar.html) no mesmo navegador e perfil. A página espera pela instalação dos recursos e regressa ao menu. Confirma a indicação v0.18 e escolhe Continuar. Evita limpar os dados do site. Se abrires um ficheiro HTML independente, exporta a partida no ficheiro anterior e importa-a no novo.
 
 ## Jogar
 

@@ -142,6 +142,7 @@ function paintMap(el,full,id){
  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(...point(game.x,game.z))
  for(const p of path)c.lineTo(...point(p[0],p[1]))
  c.strokeStyle=ink;c.lineWidth=full?12:9;c.stroke();c.strokeStyle=yellow;c.lineWidth=full?7:5;c.stroke()
+ if(!full)for(const car of traffic)if(car.model.visible){const [px,pz]=point(car.x,car.z);dot(px,pz,7,ink);dot(px,pz,4,'#ff9464')}
  const places=locations()
  if(full)pins=[]
  const [bx,bz]=beaches[game.beach%beaches.length]
@@ -152,9 +153,10 @@ function paintMap(el,full,id){
  for(let j=0;j<places.length;j++){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
   if(full){
-   const offX=town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=town()?[48,-58,45,-48,-56,45,-36][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
-   const X=clamp(u+offX,86,w-86),Y=clamp(v+offY,28,h-28)
+   const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
+   const offY=j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
+   const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
    dot(u,v,11,ink);dot(u,v,7,active?yellow:sand)
    c.font='bold 23px Segoe UI,sans-serif'

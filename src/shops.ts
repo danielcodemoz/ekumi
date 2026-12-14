@@ -9,8 +9,9 @@ const retail=[85,105,90,115,60,65,70]
 let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
+ if(n==='arcade'&&shopId===12)return hallHud()
  if(n==='arcade')return '<div class="cup"><span>'+businessNames()[shopId]+'</span>'+btn('shop-open',L('Rua','Street'))+'</div><div class="shopMove">'+btn('shop-step','▲')+btn('shop-counter',L('Balcão','Counter'),'gold')+btn('play',L('Sair','Exit'))+'</div>'
- if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+L('Rua comercial · Escolhe uma porta. Dentro, aproxima-te do balcão.','Shopping street · Pick a doorway. Walk up to the counter inside.')+'</p>'+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
  let body=''
@@ -77,6 +78,7 @@ function openStreet(id){
   streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
+ if(id===12)return enterHall()
  const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
  const tile=0xffe4bd
  for(let j=0;j<13;j++)b(0,-.09,j-6,14,.18,.99,j%2?tile:0xf8d8a4)
@@ -113,10 +115,11 @@ function openStreet(id){
 }
 function arcadeKey(e){
  if(e.code==='Escape')return show('play')
- if(e.code==='KeyE'||e.code==='Enter')return shopAct('counter')
+ if(e.code==='KeyE'||e.code==='Enter')return shopId===12?(e.repeat||visitAct('look')):shopAct('counter')
  keys.add(e.code)
 }
 function arcadeFrame(dt){
+ if(shopId===12)return hallFrame(dt)
  const {root,cam,walk,vendor}=streetRoom
  const f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
  shopX=clamp(shopX+dt*r*3.6,-3.46,3.46);shopZ=clamp(shopZ-dt*f*3.6,-1.3,5.4)

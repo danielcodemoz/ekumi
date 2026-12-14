@@ -62,7 +62,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await key('y');await click('car-drive');await key('t')
  console.log('rental')
  await p.evaluate(()=>{travel(5);game.x=2;game.z=72;advance(.01)})
- await key('c');await snap('Dive16')
+ await key('c');await p.waitForFunction(()=>submerged&&game.air<100&&!by('barair').hidden);await snap('Dive16')
  await check(()=>submerged&&game.air<100&&!by('barair').hidden)
  await p.evaluate(()=>{game.hp=1;game.air=.05;lifeTick(.2,false,0)})
  await check(()=>mode==='fainted'&&game.falls===1&&valid(game))

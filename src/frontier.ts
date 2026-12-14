@@ -1,5 +1,5 @@
 // A continuous crossing, two neighbourhoods and optional local work.
-function extraState(){return {request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
+function extraState(){return {postcards:0,exhibitA:0,exhibitB:0,request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
 b(-55.5,-.74,10,33,1.48,38,0xedc789)
 b(-56,.003,1,26,.019,16,0xadc056)
 b(-36,-.32,20,6,.56,4.85,wood)
@@ -94,7 +94,7 @@ const builds=group(),busy=new Set(),castRay=new T.Raycaster(),floorPlane=new T.P
 const outline=new T.LineSegments(new T.EdgesGeometry(cube),new T.LineBasicMaterial({color:0xffffff,depthTest:false,transparent:true,opacity:.9}))
 outline.renderOrder=9;outline.visible=false;scene.add(outline)
 function goodBlock(p){
- return Array.isArray(p)&&p.length===4&&p.every(Number.isInteger)&&p[3]>=0&&p[3]<palette.length&&p[1]>=0&&p[1]<15&&parcel(p[0],p[2])
+ return Array.isArray(p)&&(p.length===4||p.length===5&&validFinish(p[3],p[4]))&&p.every(Number.isInteger)&&p[3]>=0&&p[3]<palette.length&&p[1]>=0&&p[1]<15&&parcel(p[0],p[2])
 }
 function parcel(x,z){
  return x>=55&&x<=59&&z>=-6&&z<=-4||x>=-65&&x<=-51&&z>=10&&z<=18||
@@ -103,6 +103,18 @@ function parcel(x,z){
  x>=-5&&x<=-2&&z>=8&&z<=13||
  x>=-5&&x<=-2&&z>=-16&&z<=-12
 }
+// A ground-level slab, stair or mosaic supports the avatar. A low ceiling
+// above it still blocks entry. The address uses the same grid as busy.
+const deckCells=new Map()
+function deckLevel(x,z){
+ if(!deckCells.size)return 0
+ const u=Math.round(x),v=Math.round(z),n=deckCells.get(u*256+v)
+ if(!n)return 0
+ if(n>>6===1)return .5
+ if(n>>6===7)return .088
+ const theta=(n&3)*pi/2,along=(u-x)*sin(theta)+(v-z)*cos(theta)
+ return clamp(Math.floor((along+.5)*4)+1,1,4)*.25
+}
 function occupied(x,z){
  if(!busy.size)return false
  for(let u=Math.ceil(x-.77);u<=x+.77;u++)for(let v=Math.ceil(z-.77);v<=z+.77;v++)
@@ -110,10 +122,11 @@ function occupied(x,z){
  return false
 }
 function rebuildBlocks(){
- clearGroup(builds);busy.clear();blockVersion++
+ clearGroup(builds);busy.clear();deckCells.clear();blockVersion++
  for(const [x,y,z,t] of game.blocks)b(x,y+.5,z,.997,.997,.997,palette[t])
  placed=flush(builds);if(placed)placed.visible=false
- for(const [x,y,z,t] of game.blocks)furnish(x,y,z,t)
+ for(const [x,y,z,t,style] of game.blocks)furnish(x,y,z,t,style)
+ for(const [x,y,z] of game.blocks)if(y===2&&deckCells.has(x*256+z))busy.add(x*256+z)
  flush(builds);renderer.shadowMap.needsUpdate=true
 }
 function blockAim(){
@@ -123,20 +136,21 @@ function blockAim(){
  hitIndex=hit?hit.instanceId:-1
  const point=hit?hit.point.clone().addScaledVector(hit.face.normal,.5):castRay.ray.intersectPlane(floorPlane,new T.Vector3())
  aimCell=null;outline.visible=false
+ let cell=null
  if(point&&point.distanceTo(camera.position)<6.6){
   const x=Math.round(point.x),y=Math.max(0,Math.floor(point.y)),z=Math.round(point.z)
-  const valid=goodBlock([x,y,z,materialIndex])&&!(y<2&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)
+  cell=[x,y,z,materialIndex]
+  const valid=goodBlock([x,y,z,materialIndex])&&!(y<3&&Math.abs(game.x-x)<.82&&Math.abs(game.z-z)<.82)
     &&!game.blocks.some(p=>p[0]===x&&p[1]===y&&p[2]===z)
     &&!blockers.some(o=>Math.abs(x-o.x)<o.w/2+.49&&Math.abs(z-o.z)<o.d/2+.49)
   if(valid&&(!tallDoor(materialIndex)||y===0&&doorFits(x,z)))aimCell=[x,y,z,materialIndex]
   outline.position.set(x,y+.5,z);outline.visible=true
   outline.material.color.set(aimCell?0x72ffbe:0xff603e)
  }
- const txt=aimCell?materialName(materialIndex)+' · '+game.blocks.length+'/1000':hit?L('Remover bloco','Remove block'):L('Aponta para o terreno verde no mapa','Aim at a green plot on the map')
- if(by('aimText')&&txt!==previousAim){by('aimText').textContent=txt;previousAim=txt}
+ previewBuild(cell,hit)
 }
 function toggleBuilding(){
  if(swimming())return note(L('Volta à terra para construir.','Return to land to build.'))
- by('note').className='';dismount();building=!building;materialIndex=game.belt*9;chip=null;tilt=building?.55:.29;previousAim='';show('play')
+ by('note').className='';dismount();building=!building;startTools();materialIndex=game.belt*9;chip=null;tilt=building?.55:.29;previousAim='';show('play')
 }
 

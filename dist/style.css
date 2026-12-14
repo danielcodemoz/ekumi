@@ -166,3 +166,25 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
  .reel{display:flex;align-items:center;width:75%;gap:1em;padding:.4em .85em}.reel .waterline{flex:1}
  #ui .blockbar{font-size:9px;left:50%;right:auto;transform:translateX(-50%)}#ui:has(.blockbar) .modes{display:none}
 }
+
+.places{grid-template-rows:repeat(8,minmax(0,1fr));gap:.25em}
+.places button{min-height:0;line-height:1.08;overflow-wrap:anywhere}
+.cup.visit{width:max-content;max-width:95vw;white-space:normal}
+.albumGrid{display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:.75em 0}
+.albumGrid button{text-align:left;font-size:.92em}
+.albumGrid small{display:block;opacity:.88;font-size:.84em}
+.albumGrid button.stamp{background:#ffcd5d;color:#113d3b}
+.postcard{margin:1em 0;padding:1em;background:#fff0cb;color:#153f42;border:.33em dashed #df9959;line-height:1.45;box-shadow:0 .35em #985132}
+.postcard b{display:block;margin-bottom:.5em;font-size:1.12em}
+@media(orientation:portrait){.places{grid-template-rows:repeat(8,minmax(35px,1fr))}.places button{font-size:.9em}.albumGrid{grid-template-columns:1fr}.shopMove.visit{font-size:clamp(10px,3.2vw,14px);white-space:normal}.shopMove.visit button{padding:.78em .94em}}
+
+.builderChoices,.dyes{display:grid;grid-template-columns:repeat(4,1fr);gap:.36em;margin:.7em 0}
+.builderChoices button{font-size:.84em;padding:.72em .17em}
+.dyes{grid-template-columns:repeat(6,1fr)}
+.dyes button{padding:.25em;color:white;text-shadow:0 1px 3px #111;height:2.16em;clip-path:none;border:.15em solid transparent}
+.dyes .picked{border-color:white;outline:2px solid #f6bc29}
+.tools18 p{font-size:.92em;margin:.51em 0}
+.tools18 small{display:block;margin:.8em 0;color:#fbdfa3;line-height:1.35}
+.blockbar #aimText{display:block;max-width:90vw;font-size:.96em;white-space:normal;color:#fff2c5;line-height:1.28}
+.blockbar .selected{outline:2px solid #ffdb41;outline-offset:0}
+@media(max-width:600px){#ui:has(.blockbar) .touch{bottom:31%}.builderChoices{grid-template-columns:repeat(3,1fr)}.blockbar button{font-size:.94em}}

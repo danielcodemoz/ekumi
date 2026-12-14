@@ -101,7 +101,7 @@ function showHands(){
  sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
  const heldTool=building?3:riding||swimming()?0:game.tool
- const code=game.skin*4+game.shirt+(game.jersey?32:0)+heldTool*64+game.outfit*256
+ const code=(building?(1+brush+glaze*6)*4096:0)+game.skin*4+game.shirt+(game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
@@ -115,7 +115,9 @@ function showHands(){
     const metal=0xa7c3bf
     if(heldTool===1){b(-.034,.186,-.239,.115,.056,.049,metal);b(-.095,.181,-.239,.032,.096,.056,0xd3e4da)}
     if(heldTool===2){b(0,.206,-.244,.127,.12,.025,metal);b(0,.267,-.244,.075,.043,.026,metal)}
-    if(heldTool===3){b(0,.194,-.238,.16,.062,.067,0x344452);b(-.087,.194,-.238,.042,.076,.08,metal)}
+    if(building&&brush===4){b(0,.192,-.237,.093,.047,.046,metal);b(0,.231,-.237,.094,.055,.043,glazes[glaze]||white)}
+    else if(building&&brush===5){b(0,.2,-.237,.08,.08,.08,gold);b(0,.2,-.186,.051,.05,.026,teal)}
+    else if(heldTool===3){b(0,.194,-.238,.16,.062,.067,0x344452);b(-.087,.194,-.238,.042,.076,.08,metal)}
    }
    flush(arm,mat,false)
   }

@@ -63,7 +63,7 @@ function drive(dt,f,r){
  const dx=dt*throttle*sin(g.yaw),dz=-dt*throttle*cos(g.yaw)
  const count=Math.max(1,Math.ceil(Math.abs(dt*throttle)/.2))
  for(let i=0;i<count;i++){
-  if(!clearRide(g.x+dx/count,g.z+dz/count,g.yaw,motor)){throttle=0;break}
+  if(roadOccupied(g.x+dx/count,g.z+dz/count)||!clearRide(g.x+dx/count,g.z+dz/count,g.yaw,motor)){throttle=0;break}
   g.x+=dx/count;g.z+=dz/count
  }
 }
