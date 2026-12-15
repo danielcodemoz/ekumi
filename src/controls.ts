@@ -253,7 +253,7 @@ function updateHints(){
  if(depth)depth.hidden=!swimming()
  const leap=by('jumpKey')
  if(leap)leap.hidden=swimming()||riding
- pin.hidden=!game.tracking&&game.reports===25&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===26&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))

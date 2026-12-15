@@ -25,6 +25,7 @@ function leadIn(m,g=game){
  case 32:return archiveSummary()
  case 33:return homeSummary()
  case 34:return hall33Summary()
+ case 35:return radio34Summary()
  default:return itinerary()[m-10][8]
  }
 }
