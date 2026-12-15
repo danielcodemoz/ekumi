@@ -120,8 +120,8 @@ function mpAct(a){
  if(mode==='mpArchive')return archiveAction(a)
  if(a==='eat'&&mode==='mpBanca'&&nearest()===13){
   if(g.food>=100)return note(L('Já comeste o suficiente.','Already full.'))
-  if(g.coins<15)return note(L('Saldo insuficiente.','Not enough money.'))
-  g.coins-=15;g.food=Math.min(100,g.food+30)
+  if(!charge(15))return
+  g.food=Math.min(100,g.food+30)
   return keep('play',bancaDish()+' · −15 MT')
  }
  if(a==='ride'&&!riding&&!building&&mpAtStop()>=0&&['play','mpStop'].includes(mode))return mpBoard()
