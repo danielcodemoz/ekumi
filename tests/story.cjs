@@ -365,6 +365,20 @@ for(const route23 of [3,4]){
  assert(ui.innerHTML.includes(mpSummary())&&ui.innerHTML.includes(mpBudgetSummary()));click('play')
  assert.equal(game.coins,fareBalance);assert(!valid({...game,funding:0}))
  console.log('PASS M29/M30 · two outcomes, route costs, both bus directions and v0.30 migration')
+ const prev31=structuredClone(game)
+ for(const k of ['archive','reel','voiceChoice'])delete prev31[k]
+ assert(valid(prev31)&&prev31.archive===0)
+ if(bright&&process.env.EKUMI_FIXTURE)fs.writeFileSync(process.env.EKUMI_FIXTURE,JSON.stringify(prev31))
+ hit(2,'mp-proof2');click('mp-proof1');mpAct('bank');assert.equal(game.reel,0)
+ click('mp-proof0');click('mp-all');assert.equal(game.reel,0);click('mp-bank')
+ click('mp-next');click('mp-pause');assert.equal(game.reel,2);assert(valid(game))
+ journey(22);journey(23);hit(2,'mp-next');click('mp-next')
+ click(bright?'mp-anon':'mp-invite');checkpoint(32)
+ assert.equal(game.voiceChoice,bright?1:2);assert.equal(game.coins,fareBalance)
+ assert(!valid({...game,archive:7}));click('book');assert(ui.innerHTML.includes(archiveSummary()));click('play')
+ hit(13,null);game.food=87;game.coins=14;mpAct('eat');assert.equal(game.coins,14)
+ game.coins=fareBalance+15;click('mp-eat');assert.equal(game.food,100);assert.equal(game.coins,fareBalance)
+ console.log('PASS M31, resume, editorial choice, stall and 0.31 migration')
  hit(8,'l-job26');click('l-follow');hit(8,null,true);click('mp-begin')
  for(const i of [9,10,11]){
   hit(i,null,true);click('mp-ask')
@@ -521,7 +535,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=31;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=32;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)

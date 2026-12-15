@@ -1,4 +1,4 @@
-const VERSION='ekumi-48ccf146c299',FILES=["./","./THREE-LICENSE.txt","./big.png","./game.js","./icon.png","./ilha.webp","./index.html","./jogar.html","./manifest.webmanifest","./steps.js","./style.css","./three.min.js"];
+const VERSION='ekumi-4e1bdba12458',FILES=["./","./big.png","./game.js","./icon.png","./ilha.webp","./index.html","./jogar.html","./manifest.webmanifest","./steps.js","./style.css","./THREE-LICENSE.txt","./three.min.js"];
 // Finish the full offline download first. Never navigate an active game.
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(VERSION)
