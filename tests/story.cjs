@@ -396,6 +396,34 @@ for(const route23 of [3,4]){
  game.seconds+=43200;hit(14,'mp-dine');click('play');assert(!valid({...game,guests:'BB'}))
  assert(game.errands&mpDinner&&game.errands&mpPhotos&&game.coins===fareBalance+150)
  console.log('PASS S47 + S48 · consent, payout once, guest list, monthly event')
+ const start32=structuredClone(game)
+ for(const k in homeDefaults())delete start32[k]
+ if(bright&&process.env.SAVE32)fs.writeFileSync(process.env.SAVE32,JSON.stringify(start32))
+ assert(valid(start32)&&start32.leg32===0)
+ for(const method of ['express','stages','calls']){
+  game=structuredClone(start32);game.rattle=bright;show('play')
+  hit(5,'home32-open')
+  if(method==='express')click('home32-express')
+  else if(method==='calls'){
+   click('home32-call');click('home32-call');assert.equal(game.calls32,3)
+   returnAction32('call');assert.equal(game.leg32,2)
+   click('home32-go');hit(3,'home32-stamp')
+  }else{
+   click('home32-stamp');click('home32-go');assert.equal(game.area,16)
+   hit(4,'home32-wrong');assert.equal(game.leg32,1)
+   if(!bright){returnAction32('sound');assert.equal(game.leg32,1)}
+   click(bright?'home32-sound':'home32-slip');assert(valid(game))
+   game=JSON.parse(JSON.stringify(game));click('home32-go');hit(3,'home32-stamp')
+  }
+  if(method!=='express')click('home32-go')
+  else click('play')
+  assert.equal(game.area,2);assert(assemblySeats.visible)
+  hit(2,'home32-finish');checkpoint(33);assert(valid(game));assert.equal(game.coins,start32.coins)
+  assert(!valid({...game,leg32:2}));assert(!valid({...game,calls32:7}))
+  click('book');assert(ui.innerHTML.includes(homeSummary()));click('play')
+  journey(23)
+ }
+ console.log('PASS M32 · express, staged, ticket, shaker, two calls, three seats and migration')
 
 
 
@@ -537,7 +565,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=32;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=33;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
