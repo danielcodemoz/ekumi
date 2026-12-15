@@ -106,6 +106,11 @@ input[type=range]{accent-color:#ffbf38;width:48%;height:1.3em}
 @media (max-width:700px){#ui:has(.ckDash) #stick{display:block;bottom:5%}}
 
 .mtSketch,.mtMeasure{background:#fee7b6;color:#20372d;padding:12px;margin:.7em 0;text-align:center}.mtSketch span{display:block;font-size:2em}.mtMeasure{padding:9px 0;border-inline:4px solid #ac542d}.mtMeasure b{display:block;background:#17675b;color:white;margin:auto;min-height:2.2em;line-height:2.2em;transition:width .2s}
+.mpTicket{padding:.75em 1em;margin:.55em 0;background:#ffebc1;color:#123936;border-left:5px solid #e9a231;line-height:1.45;text-align:left}
+.mpTicket b{display:block;letter-spacing:.03em}
+.pierShow.mpBus{top:max(3%,env(safe-area-inset-top));bottom:auto;background:#123f65;max-width:92vw}
+.pierShow.mpBus button{width:auto;white-space:nowrap}
+
 #ui.scenic{visibility:hidden}
 @media(max-width:720px){.hint{bottom:max(13%,55px)}}
 
@@ -335,7 +340,9 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
 @keyframes bayCue{to{transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){.bayScore .now{animation:none}}
 
-#brake{display:none;pointer-events:auto;touch-action:none;position:fixed;bottom:25%;right:4vw;padding:.9em 1.1em;background:#99372b;border:2px solid #fff9;border-radius:30px;color:#fff;min-height:46px}
-#brake:active{background:#f5ba49;color:#172f39}
-@media (pointer:coarse),(max-width:700px){#ui #brake{display:block}#ui #stick{display:block}#ui #speedo{bottom:39%}}
-@media (max-height:490px){#ui #brake{bottom:31%}#ui #speedo{bottom:49%}}
+#jumpKey[hidden]{display:none!important}
+#jumpKey,#brake{display:none;pointer-events:auto;touch-action:none;position:fixed;bottom:25%;right:4vw;padding:.9em 1.1em;background:#99372b;border:2px solid #fff9;border-radius:30px;color:#fff;min-height:46px}
+#jumpKey{background:#105953}
+#jumpKey:active,#brake:active{background:#f5ba49;color:#172f39}
+@media (pointer:coarse),(max-width:700px){#ui #jumpKey,#ui #brake{display:block}#ui #stick{display:block}#ui #speedo{bottom:39%}}
+@media (max-height:490px){#ui #jumpKey,#ui #brake{bottom:31%}#ui #speedo{bottom:49%}}

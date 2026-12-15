@@ -118,4 +118,12 @@ A M25, «O nome escolhido», abre o Acto IV. A chamada com o Dário fica dispon�
 
 A M26, «Uma dívida antiga», leva a Elisa a investigar quatro recibos com o jogador. O percurso passa pela cooperativa, pela biblioteca e pelo condutor. Os totais permanecem no diário sem divulgar nomes. As histórias S41 e S42 abrem o talhão e a biblioteca ambulante. O muro da biblioteca revela um décimo desenho depois da chuva.
 
-Há 23 zonas, 28 missões principais, 28 histórias locais e 23 cartas. A Matola inclui a M28, a cadeira da Lídia e o pátio comunitário. A próxima etapa prevista é a M29, «O homem que pagou a busca», em Maputo.
+## 0.29–0.30 · Chókwè e Matola
+
+A M27 cruza os registos de refeições com as partidas. A M28 termina na Matola com a apresentação do desenho da Lina. A S45 dá acesso à amostra da Lídia. A S46 transforma o pátio.
+
+## 0.31 · Maputo
+
+Há 24 zonas, 30 missões principais, 30 histórias locais jogáveis e 24 cartas. A M29 revela o financiamento da reportagem da Sara. A M30 exige um lugar gratuito em cada rota e uma proposta com contas abertas. A S47 monta uma exposição com autorização e a S48 abre o jantar mensal. A linha azul liga a Baixa à estação nos dois sentidos.
+
+A próxima etapa prevista é a M31, «A noite em que faltou lugar», no arquivo sonoro de Maputo. A M32 deverá fazer a ligação a Entreáguas. As duas estão por implementar.

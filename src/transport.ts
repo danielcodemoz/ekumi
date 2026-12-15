@@ -53,10 +53,16 @@ function rideSelect(i){
  return keep('play',vehicleName(i))
 }
 // Motion is transient, never restored with a save. Speeds are in world units/s.
+let jumpBuffer=0
+function requestJump(){
+ if(mode!=='play'||swimming()||riding)return
+ if(jump>0||lift>0){jumpBuffer=.135;return}
+ jumpBuffer=0;lift=4.35;noiseHit(.16,.065,880)
+}
 let pedalId=null,travelPace=0,turnInput=0,reverseDelay=0,lookAside=0,armLength=0
 function cancelMotion(){
  keys.clear();drag=null;pedalId=stickId=null;joyX=joyY=0
- travelPace=turnInput=reverseDelay=lookAside=armLength=throttle=banking=0
+ jumpBuffer=travelPace=turnInput=reverseDelay=lookAside=armLength=throttle=banking=0
  if(ckScene?.velocity)ckScene.velocity.set(0,0,0)
  const pad=by('stick')?.firstChild
  if(pad)pad.style.transform=''
@@ -72,9 +78,12 @@ function footStep(dt,f,r,sprint){
  const g=game,d=Math.hypot(f,r)
  const limit=swimming()?2.85:shoreMix>0?1.15:sprint?6.6:3.95
  const goal=limit*Math.min(1,d)
- travelPace=d<.01?0:travelPace+(goal-travelPace)*(1-Math.exp(-dt*(jump?9:18)))
- if(!travelPace)return
- const length=travelPace*dt,n=Math.ceil(length/.125)
+ if(d<.01){travelPace=0;return}
+ // Integrate acceleration over the frame so tapping and running cover the same
+ // distance at 30 and 120 Hz. Releasing the stick still stops immediately.
+ const rate=jump?9:18,dv=(goal-travelPace)*(-Math.expm1(-dt*rate))
+ travelPace+=dv
+ const length=goal*dt-dv/rate,n=Math.max(1,Math.ceil(length/.125))
  const dx=(f*sin(g.yaw)+r*cos(g.yaw))*length/(n*d)
  const dz=(-f*cos(g.yaw)+r*sin(g.yaw))*length/(n*d)
  for(let i=0;i<n;i++){
@@ -83,6 +92,13 @@ function footStep(dt,f,r,sprint){
  }
 }
 const braking=()=>keys.has('Space')||pedalId!==null
+// Separate dead zones keep a near-vertical drag straight. A horizontal
+// drag can steer while coasting, without accidentally engaging reverse.
+function vehicleStick(f,r){
+ const axis=(x,dead)=>Math.sign(x)*Math.max(0,Math.abs(x)-dead)/(1-dead)
+ const turn=axis(r,.105)
+ return [axis(f,.14),turn*(.68+.32*Math.abs(turn))]
+}
 function drive(dt,f,r){
  const g=game,id=motor||1,car=id===3,bike=id===1
  const max=bike?8:car?12:10
@@ -97,7 +113,7 @@ function drive(dt,f,r){
   const accel=stop?(braking()?26:18):!target?(bike?9:6):bike?10:car?7.8:9
   throttle+=clamp(target-throttle,-accel*h,accel*h)
   turnInput+=(clamp(r,-1,1)-turnInput)*(1-Math.exp(-h*(r?12:20)))
-  const rate=(car?2.3:bike?3.55:2.95)*Math.min(1,speed/2.1)/(1+.68*(speed/max)**2)
+  const rate=(car?2.3:bike?3.55:2.95)*Math.min(1,speed/(car?1.65:2.1))/(1+.68*(speed/max)**2)
   const angle=g.yaw+Math.sign(throttle)*turnInput*rate*h
   if(bike||clearRide(g.x,g.z,angle,id))g.yaw=angle
   const x=g.x+h*throttle*sin(g.yaw),z=g.z-h*throttle*cos(g.yaw)

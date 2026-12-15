@@ -4,7 +4,7 @@ const destination=()=>waypoint<0?locationIndex():waypoint
 const spotName=i=>game.area===0&&i===3&&game.parts===6?L('Casa','Home'):label(i)
 const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVersion,game.parts,game.hx,game.hz,game.turn].join('/')
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
-const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===22?(z<74&&Math.abs(x)>3?'grass':'stone'):game.area===21?(z<68.6?'grass':z<76.6&&Math.abs(x)>3?'wood':'stone'):game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
+const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===23?(z<77&&x< -4?'grass':'stone'):game.area===22?(z<74&&Math.abs(x)>3?'grass':'stone'):game.area===21?(z<68.6?'grass':z<76.6&&Math.abs(x)>3?'wood':'stone'):game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
 let field,fieldKey=''
 function findRoute(id){
@@ -93,6 +93,13 @@ function makeAtlas(){
   rect(ax,az,4,dock?20:39,'#ffe5aa')
   if([5,6,17].includes(game.area))rect(ax,az-12.7,33,14.5,'#159aa1')
   if([11,13].includes(game.area)){rect(ax,az-3,33,6,'#159aa1');rect(ax,az-3,5,6,'#945334')}
+  if(game.area===23){
+   rect(0,80,30,41,'#e2bd96');rect(0,81,6,39,'#546265')
+   for(const z of [69,86])rect(0,z,30,3,'#546265')
+   rect(0,61.3,29,3.2,'#238170');rect(-9,74,10,5,'#75a45b')
+   rect(-9,80,10.6,4.6,'#d38434');rect(9,80,10.6,4.6,'#347782')
+   for(const x of [-9,9])rect(x,90,10.4,4.2,'#b04732')
+  }
   if(game.area===22){
    rect(0,80,30,41,'#e0b082');rect(0,80,5.8,41,'#546265')
    rect(0,86,30,3,'#546265');rect(0,74,30,3,'#546265')
@@ -171,6 +178,8 @@ function makeAtlas(){
  rect(0,-23,8,8,'#f8de94')
  if(game.parts){rect(game.hx,game.hz,4.5,4.5,'#fff6cd');rect(game.hx,game.hz,4,4,game.parts===6?'#bd4f29':'#b68650')}
 }
+// Keep the street and marker legible even on narrow phone screens.
+const numberedMap=()=>game.area>=18
 function paintMap(el,full,id){
  makeAtlas()
  const c=el.getContext('2d'),w=el.width,h=el.height,wide=w>h
@@ -197,9 +206,30 @@ function paintMap(el,full,id){
  }
  for(let j=0;j<places.length;j++){
   let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
-  if(full){
+  if(full&&numberedMap()){
+   const [px,py]=point(game.x,game.z)
+   const gap=wide?51:55
+   let X=u,Y=v,score=Infinity
+   for(let ring=0;ring<7;ring++){
+    for(let m=0;m<(ring?24:1);m++){
+     const a=m*pi/12,x=u+ring*gap*.55*cos(a),y=v+ring*gap*.55*sin(a)
+     if(x<29||x>w-29||y<30||y>h-35||x>w-102&&y<102||y>h-78&&x<70+k*10)continue
+     if(Math.hypot(x-px,y-py)<gap||pins.some(([i,k])=>Math.hypot(x-i,y-k)<gap))continue
+     const cost=ring*100+places.reduce((z,[i,k],n)=>{
+      if(n===j)return z
+      const [a,b]=point(i,k)
+      return z+Math.max(0,gap-Math.hypot(x-a,y-b))
+     },0)
+     if(cost<score){score=cost;X=x;Y=y}
+    }
+    if(score<=(ring+1)*100)break
+   }
+   pins.push([X,Y,gap/2])
+   c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
+   dot(u,v,6,ink);dot(u,v,4,active?yellow:sand)
+  }else if(full){
    const offX=j===hallIndex()?(riverPlace(game.area)?58:-60):town()?(u>w/2?45:-42):inland()?[0,15,0,-12,-28,12][j]:wide?[-36,12,-8,14,-9,0][j]:(j%2?110:-110)
-   const offY=game.area===22?[-30,22,-28,25,-28,64,-33,65,-30,24,22,-24,-24][j]:game.area===21?[-29,20,-28,25,-28,64,-33,65,-66,10,18,-35,39,0,-25][j]:game.area===20?[-30,26,-21,-31,-51,66,-33,70,23,52,-25,-31,-32][j]:game.area===19?[-32,35,-19,44,-32,70,-33,70,-88,28,23,-36][j]:game.area===18?[36,5,-4,-17,-25,57,-33,70,-25,27][j]:game.area===17?[-37,-36,45,-37,44,45,-33,70,20,game.progress===2?55:-12][j]:j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
+   const offY=j===hallIndex()?(riverPlace(game.area)?-39:72):town()?[48,-58,45,-48,-56,45,-36,0,54,76][j]:inland()?[-65,65,68,-65,-55,-67][j]:wide?[-78,82,-79,82,-80,75][j]:-42
    const pad=Math.min(w/2,c.measureText(spotName(j)).width*.52+36)
    const X=clamp(u+offX,Math.max(100,pad),w-Math.max(100,pad)),Y=clamp(v+offY,28,h-28)
    c.beginPath();c.moveTo(u,v);c.lineTo(X,Y);c.strokeStyle=ink;c.lineWidth=4;c.stroke()
@@ -218,6 +248,11 @@ function paintMap(el,full,id){
    }else{dot(u,v,9,ink);dot(u,v,5,sand)}
   }
  }
+ if(full&&numberedMap())pins.forEach(([x,y,r],j)=>{
+  dot(x,y,r-1,j===id?ink:sand)
+  dot(x,y,r-4,j===id?yellow:ink)
+  txt(String(j+1),x,y+1,wide?24:26,j===id?ink:sand)
+ })
  let [ux,uy]=point(game.x,game.z)
  c.save();c.translate(ux,uy);c.rotate(game.yaw+theta)
  c.beginPath();c.moveTo(0,-21);c.lineTo(16,16);c.lineTo(0,10);c.lineTo(-16,16);c.closePath()
@@ -239,7 +274,7 @@ function radar(){
  by('range').textContent=game.roam&&waypoint<0?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
 }
 function mapView(){
- return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+
+ return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,(numberedMap()?String(j+1)+' · ':'')+spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+
  '<div class="legend"><span>'+L('▲ Tu　 ◆ Missão　 🟩 Construir','▲ You　 ◆ Quest　 🟩 Build')+'</span><b>'+spotName(chosen)+'</b></div>'+
  row(back(),btn('orient',chosen===locationIndex()?L('Seguir missão','Track quest'):L('Marcar rota','Set route'),'gold'))
 }
@@ -251,7 +286,7 @@ function displayAtlas(){
  paintMap(el,true,chosen)
  el.onclick=e=>{
   const r=el.getBoundingClientRect(),x=(e.clientX-r.left)*el.width/r.width,y=(e.clientY-r.top)*el.height/r.height
-  const idx=pins.findIndex(([a,b,t])=>Math.abs(a-x)<t&&Math.abs(b-y)<28)
+  const idx=pins.findIndex(([a,b,t])=>numberedMap()?Math.hypot(a-x,b-y)<=t:Math.abs(a-x)<t&&Math.abs(b-y)<28)
   if(idx!==-1)act('mark'+idx)
  }
 }
