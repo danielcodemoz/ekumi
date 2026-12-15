@@ -3,7 +3,7 @@ function homeDefaults(){return {leg32:0,calls32:0,bag32:0,express32:false}}
 function homeValid(g){
  const {leg32:k,calls32:c,bag32:b,express32:e}=g
  if(!Number.isInteger(k)||k<0||k>4||!Number.isInteger(c)||c<0||c>=7||c>>Math.min(k,3)||![0,1,2,3].includes(b)||typeof e!=='boolean')return false
- if((k>0&&g.reports<23)||(k===4)!==(g.reports===24))return false
+ if((k>0&&g.reports<23)||(k===4)!==(g.reports>=24))return false
  if(e)return k>=3&&b===3&&!c
  return k<2?b===0:c&2?b===3:b===1||b===2&&g.rattle
 }
@@ -32,7 +32,7 @@ function homeTicket(){
  return '<div style="background:#083e46;border:1px solid #6da69d;padding:.3em">'+line+'</div><div class="mpTicket">'+names.slice(0,3).map((s,i)=>s+' '+(k>i?(g.calls32&(1<<i)?'☎':'✓'):'○')).join('　 ')+'</div>'
 }
 const hb=(a,s,main=false)=>btn('home32-'+a,s,main?'gold full':'full')
-const homeLink=()=>game.reports===23?hb('open',L('M32 · Bilhete de regresso','M32 · Return ticket'),true):game.reports===24?hb('open',L('M32 · Rever bilhete','M32 · Review ticket')):''
+const homeLink=()=>game.reports===23?hb('open',L('M32 · Bilhete de regresso','M32 · Return ticket'),true):game.reports>=24?hb('open',L('M32 · Rever bilhete','M32 · Review ticket')):''
 function homePage(next){
  if(next!=='home32'||game.reports<23)return ''
  const g=game,k=g.leg32,here=g.area===homeAreas[k]&&nearest()===homePoint[k]
