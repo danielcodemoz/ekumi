@@ -23,6 +23,7 @@ function leadIn(m,g=game){
  case 30:return mpSummary()
  case 31:return mpBudgetSummary()
  case 32:return archiveSummary()
+ case 33:return homeSummary()
  default:return itinerary()[m-10][8]
  }
 }

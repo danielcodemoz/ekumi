@@ -128,4 +128,8 @@ Há 24 zonas, 30 missões principais, 30 histórias locais jogáveis e 24 cartas
 
 ## 0.32 · O arquivo sonoro
 
-A M31 fecha a investigação de Maputo com a Elisa. O mercado serve três pratos ao longo do dia. Segue-se a M32, «O regresso pelo avesso», com destino a Entreáguas.
+A M31 fecha a investigação de Maputo com a Elisa. O mercado serve três pratos ao longo do dia. 
+
+## 0.33 · O regresso pelo avesso
+
+A M32 liga o terminal de Maputo a Entreáguas. O bilhete conserva as validações e a escolha de transporte. A M33 abre o Acto V com a assembleia em Entreáguas.

@@ -2,7 +2,7 @@
 function archiveValid(g){
  return Number.isInteger(g.archive)&&g.archive>=0&&(g.archive<=7||g.archive===15)&&(!g.archive||g.reports>=22)&&
  Number.isInteger(g.reel)&&g.reel>=0&&g.reel<=4&&(!g.reel||(g.archive&7)===7)&&
- [0,1,2].includes(g.voiceChoice)&&!!g.voiceChoice===(g.reports===23)&&!!g.voiceChoice===(g.archive===15)&&(!g.voiceChoice||g.reel===4)
+ [0,1,2].includes(g.voiceChoice)&&!!g.voiceChoice===(g.reports>=23)&&!!g.voiceChoice===(g.archive===15)&&(!g.voiceChoice||g.reel===4)
 }
 function archiveSummary(){
  return L('A Rosa cortou o último pedido da emissão. ','Rosa cut the last request from the broadcast. ')+(game.voiceChoice===1?L('A família autorizou um resumo anónimo.','The family approved an anonymous summary.'):L('Convidei a família a falar pela sua própria voz.','I invited the family to tell their own story.'))
