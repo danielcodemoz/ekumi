@@ -136,4 +136,8 @@ A M32 liga o terminal de Maputo a Entreáguas. O bilhete conserva as validaçõe
 
 ## 0.34 · A assembleia sem palco
 
-A M33 abre o Acto V em Entreáguas. A M34, «Sete minutos emprestados», liga a assembleia ao relógio da plataforma de Cuamba.
+A M33 abre o Acto V em Entreáguas. 
+
+## 0.35 · Sete minutos emprestados
+
+A rádio liga a assembleia à estação de Cuamba. O depoimento de Ernesto conduz à M35, «O preço da verdade», no cais da Ilha.

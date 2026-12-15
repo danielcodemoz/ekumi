@@ -437,6 +437,24 @@ for(const route23 of [3,4]){
    assert.equal(mission()[0],34);assert(ui.innerHTML.includes(hall33Name(order[0])))
    click('play');click('book');assert(ui.innerHTML.includes(hall33Summary()));click('play')
   }
+  const start34=structuredClone(game)
+  for(const k in radio34Defaults())delete start34[k]
+  if(bright&&process.env.SAVE34)fs.writeFileSync(process.env.SAVE34,JSON.stringify(start34))
+  assert(valid(start34)&&start34.phase34===0)
+  for(const source of ['live','archive']){
+   game=structuredClone(start34);game.dayMinute=source==='live'?390:1290;show('play')
+   if(source==='live')hit(2,'radio34-sync31')
+   else{click('book');click('radio34-open')}
+   assert.equal(game.phase34,0);click('radio34-sync17');click('radio34-replay')
+   click('radio34-call28');assert.equal(game.phase34,1);click('radio34-call21')
+   assert(!valid({...game,source34:2}));click('radio34-'+source)
+   assert.equal(game.source34,source==='live'?1:2)
+   game=JSON.parse(JSON.stringify(game));click('play');click('book');click('radio34-open')
+   click('radio34-Ernesto');assert.equal(game.phase34,3);click('radio34-Rosa')
+   assert.equal(mission()[0],35);assert(!valid({...game,phase34:3}));assert(!valid({...game,source34:0}))
+   click('play');click('book');assert(ui.innerHTML.includes(radio34Summary()));click('radio34-open');click('play')
+  }
+  console.log('PASS M34 · old saves, day, night, archive, live, retries and journal')
   game=start33;show('play');journey(23)
  }
  console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')
@@ -582,7 +600,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=34;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=35;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
