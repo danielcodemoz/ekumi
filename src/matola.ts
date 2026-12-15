@@ -5,7 +5,7 @@ const mtChair=1<<24,mtCourt=1<<25
 function mtDefaults(){return {stamp:0,credit:0,fitWidth:0,seatStyle:0,yard:0,yardWeek:-1,mtShirt:false}}
 function validMt(g){
  const ok=(i,m)=>Number.isInteger(i)&&i>=0&&i<=m
- return [0,1,3,7,15,31].includes(g.stamp)&&(!g.stamp||g.reports>=19)&&(g.stamp===31)===(g.reports===20)&&
+ return [0,1,3,7,15,31].includes(g.stamp)&&(!g.stamp||g.reports>=19)&&(g.stamp===31)===(g.reports>=20)&&
  ok(g.credit,2)&&!!g.credit===(g.stamp===31)&&ok(g.fitWidth,3)&&(!g.fitWidth||g.side===25&&g.progress===1)&&
  ok(g.seatStyle,2)&&!!g.seatStyle===!!(g.errands&mtChair)&&ok(g.yard,3)&&!!g.yard===!!(g.errands&mtCourt)&&
  Number.isInteger(g.yardWeek)&&g.yardWeek>=-1&&(g.yardWeek===-1||!!g.yard&&g.yardWeek<=Math.floor(g.seconds/10080))&&

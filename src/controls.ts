@@ -18,6 +18,10 @@ addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.code
  if((mode==='play'||mode==='ckDrive')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault()
+ if(mode==='mpBus'||mode==='mpStop'){
+  if(['KeyF','Escape'].includes(k)&&!e.repeat){e.preventDefault();return mode==='mpStop'&&k==='KeyF'?mpAct('ride'):show('play')}
+  return
+ }
  if(mode==='ckDrive'){
   if(['KeyF','Escape'].includes(k)&&!e.repeat){e.preventDefault();return ckAct('park')}
   if(['Space','KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){keys.add(k);e.preventDefault()}
@@ -84,7 +88,7 @@ addEventListener('keydown',e=>{
   if(building&&k==='KeyR')return changeBlock(true)
   if(building&&k==='KeyE')return changeBlock(false)
   if(k==='Space'&&submerged)return act('surface')
-  if(k==='Space'&&!swimming()&&!riding&&jump===0){e.preventDefault();lift=4.35;noiseHit(.16,.065,880)}
+  if(k==='Space'&&!riding)requestJump()
   if(k==='KeyE')act('interact')
   if(k==='KeyM')show('map')
   if(k==='KeyI')show('bag')
@@ -179,6 +183,7 @@ function useNearby(id=''){
 function vehicleAction(){
  if(mode!=='play'||building)return
  if(riding)return rideSelect(0)
+ if(mpAtStop()>=0)return mpAct('ride')
  if(byTractor())return ckAct("drive")
  if(swimming())return note(L('Regressa a terra.','Return to shore.'))
  if(fleetArea!==game.area)layoutFleet()
@@ -206,7 +211,7 @@ function refreshActions(near){
  if(board){
   if(fleetArea!==game.area)layoutFleet()
   const i=riding?motor||1:nearestRide()
-  const text=riding?L('Sair','Get off'):byTractor()?L('Tractor','Tractor'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
+  const text=riding?L('Sair','Get off'):mpAtStop()>=0?L('Chapa','Minibus'):byTractor()?L('Tractor','Tractor'):!i?L('Garagem','Garage'):(owns(i)||hired(i)?L('Entrar · ','Ride · '):'')+vehicleName(i)
   board.hidden=swimming()
   if(board.dataset.title!==text){board.dataset.title=text;board.innerHTML=key('F')+text}
  }
@@ -246,14 +251,16 @@ function updateHints(){
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
- pin.hidden=!game.tracking&&game.reports===20&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ const leap=by('jumpKey')
+ if(leap)leap.hidden=swimming()||riding
+ pin.hidden=!game.tracking&&game.reports===22&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
 function advance(dt){
  const g=game
- let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
- let d=Math.hypot(f,r)
+ const [fy,rx]=riding?vehicleStick(joyY,joyX):[joyY,joyX]
+ const f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+fy,r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+rx
  const sprint=!riding&&g.energy>5&&!tired&&(Math.hypot(joyX,joyY)>.94||keys.has('ShiftLeft')||keys.has('ShiftRight'))
  const px=g.x,pz=g.z
  if(riding&&[14,15].includes(g.area)&&g.z>=82&&g.z<83.5&&Math.abs(Math.abs(g.x)-7.65)<1.89&&f>.2&&cos(g.yaw)>.3){dismount();show('play');note(L('Entrada a pé','Continue on foot'))}
@@ -267,8 +274,12 @@ function advance(dt){
  speedBlend+=((sprint?1:0)-speedBlend)*(1-Math.exp(-dt*8))
  step+=travel*(3.33-.83*speedBlend)
  if(jump>0||lift>0){
-  lift-=10*dt;jump+=lift*dt
+  jump+=dt*(lift-5*dt);lift-=10*dt
   if(jump<=0){jump=lift=0;stomp=.155;footTimer=Math.floor(step/pi);if(!swimming())stepSound(g.x,g.z,true)}
+ }
+ if(jumpBuffer>0){
+  if(!jump&&!lift)requestJump()
+  jumpBuffer=Math.max(0,jumpBuffer-dt)
  }
  stomp=Math.max(0,stomp-dt)
  if(!swimming()&&shoreMix===0&&!riding&&!jump&&travel>.001&&Math.floor(step/pi)!==footTimer){footTimer=Math.floor(step/pi);stepSound(g.x,g.z)}
@@ -334,6 +345,7 @@ function frame(ms){
  if(maxixeScene)maxixeFrame(dt,ms*.001)
  if(xaiScene)xaiFrame(dt,ms*.001)
  if(ckScene)ckFrame(dt,ms*.001)
+ if(mpScene)mpFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
