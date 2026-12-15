@@ -126,4 +126,6 @@ A M27 cruza os registos de refeições com as partidas. A M28 termina na Matola 
 
 Há 24 zonas, 30 missões principais, 30 histórias locais jogáveis e 24 cartas. A M29 revela o financiamento da reportagem da Sara. A M30 exige um lugar gratuito em cada rota e uma proposta com contas abertas. A S47 monta uma exposição com autorização e a S48 abre o jantar mensal. A linha azul liga a Baixa à estação nos dois sentidos.
 
-A próxima etapa prevista é a M31, «A noite em que faltou lugar», no arquivo sonoro de Maputo. A M32 deverá fazer a ligação a Entreáguas. As duas estão por implementar.
+## 0.32 · O arquivo sonoro
+
+A M31 fecha a investigação de Maputo com a Elisa. O mercado serve três pratos ao longo do dia. Segue-se a M32, «O regresso pelo avesso», com destino a Entreáguas.

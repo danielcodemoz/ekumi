@@ -3,16 +3,17 @@ const mpStops=[[-6.7,65],[-12.3,65],[6.7,65],[12.3,65],[6.8,84],[0,98]]
 const mpExtras=[[-6.4,94],[-12.4,94],[-7.1,74.3],[-12.6,74.3],[6.2,94],[12.4,94],[12.5,84],[4.9,98],[-4.9,69.5]]
 const mpPhotos=1<<26,mpDinner=1<<27
 const mpMonth=g=>Math.floor(g.seconds/43200)
-function mpDefaults(){return {funder:0,verdict:0,budget:0,funding:0,frames:'',guests:'',lastMeal:-1}}
+function mpDefaults(){return {funder:0,verdict:0,budget:0,funding:0,frames:'',guests:'',lastMeal:-1,archive:0,reel:0,voiceChoice:0}}
 function validMp(g){
  const steps=[0,1,3,7,15],done=(mask,choice,n)=>steps.includes(mask)&&(!mask||g.reports>=n-1)&&[0,1,2].includes(choice)&&!!choice===(mask===15)&&!!choice===(g.reports>=n)
  const count=(i,bit)=>g.errands&bit?3:g.side===i?Math.max(0,g.progress-1):0
- return done(g.funder,g.verdict,21)&&done(g.budget,g.funding,22)&&
+ return archiveValid(g)&&done(g.funder,g.verdict,21)&&done(g.budget,g.funding,22)&&
  typeof g.frames==='string'&&/^[PE]{0,3}$/.test(g.frames)&&g.frames.length===count(27,mpPhotos)&&g.frames[1]!=='P'&&
  typeof g.guests==='string'&&/^[AB]{0,3}$/.test(g.guests)&&g.guests.length===count(28,mpDinner)&&
  Number.isInteger(g.lastMeal)&&(g.errands&mpDinner?g.lastMeal>=0&&g.lastMeal<=mpMonth(g):g.lastMeal===-1)
 }
 function mpLabel(i){
+ if(i===2&&game.reports>=22)return L('Arquivo · Elisa','Archive · Elisa')
  return ['Dário',L('Acta','Minutes'),L('Cabine','Booth'),L('Reunião','Meeting'),'Irene Vale',L('Terminal','Terminal'),'','','Íris',L('Padaria','Bakery'),L('Jardim','Garden'),L('Revisora','Inspector'),'Tomás',L('Mercado','Market'),L('Mesa','Table'),L('Chapa · Baixa','Bus · Downtown'),L('Chapa · Estação','Bus · Station')][i]
 }
 const mpStage=mask=>[0,1,3,7].indexOf(mask)
@@ -54,6 +55,8 @@ function mpReplay(){
 }
 function mpEnter(i,local=false){
  if(local)return show((game.side===27?['mpBrief','mpAsk','mpAsk','mpAsk','mpHang']:['mpChef','mpCall','mpCall','mpCall','mpSet'])[game.progress])
+ if(i===2&&game.reports>=22)return show('mpArchive')
+ if(i===13)return show('mpBanca')
  if(i>=15)return show('mpStop')
  if(i===4)mpDifference=''
  if(i<=4)return show('mpLead')
@@ -70,13 +73,15 @@ function mpPage(n){
  if(n==='mpAlbum'&&g.errands&mpPhotos)return card(mpJobs()[0][0],L('Exposição na estação','Station exhibition'),mpAlbum())
  if(n==='mpMenu'&&g.errands&mpDinner)return card(mpJobs()[1][0],L('Receitas à mesa','Recipes at the table'),mpFood())
  if(g.area!==23)return ''
+ if(n==='mpArchive'&&g.reports>=22)return archivePage()
+ if(n==='mpBanca')return bancaPage()
  if(n==='mpStop')return card(mpLabel(mpAtStop()),L('Linha azul · Baixa ↔ Estação. A viagem é gratuita.','Blue line · Downtown ↔ Station. Free ride.'),go('ride',L('F · Entrar no chapa','F · Get on'),true))
  if(n==='mpBus')return '<div class="pierShow mpBus"><b>'+L('Linha azul','Blue line')+' · '+mpLabel(mpScene.to)+'</b>'+go('skip',L('F · Chegar já','F · Arrive now'))+'</div>'
  if(n==='mpLead'){
   const i=nearest()
   const extra=i===0&&g.errands&mpPhotos?go('album',mpJobs()[0][0]):''
   if(g.reports<20)return card(mpLabel(i),L('A Lina espera por ti na Matola.','Meet Lina in Matola.'),extra)
-  if(g.reports===22)return card(mpLabel(i),i===4?mpBudgetSummary():mpSummary(),extra)
+  if(g.reports>=22)return card(mpLabel(i),i===4?mpBudgetSummary():mpSummary(),extra)
   if(i!==mpMission(g)[2])return card(mpLabel(i),mpMission(g)[3],extra)
   if(i===0)return card('M29 · Dário',L('«Fui eu que paguei a reportagem da Sara. O último chapa saía antes do fim do turno da minha mãe. Achei que uma só empresa podia garantir a ligação.»','“I paid for Sara’s report. The last minibus left before my mother’s shift ended. I thought one company could guarantee the service.”'),go('record',L('Consultar a acta','Check the minutes'),true)+extra)
   if(i===1)return card(mpLabel(i),proofDetail(0),'<div class="mpTicket"><b>'+L('Acta da Horizonte','Horizonte minutes')+'</b>'+L('04h50 · Abrir a sala<br>05h17 · Entrega de uma mala no pontão<br>05h40 · Reunião','04:50 · Open hall<br>05:17 · Suitcase at the jetty<br>05:40 · Meeting')+'</div><p>'+L('Qual é a hora comum?','Which time appears in both?')+'</p>'+row(...['04h50','05h17','05h40'].map((t,j)=>btn('mp-time'+j,t))))
@@ -112,6 +117,13 @@ function mpAct(a){
  if(a==='album'&&g.errands&mpPhotos)return show('mpAlbum')
  if(a==='menu'&&g.errands&mpDinner)return show('mpMenu')
  if(g.area!==23)return
+ if(mode==='mpArchive')return archiveAction(a)
+ if(a==='eat'&&mode==='mpBanca'&&nearest()===13){
+  if(g.food>=100)return note(L('Já comeste o suficiente.','Already full.'))
+  if(g.coins<15)return note(L('Saldo insuficiente.','Not enough money.'))
+  g.coins-=15;g.food=Math.min(100,g.food+30)
+  return keep('play',bancaDish()+' · −15 MT')
+ }
  if(a==='ride'&&!riding&&!building&&mpAtStop()>=0&&['play','mpStop'].includes(mode))return mpBoard()
  if(a==='skip'&&mode==='mpBus')return show('play')
  if(mode==='mpLead'&&[20,21].includes(g.reports)&&nearest()===mpMission(g)[2]){
