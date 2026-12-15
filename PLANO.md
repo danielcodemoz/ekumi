@@ -132,4 +132,8 @@ A M31 fecha a investigação de Maputo com a Elisa. O mercado serve três pratos
 
 ## 0.33 · O regresso pelo avesso
 
-A M32 liga o terminal de Maputo a Entreáguas. O bilhete conserva as validações e a escolha de transporte. A M33 abre o Acto V com a assembleia em Entreáguas.
+A M32 liga o terminal de Maputo a Entreáguas. O bilhete conserva as validações e a escolha de transporte. 
+
+## 0.34 · A assembleia sem palco
+
+A M33 abre o Acto V em Entreáguas. A M34, «Sete minutos emprestados», liga a assembleia ao relógio da plataforma de Cuamba.

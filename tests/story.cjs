@@ -421,8 +421,25 @@ for(const route23 of [3,4]){
   hit(2,'home32-finish');checkpoint(33);assert(valid(game));assert.equal(game.coins,start32.coins)
   assert(!valid({...game,leg32:2}));assert(!valid({...game,calls32:7}))
   click('book');assert(ui.innerHTML.includes(homeSummary()));click('play')
-  journey(23)
+  const start33=structuredClone(game)
+  for(const k in hall33Defaults())delete start33[k]
+  if(bright&&process.env.SAVE33)fs.writeFileSync(process.env.SAVE33,JSON.stringify(start33))
+  assert(valid(start33)&&start33.order33==='')
+  for(const order of ['123','132','213','231','312','321']){
+   game=structuredClone(start33);show('play');hit(2,'hall33-seat1')
+   hall33Action('seat1');assert.equal(game.order33,'1');click('hall33-undo')
+   for(let n of order)click('hall33-seat'+n)
+   hall33Action('listen');assert.equal(game.heard33,0)
+   for(let i=0;i<3;i++)click('hall33-'+(bright?'call':'file')+i)
+   click('hall33-listen');hall33Action('undo');assert.equal(game.order33,order)
+   assert(!valid({...game,order33:'111'}));assert(!valid({...game,voices33:'000'}))
+   game=JSON.parse(JSON.stringify(game));click('play');hit(2,'hall33-listen');click('hall33-listen')
+   assert.equal(mission()[0],34);assert(ui.innerHTML.includes(hall33Name(order[0])))
+   click('play');click('book');assert(ui.innerHTML.includes(hall33Summary()));click('play')
+  }
+  game=start33;show('play');journey(23)
  }
+ console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')
  console.log('PASS M32 · express, staged, ticket, shaker, two calls, three seats and migration')
 
 
@@ -565,7 +582,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=33;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=34;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
