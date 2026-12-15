@@ -377,7 +377,9 @@ for(const route23 of [3,4]){
  assert.equal(game.voiceChoice,bright?1:2);assert.equal(game.coins,fareBalance)
  assert(!valid({...game,archive:7}));click('book');assert(ui.innerHTML.includes(archiveSummary()));click('play')
  hit(13,null);game.food=87;game.coins=14;mpAct('eat');assert.equal(game.coins,14)
- game.coins=fareBalance+15;click('mp-eat');assert.equal(game.food,100);assert.equal(game.coins,fareBalance)
+ game.coins=fareBalance;const beforeMeal=structuredClone(game)
+ click('mp-eat');assert.equal(game.food,100);assert.equal(game.coins,fareBalance-15)
+ assert.equal(game.spent,beforeMeal.spent+15);assert(valid(JSON.parse(JSON.stringify(game))));game=beforeMeal
  console.log('PASS M31, resume, editorial choice, stall and 0.31 migration')
  hit(8,'l-job26');click('l-follow');hit(8,null,true);click('mp-begin')
  for(const i of [9,10,11]){
