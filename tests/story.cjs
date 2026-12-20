@@ -455,6 +455,23 @@ for(const route23 of [3,4]){
    click('play');click('book');assert(ui.innerHTML.includes(radio34Summary()));click('radio34-open');click('play')
   }
   console.log('PASS M34 · old saves, day, night, archive, live, retries and journal')
+  const start35=structuredClone(game)
+  for(const k in pier35Defaults())delete start35[k]
+  if(bright&&process.env.SAVE35)fs.writeFileSync(process.env.SAVE35,JSON.stringify(start35))
+  assert(valid(start35)&&start35.log35===0)
+  click('book');click('pier35-open');click('pier35-go');assert.equal(game.area,0)
+  hit(0,'pier35-start');hit(2,'pier35-sheet21');assert.equal(game.log35,1)
+  click('pier35-sheet24');assert.equal(game.log35,2);pier35Action('return');assert.equal(game.log35,2)
+  click('play');hit(0,'pier35-return');const ready35=structuredClone(game)
+  for(const choice of ['read','record'])for(const reply of ['defend','question','listen']){
+   game=structuredClone(ready35);show('pier35');click('pier35-'+choice)
+   assert(!valid({...game,log35:1}));assert(!valid({...game,stance35:1}))
+   game=JSON.parse(JSON.stringify(game));click('play');hit(0,'pier35-'+reply)
+   assert.equal(mission()[0],36);assert.equal(game.stance35,['','defend','question','listen'].indexOf(reply))
+   assert(!valid({...game,telling35:0}));click('play');click('book')
+   assert(ui.innerHTML.includes(pier35Summary()));click('pier35-open');click('play')
+  }
+  console.log('PASS M35 · pier, log, wrong time, return, six outcomes and journal')
   game=start33;show('play');journey(23)
  }
  console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')
@@ -600,7 +617,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=35;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=36;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)

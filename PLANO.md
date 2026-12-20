@@ -140,4 +140,8 @@ A M33 abre o Acto V em Entreáguas.
 
 ## 0.35 · Sete minutos emprestados
 
-A rádio liga a assembleia à estação de Cuamba. O depoimento de Ernesto conduz à M35, «O preço da verdade», no cais da Ilha.
+A rádio liga a assembleia à estação de Cuamba. 
+
+## 0.36 · O preço da verdade
+
+A M35 liga o cais e a oficina da Ilha. Segue-se a M36, «O pomar das cartas», com Safina.
