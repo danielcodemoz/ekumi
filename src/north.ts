@@ -54,11 +54,12 @@ function itinerary(){return localizedTrips[+en]??= [
  L('Dário baixa a pasta da Horizonte. «Passei a vida a pensar que ela me tinha deixado ir sozinho.» Da dobra cai um recibo. A mãe pagou duas refeições em Chimoio no dia seguinte. Para quem era a segunda?','Dário lowers his Horizonte folder. “I thought she sent me away alone.” A receipt falls out. His mother paid for two meals in Chimoio the next day. Who was the other one for?')]
 ]}
 const northCities=['Nacala-Porto','Pemba','Montepuez','Cuamba','Lichinga','Gurué','Mocuba','Quelimane','Tete','Chimoio','Dondo','Beira','Vilankulo','Inhambane','Maxixe','Xai-Xai','Chókwè','Matola','Maputo']
-function northDefaults(){return {...windowDefaults(),...lagoonDefaults(),...pierDefaults(),...maxixeDefaults(),...xaiDefaults(),...ckDefaults(),...mtDefaults(),...mpDefaults(),...homeDefaults(),...hall33Defaults(),...radio34Defaults(),reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,beira:0,disc:0,supply:0,session:0,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
+function northDefaults(){return {...windowDefaults(),...lagoonDefaults(),...pierDefaults(),...maxixeDefaults(),...xaiDefaults(),...ckDefaults(),...mtDefaults(),...mpDefaults(),...homeDefaults(),...hall33Defaults(),...radio34Defaults(),...pier35Defaults(),reports:0,notes:0,tete:0,chimoio:0,record:0,dusk:false,beira:0,disc:0,supply:0,session:0,dondo:0,invite:0,jersey:false,best:0,legacy:false}}
 function caseNumber(g){return g.area===23?20:g.area===22?19:g.area===21?18:g.area===20?17:g.area===19?16:g.area===18?15:g.area===17?14:g.area===16?12:g.area===15?11:g.area===14?10:g.area===13&&g.reports>=9?9:g.area-5}
-function marks(g,id=caseNumber(g)+5){return id===28?(g.leg32===4?15:0):id===27?g.archive:id===26?g.budget:id===25?g.funder:id===24?g.stamp:id===23?g.dishes:id===22?g.audit:id===21?g.sealed:id===20?g.scoreCard:id===19?g.glass:id===18?g.proof:id===17?g.beira:id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
+function marks(g,id=caseNumber(g)+5){return id===31?(g.stance35?15:0):id===30?(g.phase34===4?15:0):id===29?(g.heard33===3?15:0):id===28?(g.leg32===4?15:0):id===27?g.archive:id===26?g.budget:id===25?g.funder:id===24?g.stamp:id===23?g.dishes:id===22?g.audit:id===21?g.sealed:id===20?g.scoreCard:id===19?g.glass:id===18?g.proof:id===17?g.beira:id===16?g.dondo:id===15?g.chimoio:id>=13?(g.tete>>>((id-13)*4))&15:(g.notes>>>((id-5)*4))&15}
 function northMission(g){
- if(g.reports===26)return [35,0,0,L('A seguir · O preço da verdade.','Next · The price of truth.')]
+ if(g.reports===27)return [36,1,0,L('A seguir · O pomar das cartas.','Next · The orchard of letters.')]
+ if(g.reports===26)return pier35Goal(g)
  if(g.reports===25)return radio34Goal(g)
  if(g.reports===24)return [33,2,2,g.order33.length<3?L('Distribui as cadeiras no centro comunitário ou em J.','Arrange chairs at the community centre or in J.'):g.voices33.includes('0')?L('Reúne três depoimentos em J.','Collect three accounts in J.'):L('Dá a palavra na assembleia junto da Bina.','Give the floor at the meeting near Bina.')]
  if(g.reports===23)return homeGoal(g)
@@ -185,7 +186,7 @@ function northAct(a){
 }
 function travelDesk(){
  const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].filter(n=>n!==game.area)
- const active=!game.roam&&(game.tracking||m<=34)
+ const active=!game.roam&&(game.tracking||m<=35)
  if(active)dest.sort((x,y)=>Number(y===a)-Number(x===a))
  return panel(region(),homeLink()+'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
