@@ -249,6 +249,7 @@ function coversPlayer(x,z){
  return t>.25&&t<len+.36&&Math.abs((x-game.x)*dz-(z-game.z)*dx)<.62*len
 }
 function footTraffic(dt){
+ if(mode==='play')visible42.setFromProjectionMatrix(projection42.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  const g=game,active=['play','phone','conduct','streetChat','ferry','map','book'].includes(mode)
  for(let i=0;i<cityPeople.length;i++){
   const p=cityPeople[i],w=ways[i]
@@ -257,7 +258,7 @@ function footTraffic(dt){
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
   const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
-  if(dist>(quality===0?14:26)||dist<.86||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
+  if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
@@ -267,6 +268,11 @@ function footTraffic(dt){
   if(p.package.visible)for(const arm of p.arms)arm.rotation.x=-1.04
   if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
   if(near||p===speaker)p.arms[1].rotation.z=.86+.14*sin(t*5)
+  if(p.day.caution>0){
+   p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(g.x-px,g.z-pz),1-Math.exp(-dt*12))
+   p.arms[1].rotation.x=-1.23;p.elbows[1].rotation.x=-.91;p.body.rotation.x=-.13
+   p.express(t,4,false)
+  }
   if(flinch&&p===rebuff)p.body.rotation.x=-.45*sin(flinch*4)
   groundShadow(p)
  }

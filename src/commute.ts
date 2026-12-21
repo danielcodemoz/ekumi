@@ -166,6 +166,7 @@ function localRoutine(p,i,len,dt){
  const working=job===shift
  const pace=[1.02,1.31,.81,1.12][shift]+.05*(i%4)
  if(mode==='play'&&dt){
+  if(yield42(w,len,dt))return w
   w.rest=Math.max(0,w.rest-dt)
   if(!w.rest){
    w.d=clamp(w.d+dt*w.dir*pace,0,len)

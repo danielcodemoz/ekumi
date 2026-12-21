@@ -54,6 +54,65 @@ for(let i=0;i<16;i++){
  assert.equal(k,mesh.count)
 }
 console.log('PASS batched limb colours and transforms, 16 poses')
+game=fresh();show('play');park()
+const legacy42=structuredClone(game)
+delete legacy42.baskets42;delete legacy42.beats42
+assert(valid(legacy42)&&legacy42.baskets42===0&&legacy42.beats42===0)
+assert(!valid({...game,beats42:1<<24})&&!valid({...game,baskets42:-1}))
+assert(!valid({...game,baskets42:1}))
+let visits=0
+const tap=a=>click('rua-'+a)
+function go(k){
+ click('book');tap('guide');tap('find'+k)
+ const q=lead42.q
+ hero.root.visible=false
+ let found=false
+ for(let i=0;i<24;i++){
+  game.x=q.x+1.32*sin(i*pi/12);game.z=q.z+1.32*cos(i*pi/12)
+  if(!free(game.x,game.z)||swimming())continue
+  streetLife40(.02)
+  if(nearbyActions().some(v=>v.id==='rua-near')){found=true;break}
+ }
+ assert(found,'missing host '+game.area+' '+k)
+ act('interact');assert.equal(mode,'round42','interact '+game.area+' '+k)
+ return round42
+}
+function solve(r){
+ if(!r.k){
+  tap('pack');assert(!r.cash)
+  r.want.forEach((n,i)=>{for(let j=0;j<n;j++)tap('fruit'+i)})
+  tap('pack');assert(r.cash)
+  tap('cash1');assert(!r.done);tap('cash0')
+ }else{
+  tap('listen')
+  for(let i=0;i<=r.song.length+1;i++)beatFrame42(100+i*700)
+  assert.equal(r.listen,-1)
+  tap('beat'+(r.song[0]+1)%3);assert(!r.played.length)
+  for(const i of r.song)tap('beat'+i)
+ }
+ assert(r.done&&known42(r.k))
+}
+for(let a=0;a<24;a++){
+ en=a%2===1
+ travel(a);layoutFleet()
+ for(const k of [0,1]){
+  const amount=game.coins
+  const r=go(k)
+  solve(r);assert.equal(game.coins,amount+prize42(k))
+  tap('again');solve(round42);assert.equal(game.coins,amount+prize42(k))
+  click('play');assert.equal(round42,null)
+  act('rua-cash0');assert.equal(game.coins,amount+prize42(k))
+  const copy=JSON.parse(JSON.stringify(game))
+  assert(valid(copy)&&known42(k,copy));visits++
+ }
+}
+assert.equal(visits,48);assert.equal(game.coins,500+24*45);assert.equal(game.reports,0)
+console.log('PASS 48 host challenges, navigation, retry, rewards, validation and PT/EN')
+const w={d:5,lane:[-5,0,10,0],rest:0,dir:1}
+game.x=-.5;game.z=4;game.yaw=0;riding=true;throttle=7
+assert(yield42(w,10,.05)&&w.rest>0&&w.d>5)
+game.z=-5;assert(!yield42(w,10,.05))
+console.log('PASS retreat on approach only')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')
