@@ -526,6 +526,55 @@ for(const route23 of [3,4]){
    if(process.env.SAVE39)fs.writeFileSync(process.env.SAVE39,JSON.stringify(game))
   }
   console.log('PASS M37 + M38 · walking route, free return, migration, interview, all outcomes')
+function testFinale(){
+ const original=structuredClone(game),press=a=>click('end-'+a)
+ assert(valid(original))
+ show('play');hit(2);press('broadcast');assert.equal(game.stage39,0)
+ for(const id of ['ledger','clear','prove'])press(id)
+ for(let n=0;n<3;n++){press('try'+n);for(let i=0;i<3;i++)press('tick')}
+ const heard=structuredClone(game)
+ assert.equal(heard.seen39,7)
+ for(let v=1;v<=3;v++){
+  game=structuredClone(heard);show('end41');press('pick'+(v-1))
+  for(let i=0;i<3;i++)press('term'+i)
+  press('save');game=JSON.parse(JSON.stringify(game));assert(valid(game))
+  hit(2);press('check');press('ratify');assert.equal(game.vote39,v)
+  assert(!valid({...game,terms39:3}));assert.equal(mission()[0],40)
+  const voted=structuredClone(game)
+  for(const trip of ['direct','stages']){
+   game=structuredClone(voted);relight();show('play');hit(5,'end-'+trip)
+   if(trip==='stages'){hit(5,'end-next');hit(5,'end-next')}
+   assert.equal(game.area,13)
+   hit(0);assert(film41())
+   if(process.env.ARRIVE41)fs.writeFileSync(process.env.ARRIVE41,JSON.stringify(game))
+   press('stamp');assert.equal(game.dayMinute,317);press('return')
+   assert.equal(game.dayMinute,318);assert.equal(game.coins,voted.coins)
+   assert(!valid({...game,arrival40:false}))
+   const arrived=structuredClone(game)
+   for(const photo of ['together','behind','private']){
+    game=structuredClone(arrived);show('end41');press(photo);assert.equal(mission()[0],41)
+    assert.equal(film41(),photo!=='private');assert(!valid({...game,vote39:0}))
+    press('credits');press('open')
+   }
+  }
+  press('home');press('home2');assert.equal(game.area,2)
+  for(let j=0;j<2;j++){
+   const money=game.coins
+   click('book');press('open');press('service');press('work')
+   if(v===3){assert.equal(game.area,8);hit(5,'end-deliver');assert.equal(game.coins,money)}
+   assert.equal(game.area,[0,4,13,23][v]);hit(5,'end-deliver')
+   act('end-deliver');assert.equal(game.loads41,j+1);assert.equal(game.coins-money,[0,65,75,j?70:75][v])
+   click('play')
+  }
+  assert(valid(game));assert.equal(game.order41,0)
+  if(process.env.SAVE40)fs.writeFileSync(process.env.SAVE40,JSON.stringify(game))
+ }
+ game=original;relight();show('play')
+ console.log('PASS M39 + M40 · 3 votes, 2 itineraries, 3 memories, postgame, fees and invalid states')
+}
+testFinale()
+
+
   game=start33;show('play');journey(23)
  }
  console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')

@@ -1,6 +1,10 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.40.1 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.41 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.41 · Às 05h18
+
+A M39 reúne a assembleia junto da Bina em Entreáguas. Compara três serviços, escolhe uma proposta e confirma o acordo. Na M40, acompanha a passageira desde o cais até Tete. O bilhete é gratuito em ambos os percursos. Depois, abre J para escolher uma base, viajar ou trabalhar no serviço que elegeste. As partidas antigas são compatíveis.
 
 ## 0.40.1 · Vozes da rua
 

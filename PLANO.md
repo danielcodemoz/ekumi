@@ -152,4 +152,4 @@ A M36 reúne Safina, as cartas e a reparação na Baía do Pomar.
 
 ## 0.40 · Vozes da rua
 
-M37 liga a Baía, a Ilha e Entreáguas. M38 abre a cabine dois. Segue-se a M39, «A estação de todos».
+M37 liga a Baía, a Ilha e Entreáguas. M38 abre a cabine dois. A M39 decide o serviço de transporte. A M40 encerra o Acto V com a entrega da mala em Tete. A exploração, as entregas e as actividades secundárias continuam disponíveis.

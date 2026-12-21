@@ -2,7 +2,9 @@
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>38)return L('A M39 começa em Entreáguas na próxima edição.','M39 starts in Entreáguas in the next edition.')
+ if(m>40)return L('No diário podes voltar à rede de transportes e escolher onde viver.','Open your journal for transport jobs and a choice of home.')
+ if(m===40)return L('A vaga é gratuita. Usa E em cada paragem.','The seat is free. Use E at each stop.')
+ if(m===39)return L('Testa os três serviços e confirma as garantias na praça.','Test the three services and confirm the safeguards at the square.')
  if(m===38)return L('Leva o desenho da torre à cabine dois. Faz as três perguntas e lê ou ouve a fita integral.','Bring the drawing to booth two. Ask all three questions and read or listen to the tape.')
  if(m===37)return L('Abre J e escolhe M37. Segue as etapas com E. Garante o regresso gratuito.','Open J and choose M37. Use E at each stop. Keep the free trip back.')
  if(m===36)return L('Abre J para viajar à Baía do Pomar. Usa E junto da Safina e procura as cartas sem resposta.','Open J to reach Orchard Bay. Use E near Safina to find unanswered letters.')
@@ -37,8 +39,8 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>38
- return '<div class="current"><strong>'+ (finished?L('Acto V · Entreáguas','Act V · Entreáguas'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
+ const g=game,[m,a,i,goal]=mission(),finished=m>40
+ return '<div class="current"><strong>'+ (finished?L('Campanha concluída','Campaign complete'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
  (m===6&&g.blue?btn('oldBlue',L('Consultar o desenho','Check sketch'),'gold full'):'')+
