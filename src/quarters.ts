@@ -246,7 +246,7 @@ function layWalks(a){
 }
 // Keep the view clear in third person, especially when backing into a crowd.
 function coversPlayer(x,z){
- if(!hero.root.visible||game.first||building)return false
+ if((!hero.root.visible&&motor!==3)||game.first||building)return false
  const dx=camera.position.x-game.x,dz=camera.position.z-game.z
  const len=Math.hypot(dx,dz)
  if(len<.1)return false

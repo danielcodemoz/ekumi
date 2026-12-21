@@ -33,10 +33,10 @@ function valid(g:Game){
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
-let en=false,quality=1,sound=true,peace44=false,meter44=false
-try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
+let en=false,quality=1,sound=true,peace44=false,meter44=false,steady45=false,read45=false,lookRate45=1
+try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;steady45=!!prefs.steady45;read45=!!prefs.read45;lookRate45=[.6,1,1.45].includes(prefs.lookRate45)?prefs.lookRate45:1;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
 const L=(pt:string,english:string)=>en?english:pt
-function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
+function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44,steady45,read45,lookRate45}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
 function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=()=>res(request.result);request.onerror=()=>rej(request.error)})}
 // One recovery copy per browser slot. A read error is not an empty save.
 // IndexedDB commits both versions together and detects stale tabs.

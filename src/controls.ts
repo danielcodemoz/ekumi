@@ -12,6 +12,7 @@ function fit(){
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
  coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.needsUpdate=true
+ if(hero&&mode==='pause'&&!document.hidden)renderer.render(scene,camera)
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
@@ -108,13 +109,16 @@ addEventListener('keydown',e=>{
  }
 })
 addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',()=>{cancelMotion();if(['play','build'].includes(mode))save()})
+addEventListener('blur',suspend44)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend44()})
-setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
-addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
+setInterval(()=>{if(!document.hidden&&['play','build'].includes(mode))save()},60000)
+addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play'&&!game.first&&!e.ctrlKey){
+ const unit=e.deltaMode===1?24:e.deltaMode===2?300:1
+ zoomGoal45=clamp(zoomGoal45+e.deltaY*unit*.004,2.6,7.8)
+}})
 addEventListener('pointerdown',e=>{
  const pedal=e.target.closest('#brake')
- if(pedal){pedalId=e.pointerId;pedal.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(pedal){if(pedalId!==null)return;pedalId=e.pointerId;pedal.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(e.target.closest('button,section'))return
  if(mode==='play'&&envelope.visible&&nearPaper()&&e.target===renderer.domElement){
   const ndc=v.copy(envelope.position).project(camera)
@@ -122,7 +126,7 @@ addEventListener('pointerdown',e=>{
  }
  if(building&&mode==='play'&&e.button===1){e.preventDefault();return builderAction('copy')}
  if(building&&mode==='play'&&e.button===2){changeBlock(true);return}
- if(e.target.closest('#stick')){stickId=e.pointerId;readStick(e);by('stick').setPointerCapture(e.pointerId);return}
+ if(e.target.closest('#stick')){if(stickId!==null)return;stickId=e.pointerId;readStick(e);by('stick').setPointerCapture(e.pointerId);return}
  if(mode==='build'&&e.target===renderer.domElement&&e.button===0){
   if(!game.parts){
    const ray=new T.Raycaster()
@@ -133,12 +137,12 @@ addEventListener('pointerdown',e=>{
    }else return
   }
   editBuild('put')
- }else if(mode==='play'||mode==='create')drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0}
+ }else if(!drag&&(mode==='play'||mode==='create'))drag={id:e.pointerId,x:e.clientX,y:e.clientY,total:0}
 })
 addEventListener('pointermove',e=>{
  if(e.pointerId===stickId&&by('stick'))readStick(e)
  if(!drag||drag.id!==e.pointerId)return
- if(mode==='play'){const delta=(e.clientX-drag.x)*.007;if(riding)lookAside=clamp(lookAside+delta,-2.7,2.7);else game.yaw+=delta;tilt=clamp(tilt+(e.clientY-drag.y)*.004,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
+ if(mode==='play'){const delta=(e.clientX-drag.x)*.007*lookRate45;if(riding)lookAside=clamp(lookAside+delta,-2.7,2.7);else game.yaw+=delta;tilt=clamp(tilt+(e.clientY-drag.y)*.004*lookRate45,building||game.first?-1.34:-.05,building||game.first?1.46:.9);drag.total+=Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)}
  if(mode==='create')createRot+=(e.clientX-drag.x)*.015
  drag.x=e.clientX;drag.y=e.clientY
 })
@@ -247,25 +251,91 @@ function updateHints(){
  const near=nearest(),el=by('prompt'),pin=by('pin'),i=destination(),[x,z]=locations()[i]
  if(!el)return
  if(!building)refreshActions(near)
- const corner=route.length>2&&route.slice(1,-1).find(([u,w])=>Math.hypot(u-game.x,w-game.z)>1.55)
- const [u,w]=corner||[x,z]
- v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
- let on=v.z<1&&Math.abs(v.x)<.92&&Math.abs(v.y)<.83
- if(on){
-  pin.style.left=(v.x+1)*50+'%';pin.style.top=(1-v.y)*50+'%';pin.style.fontSize='1.82em'
-  pin.textContent=corner?'◇':'◆'
- }else{
-  pin.style.left='46%';pin.style.top='24%';pin.style.fontSize='1em'
-  pin.textContent=(Math.sin(Math.atan2(u-game.x,game.z-w)-game.yaw)<0?'◀ ':'▶ ')+label(i)
+ const off=!guided44()||near===i||building||!!houseLight()
+ if(pin.hidden!==off)pin.hidden=off
+ if(!off){
+  let u=x,w=z,corner=false
+  for(let j=1;j<route.length-1;j++){
+   const p=route[j]
+   if((p[0]-game.x)**2+(p[1]-game.z)**2>2.4025){u=p[0];w=p[1];corner=true;break}
+  }
+  v.set(u,corner?1.52:i===1?3.8:2.8,w).project(camera)
+  const on=v.z>=-1&&v.z<1&&Math.abs(v.x)<.88&&Math.abs(v.y)<.76
+  const kind=on?corner?'bend':'goal':'edge'
+  if(pin.dataset.kind!==kind)pin.dataset.kind=kind
+  // Screen edges follow the actual view, including looking sideways in a vehicle.
+  const right=(u-game.x)*camera.matrixWorld.elements[0]+(w-game.z)*camera.matrixWorld.elements[2]
+  const left=on?Math.round((v.x+1)*500)/10:50
+  const top=on?Math.round((1-v.y)*500)/10:32
+  const text=on?(corner?'◇':'◆'):(right<0?'◀ ':'▶ ')+label(i)
+  if(pin.textContent!==text)pin.textContent=text
+  if(pin.style.left!==left+'%')pin.style.left=left+'%'
+  if(pin.style.top!==top+'%')pin.style.top=top+'%'
  }
  const depth=by('depth')
  if(depth)depth.hidden=!swimming()
  const leap=by('jumpKey')
  if(leap)leap.hidden=swimming()||riding
- pin.hidden=!game.tracking&&game.reports===32&&!game.order41&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
+// A camera boom against expanded boxes. Each wall is tested once, regardless of zoom.
+// The first-person view never casts a ray behind the player.
+let zoomGoal45=5.15,eyeDeck45=0,eyeArea45=-1,eyeX45=0,eyeZ45=0
+function boom45(x,z,ax,az,y,slope,reach){
+ const ix=Math.abs(ax)<1e-8?0:1/ax,iz=Math.abs(az)<1e-8?0:1/az
+ function box(cx,cz,w,d,h){
+  const dx=cx-x,dz=cz-z
+  if(Math.abs(dx)>w+reach||Math.abs(dz)>d+reach)return
+  let a=.36,b=reach
+  if(ix){
+   const near=(dx-(ix>0?w:-w))*ix,far=(dx+(ix>0?w:-w))*ix
+   a=Math.max(a,near);b=Math.min(b,far)
+  }else if(Math.abs(dx)>w)return
+  if(a>b)return
+  if(iz){
+   const near=(dz-(iz>0?d:-d))*iz,far=(dz+(iz>0?d:-d))*iz
+   a=Math.max(a,near);b=Math.min(b,far)
+  }else if(Math.abs(dz)>d)return
+  if(a>b||y+slope*(slope<0?b:a)>h+.12)return
+  if(slope<0&&y+slope*a>h+.12)a=(h+.12-y)/slope
+  reach=Math.max(.32,a-.055)
+ }
+ for(const o of streetWalls)box(o[0],o[1],o[2]*.5+.26,o[3]*.5+.26,Infinity)
+ for(const o of blockers)if(!o.walker45)box(o.x,o.z,o.w*.5+.23,o.d*.5+.23,o.h)
+ if(game.parts)box(game.hx,game.hz,2.22,2.22,Infinity)
+ if(busy.size)for(let n=.36;n<reach;n+=.16){
+  if(occupied(x+ax*n,z+az*n)){reach=Math.max(.32,n-.16);break}
+ }
+ return reach
+}
+function playerCamera45(g,deck,dt){
+ if(!drag)lookAside*=Math.exp(-dt*6)
+ const gaze=g.yaw+lookAside,ax=-sin(gaze),az=cos(gaze)
+ const snap=eyeArea45!==g.area||dt<=0||Math.abs(eyeX45-g.x)+Math.abs(eyeZ45-g.z)>2.5
+ eyeArea45=g.area;eyeX45=g.x;eyeZ45=g.z
+ eyeDeck45=snap||building?deck:deck+(eyeDeck45-deck)*Math.exp(-dt*(steady45?9:16))
+ const base=eyeDeck45
+ zoom+= (zoomGoal45-zoom)*(-Math.expm1(-dt*11))
+ if(g.first||building){
+  armLength=0;hero.root.visible=false
+  const eye=base+(motor===3?1.46:1.78)+jump+(steady45||riding||building?0:.023*walkMix*sin(step*2))
+  camera.position.set(g.x,eye,g.z)
+  camera.lookAt(g.x-ax*cos(tilt),eye-sin(tilt),g.z-az*cos(tilt))
+  return
+ }
+ const slope=Math.tan(tilt),follow=steady45?0:chase
+ let len=(zoom+follow*1.55+(motor===3?.82:0))*cos(tilt)
+ if([14,15].includes(g.area)&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,slope))
+ len=boom45(g.x,g.z,ax,az,base+1.43,slope,len)
+ // A wall must retract the camera immediately. Only soften the return.
+ armLength=!snap&&armLength&&armLength<len?len+(armLength-len)*Math.exp(-dt*(steady45?5:9)):len
+ len=armLength
+ hero.root.visible=len>1.95&&motor!==3
+ camera.position.set(g.x+ax*len,base+1.43+len*slope,g.z+az*len)
+ camera.lookAt(g.x-ax*(1.9+follow),base+1.16,g.z-az*(1.9+follow))
+ if(motor===3&&len<1.9)auto.visible=false
+}
 function advance(dt){
  const g=game
  const [fy,rx]=riding?vehicleStick(joyY,joyX):[joyY,joyX]
@@ -303,29 +373,7 @@ function advance(dt){
  if(riding)hero.root.rotation.y=pi-g.yaw
  cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
  hero.spot.scale.setScalar(1-jump*.25)
- if(!drag)lookAside*=Math.exp(-dt*6)
- const gaze=g.yaw+lookAside
- let len=(zoom+chase*1.55+(motor===3?.82:0))*cos(tilt),ax=-sin(gaze),az=cos(gaze)
- if([14,15].includes(g.area)&&isRoom(g.x,g.z))len=Math.min(len,2.85/Math.max(.7,Math.tan(tilt)))
- // Pull the camera forward rather than passing through a house.
- for(let n=.65;n<len;n+=.19){
-  let x=g.x+ax*n,z=g.z+az*n
-  if(streetBlocked(x,z)||blockers.some(o=>o.h>1.5+n*Math.tan(tilt)&&Math.abs(x-o.x)<o.w*.5+.2&&Math.abs(z-o.z)<o.d*.5+.21)||
-     occupied(x,z)||(g.parts&&Math.abs(x-g.hx)<2.22&&Math.abs(z-g.hz)<2.22)){len=Math.max(.53,n-.22);break}
- }
- // Retract immediately near a wall, ease back out after clearing it.
- armLength=armLength&&armLength<len?len+(armLength-len)*Math.exp(-dt*9):len
- len=armLength
- hero.root.visible=len>1.95&&motor!==3
- camera.position.set(g.x+ax*len,deck+1.43+len*Math.tan(tilt),g.z+az*len)
- camera.lookAt(g.x-ax*(1.9+chase),deck+1.16,g.z-az*(1.9+chase))
- if(motor===3&&len<1.9)auto.visible=false
- if(g.first||building){
-  hero.root.visible=false
-  const eye=deck+(motor===3?1.46:1.78)+jump+(riding?0:.023*walkMix*sin(step*2))
-  camera.position.set(g.x,eye,g.z)
-  camera.lookAt(g.x+sin(gaze)*cos(tilt),eye-sin(tilt),g.z-cos(gaze)*cos(tilt))
- }
+ playerCamera45(g,deck,dt)
  waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
 let count44=0,since44=0
@@ -353,7 +401,7 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
 renderer.domElement.addEventListener('webglcontextrestored',()=>{viewport44=null;fit();lastTime=0;note(L('Gráficos recuperados','Graphics restored'))})
 function frame(ms){
  requestAnimationFrame(frame)
- if(!hero||['boot','title','settings','slots','previous44','credits'].includes(mode)||document.hidden){lastTime=ms;return}
+ if(!hero||['boot','title','settings','slots','previous44','credits','pause'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false

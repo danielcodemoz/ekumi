@@ -86,6 +86,7 @@ function cancelMotion(){
 }
 function readStick(e){
  const node=by('stick'),box=node.getBoundingClientRect()
+ if(!box.width||!box.height){joyX=joyY=0;return}
  const x=e.clientX-box.left-box.width/2,y=box.top+box.height/2-e.clientY
  const len=Math.hypot(x,y),scale=clamp((len/box.width-.055)/.31,0,1)/Math.max(.01,len)
  joyX=x*scale;joyY=y*scale
@@ -157,5 +158,11 @@ function vehiclePose(dt,speed,r){
   hero.body.rotation.z=bicycle.rotation.z=banking
  }
  const out=by('speedo')
- if(out){out.hidden=!riding;if(riding)out.textContent=(braking()?L('Travão · ','Brake · '):throttle<-.01?'R · ':'')+Math.round(speed*3.6)+' km/h'}
+ if(out){
+  if(out.hidden===riding)out.hidden=!riding
+  if(riding){
+   const value=(braking()?L('Travão · ','Brake · '):throttle<-.01?'R · ':'')+Math.round(speed*3.6)+' km/h'
+   if(out.textContent!==value)out.textContent=value
+  }
+ }
 }
