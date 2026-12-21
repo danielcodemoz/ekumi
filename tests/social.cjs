@@ -33,6 +33,27 @@ assert.equal(notice40.kind,2);streetLife40(.02)
 notice40=null;game.seconds+=12;game.z+=1.23;hero.root.visible=false;riding=true;throttle=6;game.yaw=0;streetLife40(.02)
 assert.equal(notice40.kind,0)
 console.log('PASS street vendor, dialogue, donation, warning, driver reaction')
+const actor=q.p,mesh=actor.body.children.find(o=>o.isInstancedMesh&&o.instanceMatrix.usage===T.DynamicDrawUsage)
+assert(mesh)
+const old=new T.Matrix4(),now=new T.Matrix4(),a=new T.Color(),bcol=new T.Color()
+for(let i=0;i<16;i++){
+ actor.root.visible=true;actor.root.rotation.y=i*.3
+ actor.pose(i*.8,.92,i%2,0,i*.5)
+ actor.root.updateMatrixWorld(true)
+ let k=0
+ for(const group of [...actor.arms,...actor.legs])group.traverse(o=>{
+  if(!o.isInstancedMesh)return
+  assert(!o.visible)
+  for(let j=0;j<o.count;j++){
+   o.getMatrixAt(j,old);old.premultiply(o.matrixWorld)
+   mesh.getMatrixAt(k,now);now.premultiply(mesh.matrixWorld)
+   assert(old.elements.every((x,t)=>Math.abs(x-now.elements[t])<.00001))
+   o.getColorAt(j,a);mesh.getColorAt(k,bcol);assert(a.equals(bcol));k++
+  }
+ })
+ assert.equal(k,mesh.count)
+}
+console.log('PASS batched limb colours and transforms, 16 poses')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

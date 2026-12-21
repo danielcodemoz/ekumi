@@ -262,3 +262,40 @@ function service40(v,dt){
  if(y>.22)p.shade.visible=p.spot.visible=false
  else p.spot.visible=true
 }
+// Street actors share the same bevelled limb profile. Pack the animated
+// joints into one draw per actor while leaving the face and fabric intact.
+function batchLimbs40(body,arms,legs){
+ const sources=[]
+ let count=0
+ for(const limb of [arms[0],arms[1],legs[0],legs[1]])limb.traverse(o=>{
+  if(o.isInstancedMesh&&o.geometry===soft38&&o.material===mat){
+   sources.push(o);count+=o.count;o.visible=false
+  }
+ })
+ if(!count)return
+ const batch=new T.InstancedMesh(soft38,mat,count)
+ batch.receiveShadow=true
+ batch.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.72)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ const inverse=new T.Matrix4(),joint=new T.Matrix4(),part=new T.Matrix4()
+ let k=0
+ for(const o of sources)for(let j=0;j<o.count;j++){
+  o.getColorAt(j,color);batch.setColorAt(k++,color)
+ }
+ body.add(batch)
+ const update=body.updateMatrixWorld
+ body.updateMatrixWorld=function(force){
+  update.call(this,force)
+  if(!this.parent?.visible||!this.visible)return
+  inverse.copy(this.matrixWorld).invert()
+  let index=0
+  for(const o of sources){
+   joint.multiplyMatrices(inverse,o.matrixWorld)
+   for(let j=0;j<o.count;j++){
+    o.getMatrixAt(j,part);part.premultiply(joint)
+    batch.setMatrixAt(index++,part)
+   }
+  }
+  batch.instanceMatrix.needsUpdate=true
+ }
+}
