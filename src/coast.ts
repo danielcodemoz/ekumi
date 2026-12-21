@@ -76,13 +76,69 @@ function floatHeight(x,z,t){
  return -.34+.084*sin(x*.91+z*.31+t*1.58)+.052*sin(z*1.31-x*.58+t*1.93)+.023*cos(x*2.83+z*1.82-t*1.56)
 }
 const skiffs=boats.map(g=>[g.position.x,g.position.z,g.rotation.y])
-const flock=group()
-for(let i=0;i<5;i++){
- const x=i*1.8,z=i%3*1.4
- for(let k of [-1,1])b(x+k*.28,i*.29,z,.61,.086,.22,white,0,k*.37)
- b(x,i*.29-.08,z,.15,.13,.43,0x9f8574)
+// A single reusable vertex buffer. Wing roots, wrists and tips have different arcs.
+function makeFlock46(){
+ const geom=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(5*18*9),3)
+ positions.setUsage(T.DynamicDrawUsage)
+ geom.setAttribute('position',positions)
+ const colors=new T.BufferAttribute(new Float32Array(positions.array.length),3)
+ for(let i=0;i<colors.count;i++){
+  const face=Math.floor(i/3)%18,wing=face>=6?(face-6)%6:-1
+  const tint=face===4?0xf8a245:face===5||wing===5?0x283541:face===2||face===3||wing===1||wing===4?0xa0b2bc:0xf8eed4
+  const c=new T.Color(tint)
+  colors.setXYZ(i,c.r,c.g,c.b)
+ }
+ geom.setAttribute('color',colors)
+ geom.boundingSphere=new T.Sphere(new T.Vector3(),13)
+ const mesh=new T.Mesh(geom,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}))
+ mesh.visible=false;scene.add(mesh)
+ return mesh
 }
-flush(flock,mat,false)
+const flock=makeFlock46()
+let flightAt46=-1,flightArea46=-1,flightCount46=0
+function flock46(t){
+ const area=game.area,overSea=mode==='sailing'||area<=2||area===5||area===6||area===16||area>=17&&area<=19||area===23
+ const count=quality===0?2:quality===1?4:5
+ flock.visible=(mode==='play'||mode==='sailing'||mode==='phone')&&!submerged&&!building&&sky.material.uniforms.night.value<.63&&storm38.value<.64
+ if(!flock.visible)return
+ const path=t*(overSea?.155:.21)+area*2.3
+ const [cx,cz]=centre(area)
+ const rx=overSea?19:15,rz=overSea?12:10
+ const x=mode==='sailing'?-19:cx,z=mode==='sailing'?22:cz-(area===0?6:area>=5?4:0)
+ flock.position.set(x+rx*cos(path),(overSea?10.3:13.6)+1.08*sin(path*2.6),z+rz*sin(path))
+ flock.rotation.set(-.04*cos(path*2.6),Math.atan2(-rx*sin(path),rz*cos(path)),.16+.055*sin(path*2),'YXZ')
+ flock.scale.setScalar(overSea?1:.72)
+ if(flightArea46===area&&flightCount46===count&&t>=flightAt46&&t-flightAt46<(quality===0?.075:.032))return
+ flightAt46=t;flightArea46=area;flightCount46=count
+ const geometry=flock.geometry,attr=geometry.attributes.position
+ let n=0,dx=0,dy=0,dz=0
+ function point(x,y,z){attr.setXYZ(n++,dx+x,dy+y,dz+z)}
+ for(let i=0;i<count;i++){
+  const a=t*(overSea?8.6:12)+i*1.84
+  const beat=clamp((sin(t*.97+i*1.73)+.31)*1.72,0,1)
+  const side=i%2?1:-1,pair=Math.ceil(i/2)
+  dx=side*pair*2.08+.21*sin(a*.19);dy=i*.28+.18*sin(a*.38)+.04*beat*cos(a)
+  dz=-pair*1.78+.32*cos(a*.24)-i*.27
+  // Keel, back, beak and fan tail.
+  point(0,.09,.29);point(-.11,0,0);point(0,.05,-.33)
+  point(0,.09,.29);point(0,.05,-.33);point(.11,0,0)
+  point(0,.09,.29);point(0,-.11,0);point(-.11,0,0)
+  point(0,.09,.29);point(.11,0,0);point(0,-.11,0)
+  point(0,.09,.26);point(0,.06,.43);point(0,.015,.21)
+  point(0,.02,-.16);point(-.16,.06,-.5);point(.16,.06,-.5)
+  const lift=.16+.24*beat*sin(a),tip=.06+.53*beat*sin(a-.53),span=1-.18*Math.abs(tip)
+  for(let k=-1;k<=1;k+=2){
+   const u=k*.43,v=k*span
+   point(0,.04,.15);point(u,lift,.15);point(u,lift-.045,-.12)
+   point(0,.04,.15);point(u,lift-.045,-.12);point(0,.018,-.18)
+   point(u,lift,.15);point(v*.84,tip,-.03);point(u,lift-.045,-.12)
+   point(v*.84,tip,-.03);point(v*.84,tip-.02,-.18);point(u,lift-.045,-.12)
+   point(u,lift-.045,-.12);point(v*.84,tip-.02,-.18);point(u,lift-.085,-.19)
+   point(v*.84,tip,-.03);point(v,tip-.04,-.25);point(v*.84,tip-.02,-.18)
+  }
+ }
+ geometry.setDrawRange(0,n);attr.needsUpdate=true
+}
 function coast(t){
  tide.value=t
  boats.forEach((g,i)=>{
@@ -90,8 +146,7 @@ function coast(t){
   g.position.set(x+.28*sin(a),floatHeight(x,z,t)-.035,z+.35*cos(a))
   g.rotation.set(.047*cos(a*3.1),angle+.082*sin(a),.054*sin(t*1.5+i))
  })
- flock.position.set(-17+cos(.14*t)*9,8.7+.53*sin(t*1.8),-9+sin(.14*t)*25)
- flock.rotation.y=-.14*t
+ flock46(t)
 }
 // Coral paving with staggered, hand-cut edges.
 const paving=[0xeac291,0xf3d09e,0xffdbad,0xf4c992,0xefd0a4]

@@ -26,16 +26,20 @@ function makePrint39(){
   const mood=i%8,blink=Math.floor(i/8)%3,look=i>=24?4:0
   c.lineCap='round'
   for(let side of [-1,1]){
-   const x=64+side*34,y=52+(mood===7?side:0)
+   const x=64+side*32,y=52+(mood===7?side:0)
    const slope=mood===2?5:mood===4?-5:mood===7?side*3:0
    const brow=y-(mood===3?28:mood===1||mood===5?24:20)
-   curve(ink,6,x-side*14,brow+slope,x,brow-7,x+side*16,brow-slope+1)
+   oval(x,y-3,21,15,'rgba(64,24,30,.115)')
+   curve(ink,5.5,x-side*14,brow+slope,x,brow-7,x+side*16,brow-slope+1)
+   curve('#613426',1.8,x-side*12,brow-2+slope,x,brow-9,x+side*14,brow-slope)
    const h=blink===1?5:mood===3?16:mood===2?9:mood===1?10:12
    if(blink===2)curve(ink,5,x-14,y,x,y+6,x+14,y)
    else{
     oval(x,y,16,h+2,ink);oval(x,y+1,15,h,'#fff5e0')
     const iris=x-side*1.6+look
-    oval(iris,y,10,h+1,'#562820');oval(iris,y-1,7.5,h*.87,'#160f1b')
+    oval(iris,y,10,h+1,'#351c22');oval(iris,y+1,8.8,h*.92,'#78412c')
+    oval(iris,y-1,6.6,h*.78,'#160f1b')
+    oval(iris+3,y+h*.57,1.7,1.4,'#d89960')
     oval(iris-3,y-h*.45,3,2.6,'#fff')
     curve(ink,3.6,x-15,y-h*.37,x,y-h*1.85,x+15,y-h*.37)
    }
@@ -130,13 +134,15 @@ function face39(head,seed){
  let last=-1
  function express(clock,mood=0,talk=false){
   const t=clock+seed*.39
-  const beat=t%(3.17+.13*(seed%9))
+  const period=3.17+.13*(seed%9)
+  const beat=(t+.105*sin(t*.79+seed))%period
   const blink=beat<.045||beat>=.145&&beat<.19?1:beat<.145?2:0
   if(talk){
-   const voice=sin(t*18)+.48*sin(t*29)
-   mood=voice>.42?5:voice>-.61?6:7
+   const voice=sin(t*17+.65*sin(t*3.2))+.46*sin(t*29)
+   const pause=sin(t*3.9)+.37*cos(t*6.2)<-.79
+   mood=pause?7:voice>.42?5:voice>-.61?6:7
   }
-  const index=mood+8*blink+(mood===0&&sin(t*1.6)>.81?24:0)
+  const index=mood+8*blink+((mood===0||mood===7)&&sin(t*1.6+.23*cos(t*2.34))>.81?24:0)
   if(last===index)return
   last=index
   const x=index%8,y=Math.floor(index/8)

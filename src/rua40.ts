@@ -111,7 +111,15 @@ function streetLife40(dt){
  const g=game,t=g.seconds
  // Keep the resident available until the player has finished the conversation.
  if(mode==='quick'||mode==='conduct'||mode==='streetChat'||mode==='round42'){
-  if(mode==='streetChat'&&speaker?.corner40)speaker.express(performance.now()*.001,7,true)
+  if(mode==='streetChat'&&speaker?.corner40){
+   const p=speaker,clock=performance.now()*.001
+   const dx=g.x-p.root.position.x,dz=g.z-p.root.position.z
+   p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),-Math.expm1(-dt*6))
+   p.pose(0,0,0,0,clock,7,true)
+   p.head.rotation.x=.06*sin(clock*5.1)
+   p.arms[0].rotation.x=-.38;p.elbows[0].rotation.x=-.88
+   p.arms[1].rotation.z=.39+.14*sin(clock*4.1);p.elbows[1].rotation.x=-1.22-.37*sin(clock*5.3)
+  }
   return
  }
  const playing=mode==='play'&&!building&&!submerged&&!swimming()
@@ -136,17 +144,23 @@ function streetLife40(dt){
   if(!p.root.visible)continue
   const phase=(t+offset)%14
   const talking=seller?phase>=7&&phase<10.5:side<0?phase<3.2:phase>=3.45&&phase<6.65
+  const start=seller?7:side<0?0:3.45,end=seller?10.5:side<0?3.2:6.65
+  const accent=clamp(Math.min(phase-start,end-phase)*4,0,1)
   const familiar=known42(seller?0:1)&&d<4.4
   const look=seller||d<1.8||familiar
   p.root.rotation.y=faceSmooth(p.root.rotation.y,look?Math.atan2(g.x-x,g.z-z):yaw,1-Math.exp(-dt*6))
   p.pose(0,0,0,0,t+offset+side,score<35?4:talking?1:7,talking)
   if(seller){
    for(let j=0;j<2;j++){p.arms[j].rotation.x=-.35;p.elbows[j].rotation.x=-.89}
-   if(talking){p.arms[1].rotation.x=-.96;p.elbows[1].rotation.x=-1.62;p.arms[1].rotation.z=.69+.15*sin(t*7)}
+   p.arms[1].rotation.x-=.61*accent;p.elbows[1].rotation.x-=.73*accent
+   p.arms[1].rotation.z+=accent*(.6+.15*sin(t*7))
   }else{
-   p.head.rotation.x=(talking?.056:.105)*sin(t*(talking?4:2.5))
-   p.elbows[0].rotation.x=talking?-.98-.31*sin(5*t):-.15
-   p.arms[0].rotation.z=talking?-.37:-.12
+   const listen=side<0?phase-3.45:phase
+   const nod=listen>0&&listen<3.2?Math.max(0,sin(listen*3.1))**4:0
+   p.head.rotation.x=.044*sin(4*t)*accent+.13*nod+.024*sin(2*t)
+   p.elbows[0].rotation.x=-.15-accent*(.83+.31*sin(5*t))
+   p.arms[0].rotation.z=-.12-.25*accent
+   p.head.rotation.z+=side*.058*nod
   }
   if(familiar&&!seller&&phase>10.7&&phase<12.8){
    p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
@@ -285,7 +299,7 @@ function batchLimbs40(body,arms,legs){
  const update=body.updateMatrixWorld
  body.updateMatrixWorld=function(force){
   update.call(this,force)
-  if(!this.parent?.visible||!this.visible)return
+  if(!this.parent?.visible||!this.visible||this.userData.hold46)return
   inverse.copy(this.matrixWorld).invert()
   let index=0
   for(const o of sources){
