@@ -144,4 +144,8 @@ A rádio liga a assembleia à estação de Cuamba.
 
 ## 0.36 · O preço da verdade
 
-A M35 liga o cais e a oficina da Ilha. Segue-se a M36, «O pomar das cartas», com Safina.
+A M35 liga o cais e a oficina da Ilha. 
+
+## 0.37 · O pomar das cartas
+
+A M36 reúne Safina, as cartas e a reparação na Baía do Pomar. A M37 será «Uma rota antes do voto».

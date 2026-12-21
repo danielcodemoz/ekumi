@@ -472,6 +472,25 @@ for(const route23 of [3,4]){
    assert(ui.innerHTML.includes(pier35Summary()));click('pier35-open');click('play')
   }
   console.log('PASS M35 · pier, log, wrong time, return, six outcomes and journal')
+  const start36=structuredClone(game)
+  for(const k in mail36Defaults())delete start36[k]
+  if(bright&&process.env.SAVE36)fs.writeFileSync(process.env.SAVE36,JSON.stringify(start36))
+  assert(valid(start36)&&start36.sorted36===0)
+  game=start36;click('book');click('mail36-open');click('mail36-go');assert.equal(game.area,1)
+  hit(0,'mail36-waiting');assert.equal(game.sorted36,0)
+  for(const answer of ['answered','waiting','waiting','answered'])click('mail36-'+answer)
+  const ready36=structuredClone(game)
+  for(const family of ['pier','lagoon'])for(const page of ['copy','original'])for(const aid of ['trip','bench','notice']){
+   game=structuredClone(ready36);show('mail36');click('mail36-'+family);click('mail36-'+page)
+   assert(!valid({...game,sorted36:1}));assert(!valid({...game,aid36:1}))
+   game=JSON.parse(JSON.stringify(game));click('play');hit(0,'mail36-'+aid)
+   assert.equal(mission()[0],37);assert.equal(game.aid36,['','trip','bench','notice'].indexOf(aid))
+   assert(!valid({...game,page36:0}));assert(orchardGifts[game.aid36-1].visible)
+   click('play');click('book');assert(ui.innerHTML.includes(mail36Summary()))
+   click('mail36-open');click('mail36-review');click('mail36-open');click('play')
+   travel(0);assert(!orchardGifts.some(o=>o.visible));travel(1);assert(orchardGifts[game.aid36-1].visible)
+  }
+  console.log('PASS M36 · 12 combinations, letter, journal, return and 3D result')
   game=start33;show('play');journey(23)
  }
  console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')
@@ -617,7 +636,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=36;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=37;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)
