@@ -61,8 +61,8 @@ function fieldUse(){
 function neighbours(){
  if(riding||building||swimming())return
  let best,d=2.18
- for(const p of people.concat(cityPeople)){
-  if(!p.root.visible&&cityPeople.includes(p))continue
+ for(const p of people.concat(cityPeople,cast40)){
+  if(!p.root.visible&&(cityPeople.includes(p)||cast40.includes(p)))continue
   const {x,z}=p.root.position,dist=Math.hypot(x-game.x,z-game.z)
   if(dist<d){best=p;d=dist}
  }
@@ -91,6 +91,7 @@ function social(a){
  }else{
   rebuff=p;flinch=.78;swing=.37;noiseHit(.12,.07,620)
  }
+ react40(p,a==='give'?1:2)
  g.conduct=clamp(score+(a==='give'?5:-12),0,100)-50-respect()
  return keep('play',a==='give'?L('Obrigado! Vamos reparar o banco da praça.','Thank you! We can mend the bench in the square.'):L('Ei! Afasta-te de mim.','Hey! Stay away from me.'))
 }

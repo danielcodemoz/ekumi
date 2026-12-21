@@ -191,7 +191,7 @@ function dressStreets(){
 const ways=[],cityPeople=[]
 function layWalks(a){
  const [cx,cz]=centre(a)
- ways.length=0
+ ways.length=0;placeCorners40(a)
  for(const p of cityPeople)p.root.visible=p.shade.visible=false
  if(mode==='create')return
  const prior=riding;riding=false
@@ -237,7 +237,7 @@ function layWalks(a){
   flush(parcel,mat,false);p.package=parcel;parcel.visible=false
   cityPeople.push(p)
  }
- footTraffic(0)
+ placeCorners40(a);footTraffic(0)
 }
 // Keep the view clear in third person, especially when backing into a crowd.
 function coversPlayer(x,z){
@@ -258,6 +258,7 @@ function footTraffic(dt){
   const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   if(dist>(quality===0?14:26)||dist<.86||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
+  if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face

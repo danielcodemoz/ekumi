@@ -36,6 +36,7 @@ function layoutFleet(){
    if(place(tx+(inlandBay?-7-d:side),tz+(inlandBay?side:-(g.area===0?9:3)-d),inlandBay?-pi/2:0))break outer
   }
  }
+ if(corners40.some(q=>spots.some(([x,z])=>Math.hypot(q.x-x,q.z-z)<1.85)))placeCorners40(g.area)
 }
 function nearestRide(){
  let best=2.85,found=0

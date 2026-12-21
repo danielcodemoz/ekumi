@@ -24,7 +24,7 @@ function minibus(i){
  for(let j of [-1,1])b(j*.55,.79,-1.76,.21,.33,.08,0xff6c22)
  const stop=flush(root,mat,false);stop.visible=false
  root.visible=false
- return {model:root,stop}
+ return {model:root,stop,...busKit40(root,paint)}
 }
 function roadPose(r,s){
  const {x,z,dx,dz,len,radius}=r,half=len+pi*radius,dir=s<half?1:-1,d=s%half
@@ -33,7 +33,7 @@ function roadPose(r,s){
  return [x+u*dx+v*dz,z+u*dz-v*dx,Math.atan2(dx,dz)-angle+(dir<0?pi:0)]
 }
 function planTraffic(a){
- for(const v of cityFleet)v.model.visible=v.compact.visible=false
+ for(const v of cityFleet){v.model.visible=v.compact.visible=false;if(v.passenger)v.passenger.root.visible=v.passenger.shade.visible=false}
  traffic.length=0;muteStreet()
  if(mode==='create'||a!==game.area)return
  const [cx,cz]=centre(a)
@@ -67,6 +67,7 @@ function planTraffic(a){
    const s=(.29+i/count)*span%span,[px,pz,yaw]=roadPose(path,s)
    model.position.set(px,.064,pz);model.rotation.y=yaw
    traffic.push({model,stop:v.stop,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
+   if(model===v.model)busRoute40(traffic[k],v,k,a)
   }
  }
  if(a<2){
@@ -124,17 +125,23 @@ function streetCycle(dt){
  for(let v of traffic){
   const {path,span}=v,half=span*.5,phase=v.s%half
   const turn=phase>path.len-.75
-  const desired=v.pause>0||trafficBlocked(v)?0:turn?1.21:v.cruise
+  const bus=v.bus40
+  const left=bus?((bus.next.s-v.s+span)%span||span):Infinity
+  const braking=left<1.42?Math.sqrt(10*left):v.cruise
+  const desired=bus?.boarding||v.pause>0||trafficBlocked(v)?0:turn?1.21:Math.min(v.cruise,braking)
   v.pause=Math.max(0,v.pause-dt)
   v.speed+=clamp(desired-v.speed,-dt*7.8,dt*2.7)
   const prev=v.s
-  v.s=(v.s+dt*v.speed)%span
+  if(bus&&!bus.boarding&&dt>0&&left<=dt*v.speed+.002){
+   v.s=bus.next.s;v.speed=0;bus.boarding=.001
+  }else v.s=(v.s+dt*v.speed)%span
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
   v.model.position.set(v.x,.07+.011*sin(v.s*6),v.z);v.model.rotation.y=v.yaw
   v.stop.visible=desired===0
   const d=Math.hypot(game.x-v.x,game.z-v.z)
   v.model.visible=d<(quality===0?25:45)&&!coversPlayer(v.x,v.z)&&!submerged&&d>.89
+  if(bus)service40(v,dt)
   if(d<range){range=d;nearestCar=v}
  }
  passingSound(nearestCar,range)
