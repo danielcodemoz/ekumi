@@ -1032,7 +1032,7 @@ function gesture40(p,t,kind,dt){
 function streetLife40(dt){
  const g=game,t=g.seconds
  // Keep the resident available until the player has finished the conversation.
- if(mode==='conduct'||mode==='streetChat'||mode==='round42'){
+ if(mode==='quick'||mode==='conduct'||mode==='streetChat'||mode==='round42'){
   if(mode==='streetChat'&&speaker?.corner40)speaker.express(performance.now()*.001,7,true)
   return
  }
@@ -2016,7 +2016,7 @@ function riverFrame41(t){
 const fresh=()     =>({...extraState(),...storyState(),...northDefaults(),...lifeDefaults(),...dailyDefaults(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
 function valid(g     ){
  // Old saves can be in transit with both baskets already loaded.
- if(!g||typeof g!=='object')return false
+ if(!g||typeof g!=='object'||Array.isArray(g))return false
  for(const [k,v] of Object.entries(extraState()))if(g[k]===undefined)g[k]=v
  if(![g.postcards,g.exhibitA,g.exhibitB].every(n=>Number.isInteger(n)&&n>=0&&n<=16777215)||(g.postcards&~(g.exhibitA&g.exhibitB)))return false
  const fromIsland=g.area===undefined
@@ -2035,6 +2035,7 @@ function valid(g     ){
  if(g.cargo){g.request=false;g.harvest=0}
  if(!g.request&&g.harvest!==0||g.answer&&!g.jobs)return false
  if(!Array.isArray(g.blocks)||g.blocks.length>1000||!g.blocks.every(goodBlock))return false
+ if(new Set(g.blocks.map(p=>p[0]+','+p[1]+','+p[2])).size!==g.blocks.length)return false
  if(![g.request,g.first,g.roam].every(v=>typeof v==='boolean'))return false
  if(!Number.isInteger(g.harvest)||g.harvest<0||g.harvest>2)return false
  for(const v of [g.catchCount,g.beach])if(!Number.isSafeInteger(v)||v<0||v>1000000)return false
@@ -2045,37 +2046,123 @@ function valid(g     ){
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
-let en=false,quality=1,sound=true
-try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
+let en=false,quality=1,sound=true,peace44=false,meter44=false
+try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
 const L=(pt       ,english       )=>en?english:pt
-function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
+function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
 function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=()=>res(request.result);request.onerror=()=>rej(request.error)})}
+// One recovery copy per browser slot. A read error is not an empty save.
+// IndexedDB commits both versions together and detects stale tabs.
+const records44=Array.from({length:4},()=>({raw:null,previous:null,locked:false,dirty:false,reason:''}))
+let importing44=false,pending44=0
+function parse44(data){
+ if(typeof data!=='string'||data.length>65536)return null
+ try{
+  const raw=JSON.parse(data.replace(/^\uFEFF/,''))
+  if(!valid(raw))return null
+  const copy=fresh()
+  for(const key of Object.keys(copy))copy[key]=raw[key]
+  return copy
+ }catch{return null}
+}
+function updateErrors44(){
+ errorSave=records44.some(r=>r.locked||r.dirty)
+}
+function slotKey44(i){return 'previous.'+i}
+function read44(i,previous=false){
+ const key=previous?slotKey44(i):i
+ if(native)return previous?null:native('read_slot',{slot:i})
+ if(localFallback)return localStorage.getItem('ekumi.'+key)
+ return requestValue(db.transaction('saves').objectStore('saves').get(key))
+}
+async function readRecord44(i){
+ const r=records44[i]
+ try{
+  r.raw=(await read44(i))??null
+  slots[i]=parse44(r.raw)
+  r.locked=r.raw!==null&&!slots[i]
+  r.reason=r.locked?'invalid':''
+ }catch{r.locked=true;r.reason='read'}
+ if(!native)try{
+  const data=await read44(i,true)
+  r.previous=parse44(data)
+  // A temporary IndexedDB outage may have left an earlier local save.
+  if(!localFallback&&r.raw===null&&!r.previous){
+   r.previous=parse44(localStorage.getItem('ekumi.'+i))
+  }
+  if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
+ }catch{}
+}
 async function load(){
  if(!native)try{
-  let req=indexedDB.open('ekumi',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves')
+  const req=indexedDB.open('ekumi',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('saves')
   db=await requestValue(req)
+  db.onversionchange=()=>db.close()
  }catch{localFallback=true}
- for(let i=1;i<=3;i++){
-  try{
-   const data=native?await native('read_slot',{slot:i}):localFallback?localStorage.getItem('ekumi.'+i):await requestValue(db.transaction('saves').objectStore('saves').get(i))
-   if(data){const s=JSON.parse(data);if(valid(s))slots[i]=s;else throw Error('invalid')}
-  }catch{errorSave=true}
- }
+ await Promise.all([1,2,3].map(readRecord44))
+ updateErrors44()
 }
-function write(i,s){
- const data=JSON.stringify(s)
+function stale44(){
+ const e=new Error('save changed');e.stale44=true;return e
+}
+function commit44(i,data,old,backup){
  if(native)return native('write_slot',{slot:i,data})
- if(localFallback)return localStorage.setItem('ekumi.'+i,data)
+ if(localFallback){
+  if(localStorage.getItem('ekumi.'+i)!==old)throw stale44()
+  if(backup)localStorage.setItem('ekumi.'+slotKey44(i),old)
+  return localStorage.setItem('ekumi.'+i,data)
+ }
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction('saves','readwrite')
-  tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)
-  tx.objectStore('saves').put(data,i)
+  const tx=db.transaction('saves','readwrite'),store=tx.objectStore('saves')
+  let failure
+  tx.oncomplete=()=>resolve(true)
+  tx.onabort=()=>reject(failure||tx.error)
+  tx.onerror=()=>reject(failure||tx.error)
+  const read=store.get(i)
+  read.onsuccess=()=>{
+   try{
+    if((read.result??null)!==old)throw stale44()
+    if(backup)store.put(old,slotKey44(i))
+    store.put(data,i)
+   }catch(e){failure=e;tx.abort()}
+  }
  })
 }
+async function write(i,s,replace=false){
+ const r=records44[i]
+ if(r.reason==='read'||r.locked&&!replace)throw Error('locked')
+ const data=JSON.stringify(s)
+ if(data.length>65536)throw Error('size')
+ const prior=r.raw===null?null:parse44(r.raw)
+ // Pausing and losing focus in the same instant should not evict the backup.
+ const backup=!!prior&&JSON.stringify({...prior,updated:s.updated})!==data
+ await commit44(i,data,r.raw,backup)
+ if(backup)r.previous=prior
+ r.raw=data;r.locked=false;r.reason='';r.dirty=false
+ updateErrors44()
+}
+function failed44(i,e){
+ const r=records44[i]
+ r.dirty=true;r.reason=e?.stale44?'conflict':'write'
+ updateErrors44()
+ note(r.reason==='conflict'?L('Outra janela alterou esta partida. Exporta o teu progresso antes de recarregar.','Another tab changed this slot. Export your progress before reloading.'):L('Não foi possível guardar. Exporta a partida antes de sair.','Save failed. Export before leaving.'))
+}
 function save(manual=false){
- game.updated=Date.now()
- const s=structuredClone(game),i=slot;slots[i]=s
- saveQueue=saveQueue.then(()=>write(i,s)).then(()=>{errorSave=false;if(manual)note(L('Partida guardada','Game saved'))}).catch(()=>{errorSave=true;note(L('Gravação indisponível. Exporta a partida.','Save failed. Export your game.'))})
+ const i=slot,r=records44[i]
+ if(!r||r.locked||importing44)return saveQueue
+ const s=structuredClone(game)
+ s.updated=Date.now()
+ if(!valid(s)){
+  r.dirty=true;r.reason='invalidState';updateErrors44()
+  note(L('Estado inconsistente. A última gravação foi preservada.','Inconsistent state. Your last save was preserved.'))
+  return saveQueue
+ }
+ game.updated=s.updated;slots[i]=s
+ pending44++
+ saveQueue=saveQueue.then(()=>write(i,s)).then(()=>{
+  if(manual)note(L('Partida guardada','Game saved'))
+ }).catch(e=>failed44(i,e)).finally(()=>{pending44--})
  return saveQueue
 }
 const by=id=>document.getElementById(id),ui=by('ui')
@@ -2109,26 +2196,91 @@ function targetText(){return waypoint>=0?L('Segue a linha amarela. Toca para rev
 function actionText(i){
  if(endHere41())return game.reports===30?'M39 · '+title39():game.reports===31?'M40 · '+title40():endGoal41(game)[3]
  if((game.reports===28||game.reports===29)&&routeHere40())return game.reports===28?'M37 · '+title37():'M38 · '+title38();if(game.reports===27&&game.area===1&&i===0)return L('Safina · Cartas','Safina · Letters');if(game.area===5&&i===1&&submerged)return L("Fotografar","Take photo");if(town())return label(i);if(i===6)return hallName();if(i===8)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
-function exportSlot(i){
- const data=JSON.stringify(slots[i])
+function exportSlot(i,data=JSON.stringify(slots[i])){
  if(native)return native('export_save',{data}).then(name=>note('Downloads / '+name)).catch(()=>note(L('Falha ao exportar','Export failed')))
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
  a.href=url;a.download='EKUMI-'+i+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
+function lastSlot44(){
+ return [1,2,3].filter(i=>slots[i]&&!records44[i].locked).sort((a,b)=>slots[b].updated-slots[a].updated)[0]
+}
+function slotDetail44(v){
+ return region(v.area)+' · '+v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleString(en?'en-GB':'pt-PT')+'</small>'
+}
+function listSlots44(){
+ return panel(L('Partidas','Saved games'),[1,2,3].map(i=>{
+  const v=slots[i],r=records44[i]
+  const warning=r.reason==='read'?L('Leitura indisponível. Espaço protegido.','Read failed. Slot protected.'):
+   r.reason==='conflict'?L('Alterada noutra janela. Exporta antes de recarregar.','Changed in another tab. Export before reloading.'):
+   r.locked?L('Espaço protegido','Protected slot'):r.dirty?L('Gravação por confirmar','Save not confirmed'):''
+  const info=v?slotDetail44(v):r.locked?'':L('Livre','Empty')
+  return '<div class="slot"><div>0'+i+' · '+info+(warning?'<small style="color:#ffd071">'+warning+'</small>':'')+'</div><div class="bar" style="flex-wrap:wrap">'+
+   (v?btn('resume'+i,L('Jogar','Play'),'gold')+btn('export'+i,L('Exportar','Export')):'')+
+   (r.locked||r.dirty?'':btn((v?'replace':'fresh')+i,L('Novo','New'),v?'':'gold'))+
+   (r.reason==='invalid'?btn('raw'+i,L('Exportar original','Export original')):'')+
+   (r.reason==='read'?btn('retry'+i,L('Tentar de novo','Retry')):r.dirty?'':btn('import'+i,L('Importar','Import')))+
+   (r.previous&&r.reason!=='read'&&!r.dirty?btn('prior'+i,L('Cópia anterior','Previous save')):'')+
+   '</div></div>'
+ }).join('')+'<p class="mini">'+L('As partidas ficam neste dispositivo. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados.','Saves are local. Export a copy before switching devices or clearing data.')+'</p>'+back())
+}
+let restoreSlot44=0
+function previousPage44(){
+ const i=restoreSlot44,v=records44[i]?.previous
+ if(!v)return listSlots44()
+ return panel(L('Cópia anterior','Previous save')+' · 0'+i,'<p>'+slotDetail44(v)+'</p><p>'+
+  L('Podes exportar esta cópia ou repô-la neste espaço. A reposição substitui a partida actual.','Export this copy or restore it to this slot. Restoring replaces the current save.')+
+  '</p>'+btn('backup'+i,L('Exportar cópia','Export backup'),'full')+
+  btn('restore'+i,L('Repor cópia','Restore backup'),'full gold')+btn('slots',L('Voltar','Back'),'full'))
+}
+async function replace44(i,copy,restore=false){
+ const r=records44[i]
+ if(!r||!copy||!valid(copy)||r.reason==='read'||r.dirty)return false
+ if((restore||slots[i]||r.locked)&&!confirm(L('Substituir a partida do espaço ','Replace the save in slot ')+i+'?'))return false
+ copy.updated=Date.now()
+ try{
+  await saveQueue
+  if(r.dirty||!(restore?mode==='previous44':mode==='slots'))return false
+  await write(i,copy,true)
+ }catch(e){
+  note(e?.stale44?L('O espaço mudou noutra janela. Recarrega antes de continuar.','Slot changed in another tab. Reload before continuing.'):L('Falha ao gravar. A partida actual foi mantida.','Write failed. The current save was kept.'))
+  return false
+ }
+ slots[i]=copy;show('slots')
+ note(restore?L('Cópia reposta','Backup restored'):L('Partida importada','Game imported'))
+ return true
+}
+async function slotAction44(cmd,i){
+ if(importing44||!records44[i]||!i)return
+ const r=records44[i]
+ if(mode==='previous44'&&i===restoreSlot44&&r.previous){
+  if(cmd==='backup')return exportSlot(i,JSON.stringify(r.previous))
+  if(cmd==='restore'){
+   importing44=true
+   try{await replace44(i,structuredClone(r.previous),true)}finally{importing44=false}
+  }
+  return
+ }
+ if(mode!=='slots')return
+ if(cmd==='prior'&&r.previous){restoreSlot44=i;return show('previous44')}
+ if(cmd==='raw'&&r.reason==='invalid')return exportSlot(i,r.raw)
+ if(cmd==='retry'&&r.reason==='read'){
+  importing44=true
+  try{await readRecord44(i);updateErrors44();show('slots')}finally{importing44=false}
+ }
+}
 let importSlot=0
 by('importer').onchange=async e=>{
- let file=e.target.files[0],i=importSlot;e.target.value=''
- if(!file||!i||mode!=='slots')return
+ const file=e.target.files[0],i=importSlot;e.target.value='';importSlot=0
+ if(!file||!i||mode!=='slots'||importing44)return
+ importing44=true
  try{
   if(file.size>65536)throw Error()
-  let raw=JSON.parse(await file.text())
-  if(!valid(raw))throw Error()
-  let copy=fresh();for(let k of Object.keys(copy))copy[k]=raw[k]
-  if(mode!=='slots'||slots[i]&&!confirm(L('Substituir esta partida?','Replace this save?')))return
-  await saveQueue;await write(i,copy);slots[i]=copy;show('slots');note(L('Partida importada','Game imported'))
- }catch{note(L('Não foi possível importar esta partida.','Could not import this save.'))}
+  const copy=parse44(await file.text())
+  if(!copy)throw Error()
+  if(mode==='slots')await replace44(i,copy)
+ }catch{note(L('Ficheiro inválido. A partida actual foi mantida.','Invalid file. Your existing save was kept.'))}
+ finally{importing44=false}
 }
-
 
 // "Maré da Ilha" • original EKUMI score in D, 96 bpm.
 // A 32-bar arrangement in two choruses. 16 pulses per bar, slightly laid back.
@@ -2724,15 +2876,34 @@ const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVe
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
 const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===23?(z<77&&x< -4?'grass':'stone'):game.area===22?(z<74&&Math.abs(x)>3?'grass':'stone'):game.area===21?(z<68.6?'grass':z<76.6&&Math.abs(x)>3?'wood':'stone'):game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
-let field,fieldKey=''
+let field,fieldKey='',gridBase44='',prev44,queue44
+const wallZ44=[]
+const guided44=()=>waypoint>=0||!game.roam&&!!(game.tracking||game.reports<32||game.order41)
 function findRoute(id){
  const {x,z}=game,[tx,tz]=locations()[id]
  const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
- const updated=islandKey()+(game.area!==0?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
- if(fieldKey!==updated){
-  fieldKey=updated
+ const base=islandKey(),walkers=game.area===0?[people[3].wall,people[5].wall]:[]
+ const fullGrid=!fieldKey||base!==gridBase44||field.length!==n
+ if(fullGrid){
+  gridBase44=base
   field=Uint8Array.from({length:n},(_,i)=>Number(free(X(i),Z(i))))
+  if(prev44?.length!==n){prev44=new Int16Array(n);queue44=new Int16Array(n)}
+  fieldKey=base;lastPath=''
+ }
+ // Only the two walkers change the island grid without changing islandKey.
+ // Recheck their old and new footprints against every obstacle, including overlaps.
+ for(let j=0;j<walkers.length;j++){
+  const r=walkers[j],zWas=wallZ44[j]
+  wallZ44[j]=r.z
+  if(fullGrid||r.z===zWas)continue
+  const dx=r.w/2+.3,dz=r.d/2+.3
+  const left=Math.max(0,Math.floor((r.x-dx-x0)*2)),right=Math.min(w-1,Math.ceil((r.x+dx-x0)*2))
+  const top=Math.max(0,Math.floor((Math.min(zWas,r.z)-dz-z0)*2)),bottom=Math.min(h-1,Math.ceil((Math.max(zWas,r.z)+dz-z0)*2))
+  for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
+   const k=row*w+col,v=Number(free(X(k),Z(k)))
+   if(field[k]!==v){field[k]=v;lastPath=''}
+  }
  }
  const start=Math.round((z-z0)*2)*w+Math.round((x-x0)*2)
  let first=start
@@ -2746,7 +2917,7 @@ function findRoute(id){
  const key=fieldKey+'|'+first+'|'+id+'|'+tx+'|'+tz
  if(lastPath===key)return route
  lastPath=key
- const prev=new Int16Array(n).fill(-1),queue=new Int16Array(n)
+ const prev=prev44.fill(-1),queue=queue44
  let a=0,b=1,best=first,min=Infinity
  queue[0]=first;prev[first]=first
  while(a<b){
@@ -2910,7 +3081,7 @@ function paintMap(el,full,id){
  c.fillStyle='#097e91';c.fillRect(0,0,w,h);c.save()
  c.translate(w/2,h/2);c.rotate(theta);c.scale(k,k);c.translate(-cx,-cz)
  c.drawImage(atlas,town()?centre(game.area)[0]-71:-101,town()?centre(game.area)[1]-54:-67,143,108);c.restore()
- const path=!full&&game.roam&&waypoint<0?[]:findRoute(id)
+ const path=!full&&!guided44()?[]:findRoute(id)
  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(...point(game.x,game.z))
  for(const p of path)c.lineTo(...point(p[0],p[1]))
  c.strokeStyle=ink;c.lineWidth=full?12:9;c.stroke();c.strokeStyle=yellow;c.lineWidth=full?7:5;c.stroke()
@@ -2923,7 +3094,7 @@ function paintMap(el,full,id){
   c.fillStyle=ink;c.fillRect(x-10,y-8,20,16);c.fillStyle='#f7b67e';c.fillRect(x-7,y-5,14,10);c.fillStyle=sand;c.fillRect(x-2,y-6,4,12)
  }
  for(let j=0;j<places.length;j++){
-  let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
+  let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||guided44())
   if(full&&numberedMap()){
    const [px,py]=point(game.x,game.z)
    const gap=wide?51:55
@@ -2989,7 +3160,7 @@ function radar(){
  const i=destination()
  paintMap(el,false,i)
  const len=route.reduce((sum,[x,z],j)=>j?sum+Math.hypot(x-route[j-1][0],z-route[j-1][1]):0,0)
- by('range').textContent=game.roam&&waypoint<0?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
+ by('range').textContent=!guided44()?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
 }
 function mapView(){
  return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,(numberedMap()?String(j+1)+' · ':'')+spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+
@@ -5609,7 +5780,7 @@ function wildTick(dt){
  tail.rotation.y=sin(7*t)*.5
  legs.forEach((l,i)=>l.rotation.x=.39*sin(t*10+(i===1||i===2?pi:0)))
  const d=Math.hypot(g.x-xx,g.z-zz)
- if(riding||sea&&!swimming()||d>4.1)return ''
+ if(peace44||riding||sea&&!swimming()||d>4.1)return ''
  if(d<1.48&&animalStrike<=0){
   animalStrike=2.25;hurtPlayer(sea?26:17,sea?L('Um tubarão apanhou-te.','A shark caught you.'):L('Foste atingido por um porco-bravo.','A bushpig knocked you down.'))
  }
@@ -6079,7 +6250,7 @@ function coversPlayer(x,z){
 }
 function footTraffic(dt){
  if(mode==='play')visible42.setFromProjectionMatrix(projection42.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
- const g=game,active=['play','phone','conduct','streetChat','ferry','map','book'].includes(mode)
+ const g=game,active=['play','phone','quick','conduct','streetChat','ferry','map','book'].includes(mode)
  for(let i=0;i<cityPeople.length;i++){
   const p=cityPeople[i],w=ways[i]
   p.root.visible=p.shade.visible=false
@@ -11371,7 +11542,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.43 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.44 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -11402,6 +11573,7 @@ ui.oninput=e=>{
  try{localStorage.setItem('ekumi.levels',JSON.stringify([musicVol,ambientVol,effectsVol]))}catch{}
 }
 function show(next){
+ since44=0
  if(next!=='round42')round42=null
  if(next==='title'||next==='create')lead42=null
  if(river41&&next!=='end41'){clearGroup(river41.root);river41=null}
@@ -11451,6 +11623,7 @@ function show(next){
   if(!building)html+='<button hidden id="depth" class="rise gold" data-act="l-depth">'+key('C')+(submerged?L('Subir','Surface'):L('Mergulhar','Dive'))+'</button><output id="speedo" hidden></output>'
   if(!building)html+='<button data-act="l-conduct" class="reputation">'+L('Respeito','Respect')+' '+trustScore()+'<i><b style="width:'+trustScore()+'%"></b></i></button>'
   html+=vitalHUD()
+  if(meter44)html+='<output id="fps44" style="position:absolute;right:2%;top:24%;padding:.25em .55em;border-radius:5px;background:#062e34da;color:#ffe595;font:600 12px monospace;pointer-events:none">… FPS</output>'
   if(lead42&&!building)html+='<button id="street42" data-act="rua-guide" style="position:fixed;z-index:2;top:24%;left:50%;transform:translateX(-50%);padding:7px 12px;background:#133f40ee;border:1px solid #ffcd68;color:white;font-size:13px"><b style="display:inline-block;color:#ffcd68;font-size:19px;margin-right:9px">↑</b><span></span></button>'
   if(building)html+=buildBar()
   if(s.seconds<12&&!building&&s.area!==2)html+='<div class="help">W A S D · '+L('Andar · E Interagir · F Veículos · Q Acções','Move · E Interact · F Vehicles · Q Actions')+'</div>'
@@ -11458,13 +11631,12 @@ function show(next){
   const pieces=[L('Piso','Floor'),L('Parede','Wall'),L('Fachada','Front'),L('Telhado','Roof')]
   html='<div class="hud task">'+L('Construir','Build')+' · '+s.parts+'/6<small>'+pieces[[0,1,1,1,2,3][s.parts]]+'</small></div><div class="hud cash">'+money()+'</div><div class="bottom panel">'+(s.parts===0?'<small>'+L('Clica na grelha para escolher o centro.','Click the grid to choose the centre.')+'</small>':'')+row(btn('put',L('Colocar','Place'),'gold'),btn('turn',key('R')+L('Rodar','Rotate')),btn('undo',key('Z')+L('Desfazer','Undo')),btn('exitbuild',L('Sair','Exit')))+'</div>'
  }else{
-  html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
+  html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.43 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
-  if(next==='slots'){
-   html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
-  }
-  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.44 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='slots')html+=listSlots44()
+  if(next==='previous44')html+=previousPage44()
+  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
   if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
@@ -11543,6 +11715,12 @@ function editBuild(action){
  }else show('build')
 }
 function act(a){
+ if(importing44)return
+ if(mode==='settings'&&(a==='peace44'||a==='meter44')){
+  if(a==='peace44')peace44=!peace44
+  else meter44=!meter44
+  prefs();return show('settings')
+ }
  if(mode==='fainted'&&a!=='z-revive')return
  if(mode==='quick'&&a.startsWith('near-')){
   show('play');return useNearby(a.slice(5))
@@ -11592,17 +11770,18 @@ function act(a){
  }
  if(cmd==='climate'&&[0,1,2].includes(k)){climate38=k;try{localStorage.setItem('ekumi.climate',String(k))}catch{}return show('settings')}
  if(cmd==='quality'){quality=k;prefs();return show('settings')}
+ if(['prior','backup','restore','raw','retry'].includes(cmd))return slotAction44(cmd,k)
  if(cmd==='export')return exportSlot(k)
- if(cmd==='import'){importSlot=k;return by('importer').click()}
- if(cmd==='resume')return start(k)
+ if(cmd==='import'){if(mode!=='slots'||records44[k].dirty||records44[k].reason==='read')return;importSlot=k;return by('importer').click()}
+ if(cmd==='resume')return slots[k]&&!records44[k].locked?start(k):show('slots')
  if(cmd==='replace'){if(!confirm(L('Começar outra partida neste espaço? Ao iniciar, perdes a anterior.','Start over in this slot? Starting will replace your old save.')))return;return act('fresh'+k)}
  if(cmd==='fresh'||a==='new'){
-  slot=cmd==='fresh'?k:[1,2,3].find(j=>!slots[j])
-  if(!slot){show('slots');return note(L('Escolhe um espaço. Exporta uma cópia antes de recomeçar.','Select a slot. Export a copy before starting over.'))}
-  park();surfaceNow();game=fresh();building=false;rebuildBlocks();createRot=.35;drawHome(game);return show('create')
+  const target=cmd==='fresh'?k:[1,2,3].find(j=>!slots[j]&&!records44[j].locked&&!records44[j].dirty)
+  if(!target||records44[target]?.locked||records44[target]?.dirty){show('slots');return note(L('Escolhe um espaço. Exporta uma cópia antes de recomeçar.','Select a slot. Export a copy before starting over.'))}
+  slot=target;park();surfaceNow();game=fresh();building=false;rebuildBlocks();createRot=.35;drawHome(game);return show('create')
  }
  switch(a){
- case 'continue':return start([1,2,3].sort((a,b)=>(slots[b]?.updated||0)-(slots[a]?.updated||0))[0])
+ case 'continue':{const recent=lastSlot44();return recent?start(recent):show('slots')}
  case 'lang':en=!en;prefs();return show('title')
  case 'en':case 'pt':en=a==='en';refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
@@ -11653,8 +11832,11 @@ let speedBlend=0,walkMix=0,jump=0,lift=0,stomp=0,stare=0
 function faceSmooth(current,target,k){return current+Math.atan2(sin(target-current),cos(target-current))*k}
 let lastTime=0,step=0,drag=null,stickId=null,joyX=0,joyY=0,tilt=.29,zoom=5.15
 const v=new T.Vector3(),aim=new T.Vector3()
+let viewport44=null
 function fit(){
- let w=innerWidth,h=innerHeight
+ let w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
+ if(viewport44&&viewport44.w===w&&viewport44.h===h&&viewport44.quality===quality)return
+ viewport44={w,h,quality}
  camera.aspect=w/h;camera.fov=w<h?65:54;camera.updateProjectionMatrix()
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
  coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
@@ -11662,6 +11844,8 @@ function fit(){
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
+ if(importing44)return
+ if(e.code==='Escape'&&e.repeat){e.preventDefault();return}
  if(building&&mode==='play'&&(e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
   e.preventDefault();if(!e.repeat)builderAction(e.shiftKey||e.code==='KeyY'?'redo':'undo');return
  }
@@ -11698,6 +11882,7 @@ addEventListener('keydown',e=>{
  }
  if(mode==='passage'&&['Escape','KeyE'].includes(k)&&!e.repeat){e.preventDefault();return finishPassage()}
  if(k==='Escape'){
+  if(mode==='previous44')return show('slots')
   if(mode==='fitting'){e.preventDefault();return mirrorAct39('exit')}
   if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
@@ -11753,7 +11938,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',()=>{cancelMotion();if(['play','build'].includes(mode))save()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelMotion();if(['play','build'].includes(mode))save()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend44()})
 setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
 addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
 addEventListener('pointerdown',e=>{
@@ -11972,9 +12157,32 @@ function advance(dt){
  }
  waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
+let count44=0,since44=0
+function measure44(ms){
+ if(!meter44||mode!=='play'){since44=0;return}
+ if(!since44){since44=ms;count44=0;return}
+ count44++
+ if(ms-since44<1200)return
+ const el=by('fps44')
+ if(el)el.textContent=Math.round(count44*1000/(ms-since44))+' FPS'
+ since44=ms;count44=0
+}
+function suspend44(){
+ cancelMotion();since44=0
+ if(mode==='play'&&!building)act('pause')
+ else if(mode==='build'||mode==='play')save()
+}
+addEventListener('beforeunload',e=>{
+ if(importing44||pending44||records44.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}
+})
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();suspend44()
+ note(L('Gráficos interrompidos. A aguardar recuperação.','Graphics interrupted. Waiting for recovery.'))
+})
+renderer.domElement.addEventListener('webglcontextrestored',()=>{viewport44=null;fit();lastTime=0;note(L('Gráficos recuperados','Graphics restored'))})
 function frame(ms){
  requestAnimationFrame(frame)
- if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
+ if(!hero||['boot','title','settings','slots','previous44','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
@@ -12056,7 +12264,7 @@ function frame(ms){
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42();lights43()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
- renderer.render(scene,camera)
+ renderer.render(scene,camera);measure44(ms)
 }
 fit()
 load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
@@ -12065,12 +12273,12 @@ if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
  const previous=worker.controller
  let updateReady=false
  function refreshTitle(){
-  if(mode==='title'&&updateReady)location.reload()
+  if(mode==='title'&&updateReady&&!importing44&&!errorSave&&!pending44)location.reload()
  }
  worker.addEventListener('controllerchange',()=>{
   if(!previous||worker.controller===previous)return
   updateReady=true
-  if(mode==='title')refreshTitle()
+  if(mode==='title')saveQueue.then(refreshTitle)
   else note(L('Nova versão pronta. Guarda e volta ao menu.','Update ready. Save and return to menu.'))
  })
  worker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{

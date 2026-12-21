@@ -3,7 +3,7 @@ type Game=Style & ReturnType<typeof dailyDefaults> & ReturnType<typeof lifeDefau
 const fresh=():Game=>({...extraState(),...storyState(),...northDefaults(),...lifeDefaults(),...dailyDefaults(),version:1,model:0,skin:2,hair:0,shirt:0,coins:500,cargo:false,jobs:0,bought:false,blue:false,parts:0,turn:0,hx:0,hz:-23,entered:false,x:62,z:15.6,yaw:0,seconds:0,updated:0})
 function valid(g:Game){
  // Old saves can be in transit with both baskets already loaded.
- if(!g||typeof g!=='object')return false
+ if(!g||typeof g!=='object'||Array.isArray(g))return false
  for(const [k,v] of Object.entries(extraState()))if(g[k]===undefined)g[k]=v
  if(![g.postcards,g.exhibitA,g.exhibitB].every(n=>Number.isInteger(n)&&n>=0&&n<=16777215)||(g.postcards&~(g.exhibitA&g.exhibitB)))return false
  const fromIsland=g.area===undefined
@@ -22,6 +22,7 @@ function valid(g:Game){
  if(g.cargo){g.request=false;g.harvest=0}
  if(!g.request&&g.harvest!==0||g.answer&&!g.jobs)return false
  if(!Array.isArray(g.blocks)||g.blocks.length>1000||!g.blocks.every(goodBlock))return false
+ if(new Set(g.blocks.map(p=>p[0]+','+p[1]+','+p[2])).size!==g.blocks.length)return false
  if(![g.request,g.first,g.roam].every(v=>typeof v==='boolean'))return false
  if(!Number.isInteger(g.harvest)||g.harvest<0||g.harvest>2)return false
  for(const v of [g.catchCount,g.beach])if(!Number.isSafeInteger(v)||v<0||v>1000000)return false
@@ -32,37 +33,123 @@ function valid(g:Game){
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
-let en=false,quality=1,sound=true
-try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
+let en=false,quality=1,sound=true,peace44=false,meter44=false
+try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
 const L=(pt:string,english:string)=>en?english:pt
-function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
+function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
 function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=()=>res(request.result);request.onerror=()=>rej(request.error)})}
+// One recovery copy per browser slot. A read error is not an empty save.
+// IndexedDB commits both versions together and detects stale tabs.
+const records44=Array.from({length:4},()=>({raw:null,previous:null,locked:false,dirty:false,reason:''}))
+let importing44=false,pending44=0
+function parse44(data){
+ if(typeof data!=='string'||data.length>65536)return null
+ try{
+  const raw=JSON.parse(data.replace(/^\uFEFF/,''))
+  if(!valid(raw))return null
+  const copy=fresh()
+  for(const key of Object.keys(copy))copy[key]=raw[key]
+  return copy
+ }catch{return null}
+}
+function updateErrors44(){
+ errorSave=records44.some(r=>r.locked||r.dirty)
+}
+function slotKey44(i){return 'previous.'+i}
+function read44(i,previous=false){
+ const key=previous?slotKey44(i):i
+ if(native)return previous?null:native('read_slot',{slot:i})
+ if(localFallback)return localStorage.getItem('ekumi.'+key)
+ return requestValue(db.transaction('saves').objectStore('saves').get(key))
+}
+async function readRecord44(i){
+ const r=records44[i]
+ try{
+  r.raw=(await read44(i))??null
+  slots[i]=parse44(r.raw)
+  r.locked=r.raw!==null&&!slots[i]
+  r.reason=r.locked?'invalid':''
+ }catch{r.locked=true;r.reason='read'}
+ if(!native)try{
+  const data=await read44(i,true)
+  r.previous=parse44(data)
+  // A temporary IndexedDB outage may have left an earlier local save.
+  if(!localFallback&&r.raw===null&&!r.previous){
+   r.previous=parse44(localStorage.getItem('ekumi.'+i))
+  }
+  if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
+ }catch{}
+}
 async function load(){
  if(!native)try{
-  let req=indexedDB.open('ekumi',1);req.onupgradeneeded=()=>req.result.createObjectStore('saves')
+  const req=indexedDB.open('ekumi',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('saves')
   db=await requestValue(req)
+  db.onversionchange=()=>db.close()
  }catch{localFallback=true}
- for(let i=1;i<=3;i++){
-  try{
-   const data=native?await native('read_slot',{slot:i}):localFallback?localStorage.getItem('ekumi.'+i):await requestValue(db.transaction('saves').objectStore('saves').get(i))
-   if(data){const s=JSON.parse(data);if(valid(s))slots[i]=s;else throw Error('invalid')}
-  }catch{errorSave=true}
- }
+ await Promise.all([1,2,3].map(readRecord44))
+ updateErrors44()
 }
-function write(i,s){
- const data=JSON.stringify(s)
+function stale44(){
+ const e=new Error('save changed');e.stale44=true;return e
+}
+function commit44(i,data,old,backup){
  if(native)return native('write_slot',{slot:i,data})
- if(localFallback)return localStorage.setItem('ekumi.'+i,data)
+ if(localFallback){
+  if(localStorage.getItem('ekumi.'+i)!==old)throw stale44()
+  if(backup)localStorage.setItem('ekumi.'+slotKey44(i),old)
+  return localStorage.setItem('ekumi.'+i,data)
+ }
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction('saves','readwrite')
-  tx.oncomplete=()=>resolve(true);tx.onabort=()=>reject(tx.error);tx.onerror=()=>reject(tx.error)
-  tx.objectStore('saves').put(data,i)
+  const tx=db.transaction('saves','readwrite'),store=tx.objectStore('saves')
+  let failure
+  tx.oncomplete=()=>resolve(true)
+  tx.onabort=()=>reject(failure||tx.error)
+  tx.onerror=()=>reject(failure||tx.error)
+  const read=store.get(i)
+  read.onsuccess=()=>{
+   try{
+    if((read.result??null)!==old)throw stale44()
+    if(backup)store.put(old,slotKey44(i))
+    store.put(data,i)
+   }catch(e){failure=e;tx.abort()}
+  }
  })
 }
+async function write(i,s,replace=false){
+ const r=records44[i]
+ if(r.reason==='read'||r.locked&&!replace)throw Error('locked')
+ const data=JSON.stringify(s)
+ if(data.length>65536)throw Error('size')
+ const prior=r.raw===null?null:parse44(r.raw)
+ // Pausing and losing focus in the same instant should not evict the backup.
+ const backup=!!prior&&JSON.stringify({...prior,updated:s.updated})!==data
+ await commit44(i,data,r.raw,backup)
+ if(backup)r.previous=prior
+ r.raw=data;r.locked=false;r.reason='';r.dirty=false
+ updateErrors44()
+}
+function failed44(i,e){
+ const r=records44[i]
+ r.dirty=true;r.reason=e?.stale44?'conflict':'write'
+ updateErrors44()
+ note(r.reason==='conflict'?L('Outra janela alterou esta partida. Exporta o teu progresso antes de recarregar.','Another tab changed this slot. Export your progress before reloading.'):L('Não foi possível guardar. Exporta a partida antes de sair.','Save failed. Export before leaving.'))
+}
 function save(manual=false){
- game.updated=Date.now()
- const s=structuredClone(game),i=slot;slots[i]=s
- saveQueue=saveQueue.then(()=>write(i,s)).then(()=>{errorSave=false;if(manual)note(L('Partida guardada','Game saved'))}).catch(()=>{errorSave=true;note(L('Gravação indisponível. Exporta a partida.','Save failed. Export your game.'))})
+ const i=slot,r=records44[i]
+ if(!r||r.locked||importing44)return saveQueue
+ const s=structuredClone(game)
+ s.updated=Date.now()
+ if(!valid(s)){
+  r.dirty=true;r.reason='invalidState';updateErrors44()
+  note(L('Estado inconsistente. A última gravação foi preservada.','Inconsistent state. Your last save was preserved.'))
+  return saveQueue
+ }
+ game.updated=s.updated;slots[i]=s
+ pending44++
+ saveQueue=saveQueue.then(()=>write(i,s)).then(()=>{
+  if(manual)note(L('Partida guardada','Game saved'))
+ }).catch(e=>failed44(i,e)).finally(()=>{pending44--})
  return saveQueue
 }
 const by=id=>document.getElementById(id),ui=by('ui')
@@ -96,23 +183,88 @@ function targetText(){return waypoint>=0?L('Segue a linha amarela. Toca para rev
 function actionText(i){
  if(endHere41())return game.reports===30?'M39 · '+title39():game.reports===31?'M40 · '+title40():endGoal41(game)[3]
  if((game.reports===28||game.reports===29)&&routeHere40())return game.reports===28?'M37 · '+title37():'M38 · '+title38();if(game.reports===27&&game.area===1&&i===0)return L('Safina · Cartas','Safina · Letters');if(game.area===5&&i===1&&submerged)return L("Fotografar","Take photo");if(town())return label(i);if(i===6)return hallName();if(i===8)return L('Recolher madeira','Collect timber');if(i===5||inland())return label(i);return [game.cargo?L('Amina · Encomenda','Amina · Delivery'):'Amina',game.cargo?L('Entregar à Celina','Deliver to Celina'):'Celina',label(2),game.parts===6?L('Entrar em casa','Enter home'):L('Construir','Build'),L('Miradouro','Lookout')][i]}
-function exportSlot(i){
- const data=JSON.stringify(slots[i])
+function exportSlot(i,data=JSON.stringify(slots[i])){
  if(native)return native('export_save',{data}).then(name=>note('Downloads / '+name)).catch(()=>note(L('Falha ao exportar','Export failed')))
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
  a.href=url;a.download='EKUMI-'+i+'-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
+function lastSlot44(){
+ return [1,2,3].filter(i=>slots[i]&&!records44[i].locked).sort((a,b)=>slots[b].updated-slots[a].updated)[0]
+}
+function slotDetail44(v){
+ return region(v.area)+' · '+v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleString(en?'en-GB':'pt-PT')+'</small>'
+}
+function listSlots44(){
+ return panel(L('Partidas','Saved games'),[1,2,3].map(i=>{
+  const v=slots[i],r=records44[i]
+  const warning=r.reason==='read'?L('Leitura indisponível. Espaço protegido.','Read failed. Slot protected.'):
+   r.reason==='conflict'?L('Alterada noutra janela. Exporta antes de recarregar.','Changed in another tab. Export before reloading.'):
+   r.locked?L('Espaço protegido','Protected slot'):r.dirty?L('Gravação por confirmar','Save not confirmed'):''
+  const info=v?slotDetail44(v):r.locked?'':L('Livre','Empty')
+  return '<div class="slot"><div>0'+i+' · '+info+(warning?'<small style="color:#ffd071">'+warning+'</small>':'')+'</div><div class="bar" style="flex-wrap:wrap">'+
+   (v?btn('resume'+i,L('Jogar','Play'),'gold')+btn('export'+i,L('Exportar','Export')):'')+
+   (r.locked||r.dirty?'':btn((v?'replace':'fresh')+i,L('Novo','New'),v?'':'gold'))+
+   (r.reason==='invalid'?btn('raw'+i,L('Exportar original','Export original')):'')+
+   (r.reason==='read'?btn('retry'+i,L('Tentar de novo','Retry')):r.dirty?'':btn('import'+i,L('Importar','Import')))+
+   (r.previous&&r.reason!=='read'&&!r.dirty?btn('prior'+i,L('Cópia anterior','Previous save')):'')+
+   '</div></div>'
+ }).join('')+'<p class="mini">'+L('As partidas ficam neste dispositivo. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados.','Saves are local. Export a copy before switching devices or clearing data.')+'</p>'+back())
+}
+let restoreSlot44=0
+function previousPage44(){
+ const i=restoreSlot44,v=records44[i]?.previous
+ if(!v)return listSlots44()
+ return panel(L('Cópia anterior','Previous save')+' · 0'+i,'<p>'+slotDetail44(v)+'</p><p>'+
+  L('Podes exportar esta cópia ou repô-la neste espaço. A reposição substitui a partida actual.','Export this copy or restore it to this slot. Restoring replaces the current save.')+
+  '</p>'+btn('backup'+i,L('Exportar cópia','Export backup'),'full')+
+  btn('restore'+i,L('Repor cópia','Restore backup'),'full gold')+btn('slots',L('Voltar','Back'),'full'))
+}
+async function replace44(i,copy,restore=false){
+ const r=records44[i]
+ if(!r||!copy||!valid(copy)||r.reason==='read'||r.dirty)return false
+ if((restore||slots[i]||r.locked)&&!confirm(L('Substituir a partida do espaço ','Replace the save in slot ')+i+'?'))return false
+ copy.updated=Date.now()
+ try{
+  await saveQueue
+  if(r.dirty||!(restore?mode==='previous44':mode==='slots'))return false
+  await write(i,copy,true)
+ }catch(e){
+  note(e?.stale44?L('O espaço mudou noutra janela. Recarrega antes de continuar.','Slot changed in another tab. Reload before continuing.'):L('Falha ao gravar. A partida actual foi mantida.','Write failed. The current save was kept.'))
+  return false
+ }
+ slots[i]=copy;show('slots')
+ note(restore?L('Cópia reposta','Backup restored'):L('Partida importada','Game imported'))
+ return true
+}
+async function slotAction44(cmd,i){
+ if(importing44||!records44[i]||!i)return
+ const r=records44[i]
+ if(mode==='previous44'&&i===restoreSlot44&&r.previous){
+  if(cmd==='backup')return exportSlot(i,JSON.stringify(r.previous))
+  if(cmd==='restore'){
+   importing44=true
+   try{await replace44(i,structuredClone(r.previous),true)}finally{importing44=false}
+  }
+  return
+ }
+ if(mode!=='slots')return
+ if(cmd==='prior'&&r.previous){restoreSlot44=i;return show('previous44')}
+ if(cmd==='raw'&&r.reason==='invalid')return exportSlot(i,r.raw)
+ if(cmd==='retry'&&r.reason==='read'){
+  importing44=true
+  try{await readRecord44(i);updateErrors44();show('slots')}finally{importing44=false}
+ }
+}
 let importSlot=0
 by('importer').onchange=async e=>{
- let file=e.target.files[0],i=importSlot;e.target.value=''
- if(!file||!i||mode!=='slots')return
+ const file=e.target.files[0],i=importSlot;e.target.value='';importSlot=0
+ if(!file||!i||mode!=='slots'||importing44)return
+ importing44=true
  try{
   if(file.size>65536)throw Error()
-  let raw=JSON.parse(await file.text())
-  if(!valid(raw))throw Error()
-  let copy=fresh();for(let k of Object.keys(copy))copy[k]=raw[k]
-  if(mode!=='slots'||slots[i]&&!confirm(L('Substituir esta partida?','Replace this save?')))return
-  await saveQueue;await write(i,copy);slots[i]=copy;show('slots');note(L('Partida importada','Game imported'))
- }catch{note(L('Não foi possível importar esta partida.','Could not import this save.'))}
+  const copy=parse44(await file.text())
+  if(!copy)throw Error()
+  if(mode==='slots')await replace44(i,copy)
+ }catch{note(L('Ficheiro inválido. A partida actual foi mantida.','Invalid file. Your existing save was kept.'))}
+ finally{importing44=false}
 }
-

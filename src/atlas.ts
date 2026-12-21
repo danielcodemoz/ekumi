@@ -6,15 +6,34 @@ const islandKey=()=>[game.area,game.reports,riding,building,game.harvest,blockVe
 const road=(x,z)=>z<=19&&Math.abs(z+23)>4.4&&(z< -38.5||Math.abs(x)<1.64||Math.abs(z-10)<1.22||Math.abs(z+2)<1.2||Math.abs(z+15)<1.3||Math.abs(z+29)<1.15)
 const surface=(x,z)=>inQuarter(game.area,x,z)?'stone':game.area===23?(z<77&&x< -4?'grass':'stone'):game.area===22?(z<74&&Math.abs(x)>3?'grass':'stone'):game.area===21?(z<68.6?'grass':z<76.6&&Math.abs(x)>3?'wood':'stone'):game.area===20?(z<66.5?'grass':'stone'):game.area>=18?(z<76.6?'wood':'stone'):game.area===16?(x< -9?'sand':z>81.4&&z<84.6?'wood':'stone'):game.area===15?(isRoom(x,z)?'wood':x>3&&z>85?'sand':'stone'):game.area===14?(isRoom(x,z)?'wood':Math.abs(x)<2.2?'stone':'sand'):game.area>=5?([6,8,9,12].includes(game.area)?'stone':[11,13].includes(game.area)&&z>=76&&z<=82?'wood':'sand'):town()?([11,13].includes(game.area)&&z>=76&&z<=82?'wood':[6,8,9,12].includes(game.area)?'stone':game.area===2&&z>=10?'wood':game.area===4?'stone':'sand'):x< -25?(x> -39?'wood':'sand'):z>18.95?'wood':road(x,z)?'stone':'sand'
 // A half-metre walkability field, rebuilt only when a building changes.
-let field,fieldKey=''
+let field,fieldKey='',gridBase44='',prev44,queue44
+const wallZ44=[]
+const guided44=()=>waypoint>=0||!game.roam&&!!(game.tracking||game.reports<32||game.order41)
 function findRoute(id){
  const {x,z}=game,[tx,tz]=locations()[id]
  const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
- const updated=islandKey()+(game.area!==0?'':'|'+Math.round(people[3].wall.z*2)+'|'+Math.round(people[5].wall.z*2))
- if(fieldKey!==updated){
-  fieldKey=updated
+ const base=islandKey(),walkers=game.area===0?[people[3].wall,people[5].wall]:[]
+ const fullGrid=!fieldKey||base!==gridBase44||field.length!==n
+ if(fullGrid){
+  gridBase44=base
   field=Uint8Array.from({length:n},(_,i)=>Number(free(X(i),Z(i))))
+  if(prev44?.length!==n){prev44=new Int16Array(n);queue44=new Int16Array(n)}
+  fieldKey=base;lastPath=''
+ }
+ // Only the two walkers change the island grid without changing islandKey.
+ // Recheck their old and new footprints against every obstacle, including overlaps.
+ for(let j=0;j<walkers.length;j++){
+  const r=walkers[j],zWas=wallZ44[j]
+  wallZ44[j]=r.z
+  if(fullGrid||r.z===zWas)continue
+  const dx=r.w/2+.3,dz=r.d/2+.3
+  const left=Math.max(0,Math.floor((r.x-dx-x0)*2)),right=Math.min(w-1,Math.ceil((r.x+dx-x0)*2))
+  const top=Math.max(0,Math.floor((Math.min(zWas,r.z)-dz-z0)*2)),bottom=Math.min(h-1,Math.ceil((Math.max(zWas,r.z)+dz-z0)*2))
+  for(let row=top;row<=bottom;row++)for(let col=left;col<=right;col++){
+   const k=row*w+col,v=Number(free(X(k),Z(k)))
+   if(field[k]!==v){field[k]=v;lastPath=''}
+  }
  }
  const start=Math.round((z-z0)*2)*w+Math.round((x-x0)*2)
  let first=start
@@ -28,7 +47,7 @@ function findRoute(id){
  const key=fieldKey+'|'+first+'|'+id+'|'+tx+'|'+tz
  if(lastPath===key)return route
  lastPath=key
- const prev=new Int16Array(n).fill(-1),queue=new Int16Array(n)
+ const prev=prev44.fill(-1),queue=queue44
  let a=0,b=1,best=first,min=Infinity
  queue[0]=first;prev[first]=first
  while(a<b){
@@ -192,7 +211,7 @@ function paintMap(el,full,id){
  c.fillStyle='#097e91';c.fillRect(0,0,w,h);c.save()
  c.translate(w/2,h/2);c.rotate(theta);c.scale(k,k);c.translate(-cx,-cz)
  c.drawImage(atlas,town()?centre(game.area)[0]-71:-101,town()?centre(game.area)[1]-54:-67,143,108);c.restore()
- const path=!full&&game.roam&&waypoint<0?[]:findRoute(id)
+ const path=!full&&!guided44()?[]:findRoute(id)
  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(...point(game.x,game.z))
  for(const p of path)c.lineTo(...point(p[0],p[1]))
  c.strokeStyle=ink;c.lineWidth=full?12:9;c.stroke();c.strokeStyle=yellow;c.lineWidth=full?7:5;c.stroke()
@@ -205,7 +224,7 @@ function paintMap(el,full,id){
   c.fillStyle=ink;c.fillRect(x-10,y-8,20,16);c.fillStyle='#f7b67e';c.fillRect(x-7,y-5,14,10);c.fillStyle=sand;c.fillRect(x-2,y-6,4,12)
  }
  for(let j=0;j<places.length;j++){
-  let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||!game.roam||waypoint>=0)
+  let [u,v]=point(places[j][0],places[j][1]),active=j===id&&(full||guided44())
   if(full&&numberedMap()){
    const [px,py]=point(game.x,game.z)
    const gap=wide?51:55
@@ -271,7 +290,7 @@ function radar(){
  const i=destination()
  paintMap(el,false,i)
  const len=route.reduce((sum,[x,z],j)=>j?sum+Math.hypot(x-route[j-1][0],z-route[j-1][1]):0,0)
- by('range').textContent=game.roam&&waypoint<0?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
+ by('range').textContent=!guided44()?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
 }
 function mapView(){
  return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,(numberedMap()?String(j+1)+' · ':'')+spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+
