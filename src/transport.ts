@@ -1,31 +1,48 @@
-// Each vehicle shares a single batch, including the wheel rims and glass.
+// Shared tyre geometry, separate body and sloped cabin.
 let motor=0,throttle=0,banking=0,chase=0
+const tire38=new T.CylinderGeometry(.5,.5,1,16).rotateZ(pi/2)
+function rollingStock38(root,kind){
+ const bike=kind===2,van=kind===4
+ for(const side of bike?[0]:[-1,1])for(const dir of [-1,1]){
+  const x=side*(van?.68:.72),z=dir*(bike?.71:van?1.12:1.05),y=van?.36:.35
+  b(x,y,z,.235,y*2,y*2,0x15232c)
+  b(x,y,z,.253,.415,.415,0x777f81)
+  b(x,y,z,.27,.312,.312,0xc5ceca)
+  b(x,y,z,.28,.136,.136,0x303c46)
+ }
+ const wheels=flush(root,mat,false);wheels.geometry=tire38
+}
+
 function buildRide(car){
  const root=group(),ink=0x15232c,glass=0x1f5264,body=car?0xf8ba46:0xcf4633
+ rollingStock38(root,car?3:2)
  for(const j of [-1,1]){
-  for(const k of (car?[-1,1]:[0])){
-   const x=k*.72,z=j*(car?1.05:.71)
-   for(let t=0;t<4;t++)b(x,.35,z,.24,.64,.33,ink,0,0,t*pi/4)
-   b(x,.35,z,.27,.34,.34,0x9ba6a7);b(x,.35,z,.3,.15,.15,white)
-  }
   b(car?.56*j:.12*j,car?.74:.85,car?1.62:.94,car?.35:.12,.17,.09,0xfff8cf)
   b(car?.56*j:.12*j,.76,car?-1.62:-.92,car?.38:.14,.18,.11,0xd43627)
  }
  if(car){
-  b(0,.65,0,1.56,.55,3.22,body);b(0,.98,-.15,1.47,.26,2.7,body)
-  b(0,1.31,-.19,1.42,.61,1.92,glass);b(0,1.65,-.19,1.5,.13,2.05,white)
+  b(0,.67,0,1.56,.51,3.22,body);b(0,.96,-.15,1.5,.22,2.7,body)
+  soften38(root,body38,true)
+  b(0,1.31,-.19,1.43,.61,2.18,glass);soften38(root,cab38,true)
+  b(0,1.65,-.28,1.25,.12,1.72,white)
+  b(0,1.005,1.25,1.43,.13,.68,body,0,0,.135)
   for(const j of [-1,1]){
-   for(const z of [-1.12,-.22,.73])b(.71*j,1.35,z,.07,.57,.085,body)
+   b(.65*j,1.32,.69,.064,.72,.092,body,0,0,-.47)
+   b(.65*j,1.32,-1.15,.07,.68,.11,body,0,0,.22)
+   b(.652*j,1.33,-.23,.055,.58,.077,body,0,0,.04)
+  }
+  for(const j of [-1,1]){
+   b(j*.748,1.02,.32,.044,.045,.25,ink)
    b(.79*j,.82,0,.055,.08,2.85,white);b(j*.83,1.21,.69,.23,.15,.18,ink)
    b(0,.45,j*1.61,1.52,.15,.1,ink)
   }
-  b(0,.62,-1.64,.55,.19,.06,white);b(0,.8,1.62,.61,.18,.11,ink)
+  b(0,.64,-1.64,.55,.19,.06,white);b(0,.645,-1.677,.376,.06,.01,ink);b(0,1.02,-1.42,1.36,.12,.29,body);b(0,1.695,-1.1,1.18,.056,.21,white);b(0,.8,1.62,.61,.18,.11,ink)
  }else{
   b(0,.59,0,.38,.45,1.18,ink);b(0,.81,-.04,.45,.22,1.48,body)
   b(0,.91,-.27,.44,.12,.91,ink);b(0,.91,.71,.43,.51,.34,body)
   b(0,1.18,.57,1.02,.09,.09,ink);b(.25,.5,-.64,.14,.17,.72,0x919384)
  }
- flush(root);root.visible=false;return root
+ soften38(root,body38,true);contactPatch38(root,car?2.72:1.2,car?5.1:2.6);root.visible=false;return root
 }
 const scooter=buildRide(false),auto=buildRide(true)
 function park(){
