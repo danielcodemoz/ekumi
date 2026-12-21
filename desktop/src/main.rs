@@ -2,7 +2,14 @@
 use tauri::Manager;
 use rusqlite::{Connection,params};
 fn database(app: &tauri::AppHandle)->Result<Connection,String>{
- let path=app.path().app_data_dir().map_err(|e|e.to_string())?;
+ // Portable saves are opt-in. Never redirect an existing profile on an I/O error.
+ let exe = std::env::current_exe().map_err(|e|e.to_string())?;
+ let folder = exe.parent().ok_or("Missing application folder")?;
+ let path = if folder.join("portatil.txt").is_file() {
+     folder.join("Partidas")
+ } else {
+     app.path().app_data_dir().map_err(|e|e.to_string())?
+ };
  std::fs::create_dir_all(&path).map_err(|e|e.to_string())?;
  let db=Connection::open(path.join("ekumi.sqlite")).map_err(|e|e.to_string())?;
  db.execute_batch("CREATE TABLE IF NOT EXISTS saves(slot INTEGER PRIMARY KEY, data TEXT NOT NULL)").map_err(|e|e.to_string())?;

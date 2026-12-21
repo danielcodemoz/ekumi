@@ -2,7 +2,8 @@
 function missionCode(m){return 'M'+String(m).padStart(2,'0')}
 function trailHint(){
  const g=game,[m,a,i]=mission()
- if(m>35)return L('A M36 começa na Baía do Pomar na próxima edição.','M36 starts in Orchard Bay in the next edition.')
+ if(m>36)return L('A M37 começa na Baía do Pomar na próxima edição.','M37 starts in Orchard Bay in the next edition.')
+ if(m===36)return L('Abre J para viajar à Baía do Pomar. Usa E junto da Safina e procura as cartas sem resposta.','Open J to reach Orchard Bay. Use E near Safina to find unanswered letters.')
  if(m===35)return L('Usa J para chegar à Ilha. O registo da oficina corresponde à segunda campainha. Devolve-o no cais.','Use J to reach the island. Find the workshop record for the second bell. Return it at the pier.')
  if(m===34)return L('Abre a rádio em J. O relógio da rua adianta sete minutos. Podes ler todas as pistas sem som.','Open the radio in J. The street clock runs seven minutes fast. All clues are available without sound.')
  if(m===33)return L('Abre J para preparar a assembleia. Para ouvir os três participantes, usa E junto da Bina em Entreáguas.','Open J to prepare. Use E near Bina in Entreáguas for the three speeches.')
@@ -34,7 +35,7 @@ function trailHint(){
  return northHint()
 }
 function currentCard(){
- const g=game,[m,a,i,goal]=mission(),finished=m>35
+ const g=game,[m,a,i,goal]=mission(),finished=m>36
  return '<div class="current"><strong>'+ (finished?L('Acto V · Entreáguas','Act V · Entreáguas'):missionCode(m)+' · '+headlines()[m-1])+'</strong>'+threadCard(m)+'<p>'+region(a)+' · '+goal+'</p><small>'+trailHint()+'</small>'+
  (!g.trust&&g.jobs?btn('brief',L('Ler o recado da Bina','Read Bina’s message'),'full'):'')+
  (m===4&&g.jobs?btn('q-report',L('Investigar o recibo','Examine receipt'),'gold full'):'')+
