@@ -125,6 +125,64 @@ commitEdit([game.blocks[0]],[]);assert.equal(game.stock[4],1)
 replayEdit(false);assert.equal(game.stock[4],0);replayEdit(true);assert.equal(game.stock[4],1)
 assert.equal(game.blocks.length,3);assert(valid(game))
 console.log('PASS shapes, colours, rotations, atomic placement and furniture refunds')
-process.exit(0)
+// The same road and boarding tests run for every location above. Check
+// the hidden walkers, fixed kerb groups, new lighting modes and pooled lenses.
+{
+ game=fresh();show('play');park();travel(23);layoutFleet()
+ const oldMinute=game.dayMinute,oldCash=game.coins
+ show('pause');click('settings');click('sky1')
+ assert(sky.material.uniforms.night.value>0&&sky.material.uniforms.night.value<1)
+ click('sky2');assert.equal(sky.material.uniforms.night.value,1)
+ click('sky0');assert.equal(sky.material.uniforms.night.value,0)
+ assert.equal(game.dayMinute,oldMinute);assert.equal(game.coins,oldCash)
+ show('play')
+ // Isolate the driver from fixed residents near the island origin.
+ const r={x:120,z:0,dx:0,dz:1,len:15,radius:1.06}
+ const test={x:121.06,z:3,yaw:0,path:r,speed:3,small:false}
+ assert(stopFor43(test,121.06,6))
+ assert(!stopFor43(test,123.1,6))
+ const v=traffic[0],leader=traffic[1]
+ v.speed=3;leader.s=(v.s+4.5)%v.span;leader.speed=1
+ assert(follow43(v)<v.cruise)
+ leader.s=(v.s+3.9)%v.span;assert.equal(follow43(v),0)
+ const p=cityPeople[0];p.root.visible=false
+ p.walkX43=126;p.walkZ43=6;assert(!obstacle43(test))
+ p.walkX43=121.06;p.walkZ43=6
+ assert(obstacle43(test))
+ const filters=[glass43,pools43]
+ for(let area=0;area<24;area++){
+  travel(area);layoutFleet()
+  game.x+=6;game.z-=1
+  assert(corners40.every(q=>traffic.every(car=>routeGap43(car.path,q.x,q.z)>=(car.small?.94:1.16))))
+  const distances=traffic.map(()=>0)
+  for(let tick=0;tick<840;tick++){
+   game.seconds+=.08;footTraffic(.08);streetCycle(.08)
+   if(tick>535)traffic.forEach((vehicle,i)=>{distances[i]+=vehicle.speed*.08})
+  }
+  assert(distances.every(d=>d>4),'blocked traffic in area '+area)
+  const [x,z]=posts43[0]
+  game.x=x;game.z=z;camera.position.set(x,1.8,z+5);camera.lookAt(x,3,z);camera.updateMatrixWorld();footTraffic(0)
+  for(const level of [0,1,2]){
+   quality=level
+   game.dayMinute=720;setDistrictLight();lights43()
+   assert.equal(pools43.count,0)
+   game.dayMinute=1320;setDistrictLight();lights43()
+   assert(glass43.visible&&pools43.visible)
+   for(const m of filters){
+    assert(m.count>0&&m.count<m.instanceMatrix.count)
+    assert(m.instanceMatrix.array.every(Number.isFinite))
+   }
+  }
+ }
+ assert.equal(scene.children.filter(m=>m===filters[0]||m===filters[1]).length,2)
+ const wet=wet38.value;wet38.value=1
+ glass43.count=pools43.count=0
+ vehicleLights43(0,0,0,1,false,false,true,2,1)
+ assert.equal(glass43.count,8);assert.equal(pools43.count,2)
+ wet38.value=wet
+ assert(fan38.index.count/3<=480)
+ assert(fan38.attributes.position.array.every(Number.isFinite))
+ console.log('PASS daylight, dusk, night, road clearance, wet brakes, hidden walkers and 24 continuous routes')
+}process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

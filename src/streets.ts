@@ -4,8 +4,9 @@ let speaker=null
 function setDistrictLight(){
  const a=mode==='create'?0:game.area,morning=a===14?!game.dusk:[6,9,10,17].includes(a)
  const [x,z]=centre(a)
- const timed=mode==='concert'||mode!=='create'&&game.dayMinute>=0
- const hour=mode==='concert'?21:game.dayMinute/60
+ const forced=mode!=='create'&&look43>0
+ const timed=mode==='concert'||forced||mode!=='create'&&game.dayMinute>=0
+ const hour=mode==='concert'?21:forced?(look43===1?18.6:21.5):game.dayMinute/60
  const night=timed?1-T.MathUtils.smoothstep(cos((hour-12)*pi/12),-.39,.04):0
  const day=timed?T.MathUtils.smoothstep(cos((hour-11)*pi/12),-.14,.43):Number(morning)
  sky.material.uniforms.dawn.value=day

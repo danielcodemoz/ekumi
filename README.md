@@ -1,6 +1,10 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.42 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.43 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.43 · Ao cair da noite
+
+Em Definições, a Luz exterior permite experimentar o entardecer e a noite sem alterar a hora da partida. Auto repõe a iluminação da região ou do relógio. As fachadas têm sombreamento, portadas e varandas com floreiras. Os veículos ajustam a distância ao trânsito e sinalizam travagens, curvas e embarques. As luzes de rua e dos veículos partilham dois grupos de desenho.
 
 ## 0.42 · Vida no bairro
 

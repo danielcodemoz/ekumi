@@ -25,6 +25,7 @@ function placeCorners40(a){
   for(const q of lanes){
    if(score(q)>15||used.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<3.4)||corners40.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<2.7))continue
    const seller=used.length===1
+   if(cornerOnRoad43(q,seller))continue
    // Keep the whole conversation clear of parked cars, including the second speaker.
    if(fleetArea===a&&roadside.some(v=>v?.visible&&Math.hypot(q.x-v.position.x,q.z-v.position.z)<(seller?2.06:2.88)))continue
    for(const side of seller?[0]:[-1,1]){
