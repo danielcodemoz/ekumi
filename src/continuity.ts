@@ -30,6 +30,8 @@ function leadIn(m,g=game){
  case 37:return mail36Summary()
  case 38:return result37()
  case 39:return result38()
+ case 40:return result39()
+ case 41:return result40()
  default:return itinerary()[m-10][8]
  }
 }

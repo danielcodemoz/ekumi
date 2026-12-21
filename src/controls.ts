@@ -254,7 +254,7 @@ function updateHints(){
  if(depth)depth.hidden=!swimming()
  const leap=by('jumpKey')
  if(leap)leap.hidden=swimming()||riding
- pin.hidden=!game.tracking&&game.reports===30&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
+ pin.hidden=!game.tracking&&game.reports===32&&!game.order41&&waypoint<0||near===i||building||!!houseLight()||game.roam&&waypoint<0
  if(game.seconds>12)document.querySelector('.help')?.remove()
 }
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -326,6 +326,7 @@ function frame(ms){
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
+ if(film41())return riverFrame41(ms*.001)
  if(onAir40())return interview40(ms*.001)
  if(mode==='fitting')return mirrorFrame39(dt,ms*.001)
  if(mode==='create'){

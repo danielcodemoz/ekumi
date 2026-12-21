@@ -90,7 +90,7 @@ function last40Page(next){
  const [,area,i,hint]=routeGoal40(g)
  const local=g.area===area
  const body=done||routeHere40()?(radio?studioPage40():routePanel40()):'<p>'+hint+'</p>'+routeBtn40('go',local?L('Marcar no mapa','Mark on map'):L('Viajar para ','Travel to ')+region(area),true)
- return (radio?airStyle40():'')+panel(radio?'M38 · '+title38():'M37 · '+title37(),body+row(closeCard(),!done&&routeHere40()&&i===5?routeBtn40('travel',L('Transportes','Transport')):'')+(done&&!radio?routeBtn40('open38','M38 · '+title38(),true):''),radio&&g.clock38&&!done&&routeHere40()?'interview40':'center')
+ return (radio?airStyle40():'')+panel(radio?'M38 · '+title38():'M37 · '+title37(),body+row(closeCard(),!done&&routeHere40()&&i===5?routeBtn40('travel',L('Transportes','Transport')):'')+(done&&radio?endLink41():'')+(done&&!radio?routeBtn40('open38','M38 · '+title38(),true):''),radio&&g.clock38&&!done&&routeHere40()?'interview40':'center')
 }
 function routeAct40(a){
  const g=game
