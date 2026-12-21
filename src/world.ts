@@ -385,6 +385,7 @@ function avatar(style,role=''){
    elbows[i].rotation.x=-.17-mix*(.24+.55*run+.14*(1-drive))-.26*air-.22*land
   }
  }
+ if(role)batchLimbs40(body,arms,legs)
  root.scale.set(.885,1.055,.94)
  const spot=contactPatch38(root,1.24,1.04)
  const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)

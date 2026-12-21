@@ -1,8 +1,10 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.40 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.40.1 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
 
-## 0.40 · Vozes da rua
+## 0.40.1 · Vozes da rua
+
+O desenho das articulações dos moradores é agrupado por personagem para reduzir o trabalho gráfico em ruas movimentadas.
 
 Na rua, os moradores conversam, os vendedores chamam os clientes e os chapas param para embarcar passageiros. As falas aparecem em balões. O som dos pregões e a leitura da fita usam uma voz local quando o dispositivo dispõe da língua seleccionada. A transcrição funciona sempre. Não há pedidos a serviços de voz externos.
 

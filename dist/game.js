@@ -654,6 +654,7 @@ function avatar(style,role=''){
    elbows[i].rotation.x=-.17-mix*(.24+.55*run+.14*(1-drive))-.26*air-.22*land
   }
  }
+ if(role)batchLimbs40(body,arms,legs)
  root.scale.set(.885,1.055,.94)
  const spot=contactPatch38(root,1.24,1.04)
  const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)
@@ -970,6 +971,43 @@ function service40(v,dt){
  groundShadow(p)
  if(y>.22)p.shade.visible=p.spot.visible=false
  else p.spot.visible=true
+}
+// Street actors share the same bevelled limb profile. Pack the animated
+// joints into one draw per actor while leaving the face and fabric intact.
+function batchLimbs40(body,arms,legs){
+ const sources=[]
+ let count=0
+ for(const limb of [arms[0],arms[1],legs[0],legs[1]])limb.traverse(o=>{
+  if(o.isInstancedMesh&&o.geometry===soft38&&o.material===mat){
+   sources.push(o);count+=o.count;o.visible=false
+  }
+ })
+ if(!count)return
+ const batch=new T.InstancedMesh(soft38,mat,count)
+ batch.receiveShadow=true
+ batch.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.72)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ const inverse=new T.Matrix4(),joint=new T.Matrix4(),part=new T.Matrix4()
+ let k=0
+ for(const o of sources)for(let j=0;j<o.count;j++){
+  o.getColorAt(j,color);batch.setColorAt(k++,color)
+ }
+ body.add(batch)
+ const update=body.updateMatrixWorld
+ body.updateMatrixWorld=function(force){
+  update.call(this,force)
+  if(!this.parent?.visible||!this.visible)return
+  inverse.copy(this.matrixWorld).invert()
+  let index=0
+  for(const o of sources){
+   joint.multiplyMatrices(inverse,o.matrixWorld)
+   for(let j=0;j<o.count;j++){
+    o.getMatrixAt(j,part);part.premultiply(joint)
+    batch.setMatrixAt(index++,part)
+   }
+  }
+  batch.instanceMatrix.needsUpdate=true
+ }
 }
 
 // M37 and M38. The manifest and interview are prefixes of completed actions.
@@ -10533,7 +10571,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.40 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.40.1 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -10618,7 +10656,7 @@ function show(next){
  }else{
   html=['slots','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.40 · '+L('Actos I a IV e início do V','Acts I to IV and the start of V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.40.1 · '+L('Actos I a IV e início do V','Acts I to IV and the start of V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots'){
    html+=panel(L('Partidas','Saved games'),slots.slice(1).map((v,i)=>'<div class="slot"><div>0'+(i+1)+' · '+(!v?L('Livre','Empty'):v.coins+' MT <small>'+Math.floor(v.seconds/60)+' min · '+new Date(v.updated).toLocaleDateString(en?'en-GB':'pt-PT')+'</small>')+'</div><div class="bar">'+(v?btn('resume'+(i+1),L('Jogar','Play'),'gold')+btn('replace'+(i+1),L('Novo','New'))+btn('export'+(i+1),L('Exportar','Export')):btn('fresh'+(i+1),L('Novo','New'),'gold'))+btn('import'+(i+1),L('Importar','Import'))+'</div></div>').join('')+'<p class="mini">'+L('Gravação local. Exporta uma cópia antes de mudares de dispositivo ou limpares os dados do navegador.','Local saves. Export a copy before switching devices or clearing browser data.')+'</p>'+back())
   }
