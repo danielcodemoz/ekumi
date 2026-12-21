@@ -255,7 +255,7 @@ function coversPlayer(x,z){
 }
 function footTraffic(dt){
  if(mode==='play')visible42.setFromProjectionMatrix(projection42.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
- const g=game,active=['play','phone','conduct','streetChat','ferry','map','book'].includes(mode)
+ const g=game,active=['play','phone','quick','conduct','streetChat','ferry','map','book'].includes(mode)
  for(let i=0;i<cityPeople.length;i++){
   const p=cityPeople[i],w=ways[i]
   p.root.visible=p.shade.visible=false

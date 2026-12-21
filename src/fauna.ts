@@ -36,7 +36,7 @@ function wildTick(dt){
  tail.rotation.y=sin(7*t)*.5
  legs.forEach((l,i)=>l.rotation.x=.39*sin(t*10+(i===1||i===2?pi:0)))
  const d=Math.hypot(g.x-xx,g.z-zz)
- if(riding||sea&&!swimming()||d>4.1)return ''
+ if(peace44||riding||sea&&!swimming()||d>4.1)return ''
  if(d<1.48&&animalStrike<=0){
   animalStrike=2.25;hurtPlayer(sea?26:17,sea?L('Um tubarão apanhou-te.','A shark caught you.'):L('Foste atingido por um porco-bravo.','A bushpig knocked you down.'))
  }

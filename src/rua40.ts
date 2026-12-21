@@ -110,7 +110,7 @@ function gesture40(p,t,kind,dt){
 function streetLife40(dt){
  const g=game,t=g.seconds
  // Keep the resident available until the player has finished the conversation.
- if(mode==='conduct'||mode==='streetChat'||mode==='round42'){
+ if(mode==='quick'||mode==='conduct'||mode==='streetChat'||mode==='round42'){
   if(mode==='streetChat'&&speaker?.corner40)speaker.express(performance.now()*.001,7,true)
   return
  }

@@ -3,8 +3,11 @@ let speedBlend=0,walkMix=0,jump=0,lift=0,stomp=0,stare=0
 function faceSmooth(current,target,k){return current+Math.atan2(sin(target-current),cos(target-current))*k}
 let lastTime=0,step=0,drag=null,stickId=null,joyX=0,joyY=0,tilt=.29,zoom=5.15
 const v=new T.Vector3(),aim=new T.Vector3()
+let viewport44=null
 function fit(){
- let w=innerWidth,h=innerHeight
+ let w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
+ if(viewport44&&viewport44.w===w&&viewport44.h===h&&viewport44.quality===quality)return
+ viewport44={w,h,quality}
  camera.aspect=w/h;camera.fov=w<h?65:54;camera.updateProjectionMatrix()
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
  coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
@@ -12,6 +15,8 @@ function fit(){
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
+ if(importing44)return
+ if(e.code==='Escape'&&e.repeat){e.preventDefault();return}
  if(building&&mode==='play'&&(e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
   e.preventDefault();if(!e.repeat)builderAction(e.shiftKey||e.code==='KeyY'?'redo':'undo');return
  }
@@ -48,6 +53,7 @@ addEventListener('keydown',e=>{
  }
  if(mode==='passage'&&['Escape','KeyE'].includes(k)&&!e.repeat){e.preventDefault();return finishPassage()}
  if(k==='Escape'){
+  if(mode==='previous44')return show('slots')
   if(mode==='fitting'){e.preventDefault();return mirrorAct39('exit')}
   if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
@@ -103,7 +109,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',()=>{cancelMotion();if(['play','build'].includes(mode))save()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelMotion();if(['play','build'].includes(mode))save()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend44()})
 setInterval(()=>{if(['play','build'].includes(mode))save()},60000)
 addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'+((materialIndex+Math.sign(e.deltaY)+9)%9));return}if(mode==='play')zoom=clamp(zoom+e.deltaY*.004,2.6,7.8)})
 addEventListener('pointerdown',e=>{
@@ -322,9 +328,32 @@ function advance(dt){
  }
  waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
+let count44=0,since44=0
+function measure44(ms){
+ if(!meter44||mode!=='play'){since44=0;return}
+ if(!since44){since44=ms;count44=0;return}
+ count44++
+ if(ms-since44<1200)return
+ const el=by('fps44')
+ if(el)el.textContent=Math.round(count44*1000/(ms-since44))+' FPS'
+ since44=ms;count44=0
+}
+function suspend44(){
+ cancelMotion();since44=0
+ if(mode==='play'&&!building)act('pause')
+ else if(mode==='build'||mode==='play')save()
+}
+addEventListener('beforeunload',e=>{
+ if(importing44||pending44||records44.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}
+})
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();suspend44()
+ note(L('Gráficos interrompidos. A aguardar recuperação.','Graphics interrupted. Waiting for recovery.'))
+})
+renderer.domElement.addEventListener('webglcontextrestored',()=>{viewport44=null;fit();lastTime=0;note(L('Gráficos recuperados','Graphics restored'))})
 function frame(ms){
  requestAnimationFrame(frame)
- if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
+ if(!hero||['boot','title','settings','slots','previous44','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
@@ -406,7 +435,7 @@ function frame(ms){
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42();lights43()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
- renderer.render(scene,camera)
+ renderer.render(scene,camera);measure44(ms)
 }
 fit()
 load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
@@ -415,12 +444,12 @@ if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
  const previous=worker.controller
  let updateReady=false
  function refreshTitle(){
-  if(mode==='title'&&updateReady)location.reload()
+  if(mode==='title'&&updateReady&&!importing44&&!errorSave&&!pending44)location.reload()
  }
  worker.addEventListener('controllerchange',()=>{
   if(!previous||worker.controller===previous)return
   updateReady=true
-  if(mode==='title')refreshTitle()
+  if(mode==='title')saveQueue.then(refreshTitle)
   else note(L('Nova versão pronta. Guarda e volta ao menu.','Update ready. Save and return to menu.'))
  })
  worker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{

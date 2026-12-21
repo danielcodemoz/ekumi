@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.43 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.44 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.44 · Recuperação de partidas e fluidez
+
+Em **Partidas**, cada espaço no navegador conserva uma cópia anterior. Podes exportá-la ou repô-la. O jogo protege espaços ilegíveis, assinala falhas de escrita e verifica alterações de outras janelas antes de guardar. No Windows nativo a cópia anterior só fica disponível durante a sessão. Exporta regularmente para um ficheiro independente.
+
+Em **Definições**, activa **Mostrar FPS** para acompanhar o desempenho enquanto jogas. **Fauna** permite manter os animais sem ataques. A navegação na Ilha actualiza as células por onde passam os peões e reutiliza a memória da pesquisa. O menu de acções mantém o interlocutor. Ocultar o separador pausa a exploração.
+
+Para verificar a recuperação, a navegação e os controlos com armazenamento e gráficos simulados, executa `node tests/saves.cjs` depois da compilação.
 
 ## 0.43 · Ao cair da noite
 
@@ -196,7 +204,7 @@ Se ainda aparecer a abertura antiga, guarda a partida e abre [jogar.html](https:
 
 Serve a pasta dist como conteúdo estático em HTTPS ou localhost. Para testar localmente, usa `python -m http.server 8123 --directory dist --bind 127.0.0.1` e abre http://127.0.0.1:8123. Requer WebGL. A primeira visita em linha permite guardar os recursos para utilização offline.
 
-WASD ou setas para andar, Shift para correr, espaço para saltar, arrastar para orientar a câmara, roda do rato para aproximar, E para interagir, I para a mochila, M para o mapa, B para construir, R para rodar, Z para desfazer e Esc para sair do modo ou fazer pausa. No ecrã táctil, usa o comando virtual e os botões.
+WASD ou setas para andar, Shift para correr, espaço para saltar, arrastar para orientar a câmara, roda do rato para aproximar, E para interagir, I para a mochila, M para o mapa, F para entrar e sair dos veículos, Q para mais acções, G para construir, T para rodar, U para desfazer e Esc para sair do modo ou fazer pausa. No ecrã táctil, usa o comando virtual e os botões.
 
 H oculta ou mostra o painel. V alterna entre primeira e terceira pessoa. No mapa escolhe o destino e confirma a rota. A mochila permite ocultar a missão. Os botões do cais permitem viajar ou pescar sem aceitar uma encomenda. A pesca paga 60 MT por captura e cada molho de madeira recolhido vale 25 MT.
 
@@ -243,7 +251,7 @@ Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais 
 
 ## 0.9 · O banco número oito
 
-A história vai até M38. Há 24 zonas, 38 missões principais, 30 histórias locais e 24 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
+A história vai até M40. Há 24 zonas, 40 missões principais, 30 histórias locais e 24 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
 
 - E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
 - J → Secundárias dá acesso a S31 e S32. E regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.
@@ -260,7 +268,7 @@ A história vai até M38. Há 24 zonas, 38 missões principais, 30 histórias lo
 - E recolhe utensílios e trabalha nas marcas. Aproxima-te dos materiais largados. Há manutenção gratuita no menu dos utensílios. As nove receitas usam os materiais da mochila.
 - Na lagoa do pomar, espera pelo lançamento e usa E na faixa verde. O peixe sobe até à cana e a venda rende 60 MT.
 
-O teste de navegador `node tests/everyday.cjs` usa Playwright e CHROME_EXE. Com `SNAPS=1`, grava capturas na pasta de trabalho acima do projecto. A campanha termina na M20.
+O teste de navegador `node tests/everyday.cjs` usa Playwright e CHROME_EXE. Com `SNAPS=1`, grava capturas na pasta de trabalho acima do projecto. Esta bateria histórica termina na M20.
 
 ## 0.19 · Construir por conjuntos
 
