@@ -17,7 +17,7 @@ function shopPage(n){
  let body=''
  const option=(a,t,price=0)=>btn('shop-'+a,t+(price?' · '+price+' MT':''),'full')
  if(!id){
-  body='<div class="routes">'+clothingNames().map((t,j)=>{
+  body=btn('shop-mirror',L('Provador · experimentar','Fitting room · try on'),'full gold')+'<div class="routes">'+clothingNames().map((t,j)=>{
    const have=!!(g.wardrobe&(1<<j)),wear=j<4?g.outfit===j+1&&!g.jersey&&!g.mtShirt:g.shoes===j-3
    if(closet&&!have)return ''
    return btn('shop-wear'+j,'<i class="sample" style="background:#'+(j<4?fabrics[j]:laces[j-3]).toString(16).padStart(6,'0')+'"></i>'+t+'<small>'+(wear?'✓':have?L('Vestir','Wear'):retail[j]+' MT')+'</small>','ticket')
@@ -41,6 +41,8 @@ function shopAct(a){
   if(swimming())return note(L('Regressa a terra.','Return to shore.'))
   dismount();building=false;return show('business')
  }
+ if(mode==='fitting'&&a.startsWith('mirror'))return mirrorAct39(a.slice(6))
+ if(a==='mirror'&&(mode==='closet'||mode==='retail'&&!shopId))return enterMirror39()
  if(a==='closet')return show('closet')
  if(mode==='business'&&/^enter([0-9]|1[01])$/.test(a))return openStreet(Number(a.slice(5)))
  if(mode==='arcade'){
@@ -75,7 +77,7 @@ function shopAct(a){
 }
 function openStreet(id){
  if(streetRoom){
-  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38)o.material.dispose()}})
+  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
  if(id===12)return enterHall()
@@ -127,8 +129,8 @@ function arcadeFrame(dt){
  if(shopZ>5.26)return show('play')
  shopWalk+=dt*Math.hypot(f,r)*10
  walk.root.position.set(shopX,0,shopZ);walk.root.rotation.y=pi-Math.atan2(r,f||.001)
- walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,game.seconds)
- vendor.pose(0,0,0,0,performance.now()*.001);vendor.head.rotation.y=shopX*.08
+ walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,performance.now()*.001)
+ vendor.pose(0,0,0,0,performance.now()*.001,shopZ<2?1:7);vendor.head.rotation.y=shopX*.08
  cam.aspect=camera.aspect;cam.position.set(shopX*.6,3.2,shopZ+5.16);cam.lookAt(shopX*.72,1.31,shopZ-2.3)
  cam.updateProjectionMatrix();renderer.render(root,cam)
 }

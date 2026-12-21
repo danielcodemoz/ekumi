@@ -88,6 +88,11 @@ function coastFinish(level){
     vec3 face=abs(normal);
     vec3 local=position*lengths+instanceMatrix[3].xyz;
     surf.xy=vec2(face.x>.5?local.z:local.x,face.y>.5?local.z:local.y);
+    // Thin, upright door panels and long wooden planks get directional grain.
+    bool panel=lengths.y>1.8&&abs(min(lengths.x,lengths.z)-.19)<.014&&max(lengths.x,lengths.z)>1.;
+    bool rail=lengths.y<.21&&max(lengths.x,lengths.z)>1.7&&min(lengths.x,lengths.z)<.28;
+    if(panel)surf.xy*=vec2(8.,.83);
+    if(rail)surf.xy*=vec2(.75,9.);
     surf.z=(1.-face.y)*smoothstep(.2,2.5,lengths.y)*(.5-position.y);
     if(face.y>.9&&normal.y>0.&&abs(local.y)<.13&&lengths.x>1.6&&lengths.z>1.)surf.w=-1.;else surf.w=step(abs(lengths.y-1.44),.006)*step(abs(max(lengths.x,lengths.z)-1.25),.04)*step(min(lengths.x,lengths.z),.21);
    #endif`)
@@ -96,6 +101,13 @@ function coastFinish(level){
    vec3 grain=texture2D(roughTile,surf.xy*.28).rgb-.5;
    diffuseColor.rgb*=1.+dot(grain,vec3(.27,.19,.12));
    diffuseColor.rgb*=1.-surf.z*surf.z*.33;
+   // Reuse the noise tile for sand, pitted limewash and splash marks.
+   if(surf.z>.0||surf.w<-.5){
+    vec3 grit=texture2D(roughTile,surf.xy*1.42).rgb-.5;
+    float tideLine=smoothstep(.76,.99,surf.z+grain.r*.24+grit.b*.035);
+    diffuseColor.rgb*=1.+dot(grit,vec3(.32,.16,.14))-tideLine*.21;
+    diffuseColor.rgb+=vec3(.038,.027,.014)*tideLine;
+   }
    if(surf.w<-.5&&puddle>.01){
     float pool=smoothstep(.085,.145,grain.r+grain.b*.18)*puddle;
     float glint=pow(1.-abs(normalize(vViewPosition).y),3.);
