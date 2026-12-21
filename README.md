@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.44 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.45 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.45 · Câmara e leitura
+
+Em **Definições** podes escolher a sensibilidade do rato e do toque, reduzir o balanço ao andar e o afastamento da câmara ao acelerar, e aumentar o texto dos menus. A câmara em terceira pessoa acompanha os degraus e aproxima-se quando há uma parede. Em primeira pessoa dispensa a detecção de obstáculos atrás da personagem. Os peões deixam de encolher a distância da câmara.
+
+A pausa suspende a simulação e o desenho contínuo da cena. Ao mudar de janela durante a exploração, o jogo faz uma pausa e pede uma gravação. Usa **Continuar** para retomar. O marcador distingue curvas e destino e considera a direcção da câmara ao olhar para o lado.
+
+Depois da compilação, `node tests/endurance.cjs` verifica a câmara, a pausa, a leitura e os regressos às regiões com gráficos simulados.
 
 ## 0.44 · Recuperação de partidas e fluidez
 

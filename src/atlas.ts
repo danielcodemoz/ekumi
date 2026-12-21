@@ -290,7 +290,8 @@ function radar(){
  const i=destination()
  paintMap(el,false,i)
  const len=route.reduce((sum,[x,z],j)=>j?sum+Math.hypot(x-route[j-1][0],z-route[j-1][1]):0,0)
- by('range').textContent=!guided44()?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
+ const range=by('range'),text=!guided44()?L('Mapa','Map'):spotName(i)+' · '+Math.round(len)+' m'
+ if(range.textContent!==text){range.textContent=text;range.title=text;el.parentElement?.setAttribute('aria-label',L('Mapa','Map')+' · '+text)}
 }
 function mapView(){
  return '<div class="chart"><canvas id="atlas" aria-label="'+L('Mapa do bairro','Neighbourhood map')+'"></canvas><div class="places">'+locations().map((_,j)=>btn('mark'+j,(numberedMap()?String(j+1)+' · ':'')+spotName(j)+(j===locationIndex()?' ◆':''),chosen===j?'gold':'')).join('')+'</div></div>'+

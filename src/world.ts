@@ -379,7 +379,7 @@ let people=[]
 function resident(x,z,skin,hair,shirt,model,role,yaw=0){
  let p=avatar({skin,hair,shirt,model},role);p.root.position.set(x,0,z);p.root.rotation.y=yaw;p.base=yaw
  people.push(p);wall(x,z,.55,.51,1.85)
- p.wall=blockers[blockers.length-1];p.anchor=z;p.pace=0;p.stride=0;p.blend=0
+ p.wall=blockers[blockers.length-1];p.wall.walker45=true;p.anchor=z;p.pace=0;p.stride=0;p.blend=0
  return p
 }
 resident(-2.51,16.55,1,1,2,1,'amina',.48)

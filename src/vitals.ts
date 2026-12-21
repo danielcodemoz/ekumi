@@ -76,7 +76,8 @@ function lifeTick(dt,sprint,moving){
  const alert=deep&&g.air<30?L('Pouco oxigénio · C para subir','Low oxygen · C to surface'):risk|| (g.food<18?L('Fome · Q → Saúde','Hungry · Q → Health'):g.energy<8?L('Descansa um pouco','Rest for a moment'):'')
  if(deep&&g.air<30&&g.seconds-lastAir>1.45){tone(187,.17,.07);lastAir=g.seconds}
  if(by('danger')){
-  by('danger').hidden=!alert;by('danger').textContent=alert
+  const warning=by('danger')
+  if(warning.textContent!==alert){warning.hidden=!alert;warning.textContent=alert}
   by('hurt').style.opacity=String(bruise)
   by('barair').hidden=!wet&&g.air>=100
   for(const n of ['hp','food','energy','air']){
