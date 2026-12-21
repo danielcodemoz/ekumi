@@ -62,14 +62,35 @@ function book(){
  row(closeCard(),btn('roam',g.roam?L('Mostrar missão','Track story'):L('Explorar livremente','Free roam')),btn('map',L('Mapa','Map'),'gold')),'center journal')
 }
 function departures(){return travelDesk()}
-function travel(area){
+// Commit the destination only after disembarking. No timers or lock on input.
+let arrival46=''
+function align46(){
+ const g=game,deck=deckLevel(g.x,g.z)
+ step=walkMix=speedBlend=jump=lift=stomp=footTimer=0
+ cancelMotion()
+ hero.root.position.set(g.x,deck,g.z)
+ hero.root.rotation.y=pi-g.yaw
+ hero.pose(0,0,0,0,g.seconds);hero.spot.scale.setScalar(1)
+ playerCamera45(g,deck,0);camera.updateMatrixWorld()
+}
+function arrivalCard46(from,to,pier){
+ const line=link46(from,to,pier)
+ const time=game.dayMinute<0?'':' · '+clockText()
+ return '<aside class="land46" role="status"><div><small>'+region(from)+' &nbsp;→&nbsp; '+line+time+'</small><strong>'+region(to)+'</strong></div></aside>'
+}
+function travel(area,via=''){
  if(area===game.area||!Number.isInteger(area)||area<0||area>23)return
- resetLocal();park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
- if(town())townSpawn()
+ const from=game.area,pier=via==='pier'&&from+area===37&&(from===18||from===19)
+ resetLocal();park();game.area=area;game.yaw=0;building=false;tilt=game.first?.08:.25
+ if(pier){game.x=0;game.z=59.66;game.yaw=pi}
+ else if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
  else{game.x=0;game.z=24}
- hero.root.rotation.y=pi-game.yaw
- relight();recover();keep('play',region())
+ relight()
+ if(!pier)recover()
+ align46()
+ arrival46=arrivalCard46(from,area,pier)
+ keep('play',pier?L('Segue pelo cais até à avenida.','Follow the pier to the avenue.'):'')
 }
 function storyPage(next){
  const g=game

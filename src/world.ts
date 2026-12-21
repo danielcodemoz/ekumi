@@ -258,13 +258,26 @@ const skins=[0x49281f,0x6d3725,0x8c4326,0xa55831,0xbe754a,0xda9762],shirts=[0xff
 const mask=document.createElement('canvas');mask.width=mask.height=128
 const pencil=mask.getContext('2d')
 pencil.filter='blur(2px)';pencil.fillStyle='#fff'
-pencil.translate(64,64);pencil.rotate(-.56)
+pencil.translate(64,64)
 pencil.fillRect(-12,-22,24,33);pencil.fillRect(-13,10,9,35);pencil.fillRect(4,10,9,35);pencil.fillRect(-15,-42,30,23)
 for(let i of [-1,1])pencil.fillRect(i*14-3,-17,7,31)
 const shadeMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(mask),transparent:true,opacity:.31,depthWrite:false,color:0x492944})
+let castX46=.27,castZ46=.47,stretch46=1,angle46=0
+function sunShade46(){
+ const dx=sun.target.position.x-sun.position.x,dz=sun.target.position.z-sun.position.z
+ const distance=Math.hypot(dx,dz)||1
+ const night=sky.material.uniforms.night.value,cloud=storm38.value
+ stretch46=clamp(.68*distance/Math.max(sun.position.y,1),.58,1.29)*(1-.48*night)
+ castX46=dx/distance*stretch46*.79;castZ46=dz/distance*stretch46*.79
+ angle46=Math.atan2(-dx,-dz)
+ shadeMat.opacity=.29*(1-.56*night)*(1-.62*cloud)
+}
 function groundShadow(p){
  p.shade.visible=p.root.visible&&!(p===hero&&mode==='sailing')
- p.shade.position.set(p.root.position.x+.27,.031,p.root.position.z+.47)
+ if(!p.shade.visible)return
+ p.shade.scale.y=stretch46
+ p.shade.rotation.z=angle46
+ p.shade.position.set(p.root.position.x+castX46,.031,p.root.position.z+castZ46)
 }
 function avatar(style,role=''){
  const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.mtShirt?0xc54320:style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a

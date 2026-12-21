@@ -261,19 +261,37 @@ function footTraffic(dt){
   p.root.visible=p.shade.visible=false
   if(!active||!w||submerged||quality===0&&i%3===1)continue
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
-  const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
+  const oldDay=p.day,oldD=oldDay?.d
+  const routine=localRoutine(p,i,len,dt),{d,dir,rest,job}=routine,t=g.seconds+i
+  if(routine!==oldDay){routine.step46=i*1.73;routine.mix46=0;routine.at46=-1}
+  if(mode==='play'&&dt>0){
+   const delta=routine===oldDay?Math.abs(d-oldD):0
+   routine.step46+=delta*3.72
+   routine.mix46+=(Math.min(1,delta/(dt*1.12))-routine.mix46)*(-Math.expm1(-dt*13))
+  }
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
-  const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
+  const talking=p===speaker&&mode==='streetChat'
+  const near=dist<2.5&&(rest>0||d===len||d===0),face=near||talking?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
-  p.pose(t*4,rest?0:.89,0,0,performance.now()*.001+i,flinch&&p===rebuff?3:near?1:0,p===speaker&&mode==='streetChat')
+  // Distant walkers still move continuously. Reuse their last local limb matrices between poses.
+  const hold=mode==='play'&&dist>(quality===0?7:12)&&!routine.caution&&p!==rebuff&&routine.at46>=0&&g.seconds>=routine.at46&&g.seconds-routine.at46<(quality===0?.078:.052)
+  p.body.userData.hold46=hold
+  if(hold){groundShadow(p);continue}
+  routine.at46=g.seconds
+  const clock=performance.now()*.001+i
+  p.pose(routine.step46,routine.mix46,0,0,clock,flinch&&p===rebuff?3:near?1:0,talking)
   p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
-  if(p.package.visible)for(const arm of p.arms)arm.rotation.x=-1.04
-  if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
-  if(near||p===speaker)p.arms[1].rotation.z=.86+.14*sin(t*5)
+  if(p.package.visible){
+   for(let n=0;n<2;n++){p.arms[n].rotation.x=-.56;p.elbows[n].rotation.x=-.98;p.arms[n].rotation.z=n?.13:-.13}
+  }else if(near||talking){
+   p.arms[1].rotation.z=.46+.14*sin(clock*5)
+   p.elbows[1].rotation.x=-1.19-.16*cos(clock*3.4)
+  }else if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
+  if(talking)p.head.rotation.x+=.052*sin(clock*5.3)
   if(p.day.caution>0){
    p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(g.x-px,g.z-pz),1-Math.exp(-dt*12))
    p.arms[1].rotation.x=-1.23;p.elbows[1].rotation.x=-.91;p.body.rotation.x=-.13

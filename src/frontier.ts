@@ -52,8 +52,8 @@ function embark(){
  park();surfaceNow();returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
 }
 function arrive(){
- game.area=returning?0:1;relight();game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
- hero.root.rotation.y=pi-game.yaw;tilt=game.first?.08:.23;jump=lift=0;save();show('play')
+ if(mode!=='sailing'||game.area!==(returning?1:0))return
+ travel(returning?0:1)
 }
 function sailing(dt,t){
  trip=Math.min(1,trip+dt/6)

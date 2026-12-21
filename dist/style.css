@@ -371,3 +371,16 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
  #ui .cash:has(#fps44){max-width:33vw;padding:.38em .55em}
  #ui .marker[data-kind="edge"]{max-width:42vw;top:40%!important}
 }
+
+/* Arrival title. The player can move or open a menu immediately. */
+#ui>.land46{position:absolute;inset:0 0 40%;z-index:1;pointer-events:none!important;display:grid;place-items:center;animation:land46 2.25s both;overflow:hidden}
+.land46>div{position:relative;padding:.78em 2em .9em;min-width:min(19em,82vw);max-width:86vw;text-align:center;background:linear-gradient(108deg,#062d36f7,#08494aef);box-shadow:0 6px 28px #00162256;border-radius:7px;overflow:hidden}
+.land46>div:before,.land46>div:after{content:'';position:absolute;top:0;bottom:0;width:11px;background:linear-gradient(45deg,#ef9836 25%,transparent 25% 75%,#ef9836 75%) 0 0/11px 11px,linear-gradient(-45deg,#ffdb88 25%,#147e74 25% 75%,#ffdb88 75%) 0 0/11px 11px}
+.land46>div:before{left:0}.land46>div:after{right:0}
+.land46 small{font-size:clamp(12px,1.45vw,17px);color:#ffc363;font-weight:700}
+.land46 strong{display:block;margin-top:.08em;font:750 clamp(22px,3vw,42px)/1.13 'Segoe UI',sans-serif;color:#fff9e9;letter-spacing:-.025em}
+@keyframes land46{0%{opacity:0;transform:translateY(8px)}12%,75%{opacity:1;transform:none}100%{opacity:0;visibility:hidden}}
+@keyframes quiet46{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
+#ui.steady45>.land46{animation-name:quiet46}
+@media(prefers-reduced-motion:reduce){#ui>.land46{animation-name:quiet46}}
+@media(max-height:460px){#ui>.land46{inset:0 0 14%}.land46>div{padding:.5em 1.42em}.land46 strong{font-size:20px}}

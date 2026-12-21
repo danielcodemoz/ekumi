@@ -104,11 +104,8 @@ function startPassage(){
  tone(196,1,.09);tone(294,.81,.048,.21)
 }
 function finishPassage(){
- if(mode!=='passage'||game.area<18)return
- const dest=37-game.area
- travel(dest)
- game.x=0;game.z=59.66;game.yaw=pi;hero.root.rotation.y=0
- save();show('play');note(region()+' · '+L('Segue pelo cais até à avenida.','Follow the pier to the avenue.'))
+ if(mode!=='passage'||(game.area!==18&&game.area!==19))return
+ travel(37-game.area,'pier')
 }
 function passageFrame(dt,t){
  crossTime+=dt

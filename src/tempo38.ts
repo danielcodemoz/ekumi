@@ -28,12 +28,16 @@ function makeRain38(){
  const drops=new T.LineSegments(geo,material);drops.frustumCulled=false;drops.visible=false;scene.add(drops);return drops
 }
 const rain38=makeRain38()
+let rainArea46=-1
 function weatherFrame38(t,dt){
  wind38.value=t
  const g=game,phase=(g.seconds+g.area*33)%285
- const outdoors=!submerged&&['play','phone','sailing','ckDrive'].includes(mode)&&!building&&!houseLight()
+ const outdoors=!submerged&&['play','phone','sailing','ckDrive','quick','map','book','conduct','streetChat','bag'].includes(mode)&&!building&&!houseLight()
  const localRain=(g.area===16&&g.reports===12&&g.beira!==15)||(g.area===20&&xaiScene?.rainTime>0)
  const target=outdoors&&(climate38===2||climate38===0&&(phase>231||localRain))?1:0
+ if(rainArea46!==g.area){
+  rainArea46=g.area;wet38.value=storm38.value=0
+ }
  const value=storm38.value=outdoors?storm38.value+(target-storm38.value)*(1-Math.exp(-dt*1.6)):0
  gust38.value=value
  wet38.value=outdoors?Math.max(value,wet38.value-dt*.036):0

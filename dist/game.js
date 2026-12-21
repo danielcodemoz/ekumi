@@ -27,16 +27,20 @@ function makePrint39(){
   const mood=i%8,blink=Math.floor(i/8)%3,look=i>=24?4:0
   c.lineCap='round'
   for(let side of [-1,1]){
-   const x=64+side*34,y=52+(mood===7?side:0)
+   const x=64+side*32,y=52+(mood===7?side:0)
    const slope=mood===2?5:mood===4?-5:mood===7?side*3:0
    const brow=y-(mood===3?28:mood===1||mood===5?24:20)
-   curve(ink,6,x-side*14,brow+slope,x,brow-7,x+side*16,brow-slope+1)
+   oval(x,y-3,21,15,'rgba(64,24,30,.115)')
+   curve(ink,5.5,x-side*14,brow+slope,x,brow-7,x+side*16,brow-slope+1)
+   curve('#613426',1.8,x-side*12,brow-2+slope,x,brow-9,x+side*14,brow-slope)
    const h=blink===1?5:mood===3?16:mood===2?9:mood===1?10:12
    if(blink===2)curve(ink,5,x-14,y,x,y+6,x+14,y)
    else{
     oval(x,y,16,h+2,ink);oval(x,y+1,15,h,'#fff5e0')
     const iris=x-side*1.6+look
-    oval(iris,y,10,h+1,'#562820');oval(iris,y-1,7.5,h*.87,'#160f1b')
+    oval(iris,y,10,h+1,'#351c22');oval(iris,y+1,8.8,h*.92,'#78412c')
+    oval(iris,y-1,6.6,h*.78,'#160f1b')
+    oval(iris+3,y+h*.57,1.7,1.4,'#d89960')
     oval(iris-3,y-h*.45,3,2.6,'#fff')
     curve(ink,3.6,x-15,y-h*.37,x,y-h*1.85,x+15,y-h*.37)
    }
@@ -131,13 +135,15 @@ function face39(head,seed){
  let last=-1
  function express(clock,mood=0,talk=false){
   const t=clock+seed*.39
-  const beat=t%(3.17+.13*(seed%9))
+  const period=3.17+.13*(seed%9)
+  const beat=(t+.105*sin(t*.79+seed))%period
   const blink=beat<.045||beat>=.145&&beat<.19?1:beat<.145?2:0
   if(talk){
-   const voice=sin(t*18)+.48*sin(t*29)
-   mood=voice>.42?5:voice>-.61?6:7
+   const voice=sin(t*17+.65*sin(t*3.2))+.46*sin(t*29)
+   const pause=sin(t*3.9)+.37*cos(t*6.2)<-.79
+   mood=pause?7:voice>.42?5:voice>-.61?6:7
   }
-  const index=mood+8*blink+(mood===0&&sin(t*1.6)>.81?24:0)
+  const index=mood+8*blink+((mood===0||mood===7)&&sin(t*1.6+.23*cos(t*2.34))>.81?24:0)
   if(last===index)return
   last=index
   const x=index%8,y=Math.floor(index/8)
@@ -527,13 +533,26 @@ const skins=[0x49281f,0x6d3725,0x8c4326,0xa55831,0xbe754a,0xda9762],shirts=[0xff
 const mask=document.createElement('canvas');mask.width=mask.height=128
 const pencil=mask.getContext('2d')
 pencil.filter='blur(2px)';pencil.fillStyle='#fff'
-pencil.translate(64,64);pencil.rotate(-.56)
+pencil.translate(64,64)
 pencil.fillRect(-12,-22,24,33);pencil.fillRect(-13,10,9,35);pencil.fillRect(4,10,9,35);pencil.fillRect(-15,-42,30,23)
 for(let i of [-1,1])pencil.fillRect(i*14-3,-17,7,31)
 const shadeMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(mask),transparent:true,opacity:.31,depthWrite:false,color:0x492944})
+let castX46=.27,castZ46=.47,stretch46=1,angle46=0
+function sunShade46(){
+ const dx=sun.target.position.x-sun.position.x,dz=sun.target.position.z-sun.position.z
+ const distance=Math.hypot(dx,dz)||1
+ const night=sky.material.uniforms.night.value,cloud=storm38.value
+ stretch46=clamp(.68*distance/Math.max(sun.position.y,1),.58,1.29)*(1-.48*night)
+ castX46=dx/distance*stretch46*.79;castZ46=dz/distance*stretch46*.79
+ angle46=Math.atan2(-dx,-dz)
+ shadeMat.opacity=.29*(1-.56*night)*(1-.62*cloud)
+}
 function groundShadow(p){
  p.shade.visible=p.root.visible&&!(p===hero&&mode==='sailing')
- p.shade.position.set(p.root.position.x+.27,.031,p.root.position.z+.47)
+ if(!p.shade.visible)return
+ p.shade.scale.y=stretch46
+ p.shade.rotation.z=angle46
+ p.shade.position.set(p.root.position.x+castX46,.031,p.root.position.z+castZ46)
 }
 function avatar(style,role=''){
  const {skin,hair,shirt,model}=style, root=group(), body=group(root),face=skins[skin],fabric=style.mtShirt?0xc54320:style.outfit?fabricFor(style):style.jersey?0x175ac3:shirts[shirt],hairC=0x23171a
@@ -1033,7 +1052,15 @@ function streetLife40(dt){
  const g=game,t=g.seconds
  // Keep the resident available until the player has finished the conversation.
  if(mode==='quick'||mode==='conduct'||mode==='streetChat'||mode==='round42'){
-  if(mode==='streetChat'&&speaker?.corner40)speaker.express(performance.now()*.001,7,true)
+  if(mode==='streetChat'&&speaker?.corner40){
+   const p=speaker,clock=performance.now()*.001
+   const dx=g.x-p.root.position.x,dz=g.z-p.root.position.z
+   p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),-Math.expm1(-dt*6))
+   p.pose(0,0,0,0,clock,7,true)
+   p.head.rotation.x=.06*sin(clock*5.1)
+   p.arms[0].rotation.x=-.38;p.elbows[0].rotation.x=-.88
+   p.arms[1].rotation.z=.39+.14*sin(clock*4.1);p.elbows[1].rotation.x=-1.22-.37*sin(clock*5.3)
+  }
   return
  }
  const playing=mode==='play'&&!building&&!submerged&&!swimming()
@@ -1058,17 +1085,23 @@ function streetLife40(dt){
   if(!p.root.visible)continue
   const phase=(t+offset)%14
   const talking=seller?phase>=7&&phase<10.5:side<0?phase<3.2:phase>=3.45&&phase<6.65
+  const start=seller?7:side<0?0:3.45,end=seller?10.5:side<0?3.2:6.65
+  const accent=clamp(Math.min(phase-start,end-phase)*4,0,1)
   const familiar=known42(seller?0:1)&&d<4.4
   const look=seller||d<1.8||familiar
   p.root.rotation.y=faceSmooth(p.root.rotation.y,look?Math.atan2(g.x-x,g.z-z):yaw,1-Math.exp(-dt*6))
   p.pose(0,0,0,0,t+offset+side,score<35?4:talking?1:7,talking)
   if(seller){
    for(let j=0;j<2;j++){p.arms[j].rotation.x=-.35;p.elbows[j].rotation.x=-.89}
-   if(talking){p.arms[1].rotation.x=-.96;p.elbows[1].rotation.x=-1.62;p.arms[1].rotation.z=.69+.15*sin(t*7)}
+   p.arms[1].rotation.x-=.61*accent;p.elbows[1].rotation.x-=.73*accent
+   p.arms[1].rotation.z+=accent*(.6+.15*sin(t*7))
   }else{
-   p.head.rotation.x=(talking?.056:.105)*sin(t*(talking?4:2.5))
-   p.elbows[0].rotation.x=talking?-.98-.31*sin(5*t):-.15
-   p.arms[0].rotation.z=talking?-.37:-.12
+   const listen=side<0?phase-3.45:phase
+   const nod=listen>0&&listen<3.2?Math.max(0,sin(listen*3.1))**4:0
+   p.head.rotation.x=.044*sin(4*t)*accent+.13*nod+.024*sin(2*t)
+   p.elbows[0].rotation.x=-.15-accent*(.83+.31*sin(5*t))
+   p.arms[0].rotation.z=-.12-.25*accent
+   p.head.rotation.z+=side*.058*nod
   }
   if(familiar&&!seller&&phase>10.7&&phase<12.8){
    p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
@@ -1207,7 +1240,7 @@ function batchLimbs40(body,arms,legs){
  const update=body.updateMatrixWorld
  body.updateMatrixWorld=function(force){
   update.call(this,force)
-  if(!this.parent?.visible||!this.visible)return
+  if(!this.parent?.visible||!this.visible||this.userData.hold46)return
   inverse.copy(this.matrixWorld).invert()
   let index=0
   for(const o of sources){
@@ -2599,13 +2632,69 @@ function floatHeight(x,z,t){
  return -.34+.084*sin(x*.91+z*.31+t*1.58)+.052*sin(z*1.31-x*.58+t*1.93)+.023*cos(x*2.83+z*1.82-t*1.56)
 }
 const skiffs=boats.map(g=>[g.position.x,g.position.z,g.rotation.y])
-const flock=group()
-for(let i=0;i<5;i++){
- const x=i*1.8,z=i%3*1.4
- for(let k of [-1,1])b(x+k*.28,i*.29,z,.61,.086,.22,white,0,k*.37)
- b(x,i*.29-.08,z,.15,.13,.43,0x9f8574)
+// A single reusable vertex buffer. Wing roots, wrists and tips have different arcs.
+function makeFlock46(){
+ const geom=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(5*18*9),3)
+ positions.setUsage(T.DynamicDrawUsage)
+ geom.setAttribute('position',positions)
+ const colors=new T.BufferAttribute(new Float32Array(positions.array.length),3)
+ for(let i=0;i<colors.count;i++){
+  const face=Math.floor(i/3)%18,wing=face>=6?(face-6)%6:-1
+  const tint=face===4?0xf8a245:face===5||wing===5?0x283541:face===2||face===3||wing===1||wing===4?0xa0b2bc:0xf8eed4
+  const c=new T.Color(tint)
+  colors.setXYZ(i,c.r,c.g,c.b)
+ }
+ geom.setAttribute('color',colors)
+ geom.boundingSphere=new T.Sphere(new T.Vector3(),13)
+ const mesh=new T.Mesh(geom,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}))
+ mesh.visible=false;scene.add(mesh)
+ return mesh
 }
-flush(flock,mat,false)
+const flock=makeFlock46()
+let flightAt46=-1,flightArea46=-1,flightCount46=0
+function flock46(t){
+ const area=game.area,overSea=mode==='sailing'||area<=2||area===5||area===6||area===16||area>=17&&area<=19||area===23
+ const count=quality===0?2:quality===1?4:5
+ flock.visible=(mode==='play'||mode==='sailing'||mode==='phone')&&!submerged&&!building&&sky.material.uniforms.night.value<.63&&storm38.value<.64
+ if(!flock.visible)return
+ const path=t*(overSea?.155:.21)+area*2.3
+ const [cx,cz]=centre(area)
+ const rx=overSea?19:15,rz=overSea?12:10
+ const x=mode==='sailing'?-19:cx,z=mode==='sailing'?22:cz-(area===0?6:area>=5?4:0)
+ flock.position.set(x+rx*cos(path),(overSea?10.3:13.6)+1.08*sin(path*2.6),z+rz*sin(path))
+ flock.rotation.set(-.04*cos(path*2.6),Math.atan2(-rx*sin(path),rz*cos(path)),.16+.055*sin(path*2),'YXZ')
+ flock.scale.setScalar(overSea?1:.72)
+ if(flightArea46===area&&flightCount46===count&&t>=flightAt46&&t-flightAt46<(quality===0?.075:.032))return
+ flightAt46=t;flightArea46=area;flightCount46=count
+ const geometry=flock.geometry,attr=geometry.attributes.position
+ let n=0,dx=0,dy=0,dz=0
+ function point(x,y,z){attr.setXYZ(n++,dx+x,dy+y,dz+z)}
+ for(let i=0;i<count;i++){
+  const a=t*(overSea?8.6:12)+i*1.84
+  const beat=clamp((sin(t*.97+i*1.73)+.31)*1.72,0,1)
+  const side=i%2?1:-1,pair=Math.ceil(i/2)
+  dx=side*pair*2.08+.21*sin(a*.19);dy=i*.28+.18*sin(a*.38)+.04*beat*cos(a)
+  dz=-pair*1.78+.32*cos(a*.24)-i*.27
+  // Keel, back, beak and fan tail.
+  point(0,.09,.29);point(-.11,0,0);point(0,.05,-.33)
+  point(0,.09,.29);point(0,.05,-.33);point(.11,0,0)
+  point(0,.09,.29);point(0,-.11,0);point(-.11,0,0)
+  point(0,.09,.29);point(.11,0,0);point(0,-.11,0)
+  point(0,.09,.26);point(0,.06,.43);point(0,.015,.21)
+  point(0,.02,-.16);point(-.16,.06,-.5);point(.16,.06,-.5)
+  const lift=.16+.24*beat*sin(a),tip=.06+.53*beat*sin(a-.53),span=1-.18*Math.abs(tip)
+  for(let k=-1;k<=1;k+=2){
+   const u=k*.43,v=k*span
+   point(0,.04,.15);point(u,lift,.15);point(u,lift-.045,-.12)
+   point(0,.04,.15);point(u,lift-.045,-.12);point(0,.018,-.18)
+   point(u,lift,.15);point(v*.84,tip,-.03);point(u,lift-.045,-.12)
+   point(v*.84,tip,-.03);point(v*.84,tip-.02,-.18);point(u,lift-.045,-.12)
+   point(u,lift-.045,-.12);point(v*.84,tip-.02,-.18);point(u,lift-.085,-.19)
+   point(v*.84,tip,-.03);point(v,tip-.04,-.25);point(v*.84,tip-.02,-.18)
+  }
+ }
+ geometry.setDrawRange(0,n);attr.needsUpdate=true
+}
 function coast(t){
  tide.value=t
  boats.forEach((g,i)=>{
@@ -2613,8 +2702,7 @@ function coast(t){
   g.position.set(x+.28*sin(a),floatHeight(x,z,t)-.035,z+.35*cos(a))
   g.rotation.set(.047*cos(a*3.1),angle+.082*sin(a),.054*sin(t*1.5+i))
  })
- flock.position.set(-17+cos(.14*t)*9,8.7+.53*sin(t*1.8),-9+sin(.14*t)*25)
- flock.rotation.y=-.14*t
+ flock46(t)
 }
 // Coral paving with staggered, hand-cut edges.
 const paving=[0xeac291,0xf3d09e,0xffdbad,0xf4c992,0xefd0a4]
@@ -2759,8 +2847,8 @@ function embark(){
  park();surfaceNow();returning=inland();trip=0;waypoint=-1;building=false;save();show('sailing')
 }
 function arrive(){
- game.area=returning?0:1;relight();game.x=returning?0:-36;game.z=returning?24:20;game.yaw=returning?0:-pi/2
- hero.root.rotation.y=pi-game.yaw;tilt=game.first?.08:.23;jump=lift=0;save();show('play')
+ if(mode!=='sailing'||game.area!==(returning?1:0))return
+ travel(returning?0:1)
 }
 function sailing(dt,t){
  trip=Math.min(1,trip+dt/6)
@@ -3431,14 +3519,35 @@ function book(){
  row(closeCard(),btn('roam',g.roam?L('Mostrar missão','Track story'):L('Explorar livremente','Free roam')),btn('map',L('Mapa','Map'),'gold')),'center journal')
 }
 function departures(){return travelDesk()}
-function travel(area){
+// Commit the destination only after disembarking. No timers or lock on input.
+let arrival46=''
+function align46(){
+ const g=game,deck=deckLevel(g.x,g.z)
+ step=walkMix=speedBlend=jump=lift=stomp=footTimer=0
+ cancelMotion()
+ hero.root.position.set(g.x,deck,g.z)
+ hero.root.rotation.y=pi-g.yaw
+ hero.pose(0,0,0,0,g.seconds);hero.spot.scale.setScalar(1)
+ playerCamera45(g,deck,0);camera.updateMatrixWorld()
+}
+function arrivalCard46(from,to,pier){
+ const line=link46(from,to,pier)
+ const time=game.dayMinute<0?'':' · '+clockText()
+ return '<aside class="land46" role="status"><div><small>'+region(from)+' &nbsp;→&nbsp; '+line+time+'</small><strong>'+region(to)+'</strong></div></aside>'
+}
+function travel(area,via=''){
  if(area===game.area||!Number.isInteger(area)||area<0||area>23)return
- resetLocal();park();game.area=area;game.yaw=0;building=false;riding=false;jump=lift=walkMix=0;tilt=game.first?.08:.25
- if(town())townSpawn()
+ const from=game.area,pier=via==='pier'&&from+area===37&&(from===18||from===19)
+ resetLocal();park();game.area=area;game.yaw=0;building=false;tilt=game.first?.08:.25
+ if(pier){game.x=0;game.z=59.66;game.yaw=pi}
+ else if(town())townSpawn()
  else if(area===1){game.x=-36;game.z=20;game.yaw=-pi/2}
  else{game.x=0;game.z=24}
- hero.root.rotation.y=pi-game.yaw
- relight();recover();keep('play',region())
+ relight()
+ if(!pier)recover()
+ align46()
+ arrival46=arrivalCard46(from,area,pier)
+ keep('play',pier?L('Segue pelo cais até à avenida.','Follow the pier to the avenue.'):'')
 }
 function storyPage(next){
  const g=game
@@ -3825,6 +3934,14 @@ function northAct(a){
   waypoint=-1;chime(true);return keep('reveal')
  }
 }
+function link46(from,to,pier=false){
+ const a=Math.min(from,to),b=Math.max(from,to),pair=a+'-'+b
+ if(pair==='18-19')return pier?L('Travessia','Ferry'):L('Autocarro','Bus')
+ if(pair==='22-23'||pair==='20-21')return L('Chapa','Minibus')
+ if(pair==='16-18'||b<3||pair==='5-6')return L('Barco','Boat')
+ if(['14-15','15-16','4-5','4-8','5-8','8-9'].includes(pair))return L('Comboio','Train')
+ return b>=17||a===14||b===14?L('Autocarro','Bus'):L('Chapa','Minibus')
+}
 function travelDesk(){
  const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].filter(n=>n!==game.area)
  const active=!game.roam&&(game.tracking||m<=40||game.order41)
@@ -3832,8 +3949,7 @@ function travelDesk(){
  return panel(region(),serviceLink41()+homeLink()+'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
- const train=['4-5','4-8','5-8','8-9'].includes(pair)
- const kind=pair==='22-23'||pair==='20-21'?L('Chapa','Minibus'):pair==='18-19'?L('Travessia','Ferry'):pair==='16-18'?L('Barco','Boat'):pair==='14-15'||pair==='15-16'?L('Comboio','Train'):j>=17||game.area>=17||j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
+ const kind=link46(game.area,j,pair==='18-19')
  return (pair==='18-19'?btn('mx-sail','<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':'')):'')+btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+(pair==='18-19'?L('Autocarro','Bus'):kind)+'</small>','ticket '+(active&&j===a&&pair!=='18-19'?'gold':''))
  }).join('')+'</div>'+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
 }
@@ -6265,19 +6381,37 @@ function footTraffic(dt){
   p.root.visible=p.shade.visible=false
   if(!active||!w||submerged||quality===0&&i%3===1)continue
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
-  const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
+  const oldDay=p.day,oldD=oldDay?.d
+  const routine=localRoutine(p,i,len,dt),{d,dir,rest,job}=routine,t=g.seconds+i
+  if(routine!==oldDay){routine.step46=i*1.73;routine.mix46=0;routine.at46=-1}
+  if(mode==='play'&&dt>0){
+   const delta=routine===oldDay?Math.abs(d-oldD):0
+   routine.step46+=delta*3.72
+   routine.mix46+=(Math.min(1,delta/(dt*1.12))-routine.mix46)*(-Math.expm1(-dt*13))
+  }
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
-  const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
+  const talking=p===speaker&&mode==='streetChat'
+  const near=dist<2.5&&(rest>0||d===len||d===0),face=near||talking?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
-  p.pose(t*4,rest?0:.89,0,0,performance.now()*.001+i,flinch&&p===rebuff?3:near?1:0,p===speaker&&mode==='streetChat')
+  // Distant walkers still move continuously. Reuse their last local limb matrices between poses.
+  const hold=mode==='play'&&dist>(quality===0?7:12)&&!routine.caution&&p!==rebuff&&routine.at46>=0&&g.seconds>=routine.at46&&g.seconds-routine.at46<(quality===0?.078:.052)
+  p.body.userData.hold46=hold
+  if(hold){groundShadow(p);continue}
+  routine.at46=g.seconds
+  const clock=performance.now()*.001+i
+  p.pose(routine.step46,routine.mix46,0,0,clock,flinch&&p===rebuff?3:near?1:0,talking)
   p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
-  if(p.package.visible)for(const arm of p.arms)arm.rotation.x=-1.04
-  if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
-  if(near||p===speaker)p.arms[1].rotation.z=.86+.14*sin(t*5)
+  if(p.package.visible){
+   for(let n=0;n<2;n++){p.arms[n].rotation.x=-.56;p.elbows[n].rotation.x=-.98;p.arms[n].rotation.z=n?.13:-.13}
+  }else if(near||talking){
+   p.arms[1].rotation.z=.46+.14*sin(clock*5)
+   p.elbows[1].rotation.x=-1.19-.16*cos(clock*3.4)
+  }else if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
+  if(talking)p.head.rotation.x+=.052*sin(clock*5.3)
   if(p.day.caution>0){
    p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(g.x-px,g.z-pz),1-Math.exp(-dt*12))
    p.arms[1].rotation.x=-1.23;p.elbows[1].rotation.x=-.91;p.body.rotation.x=-.13
@@ -9247,11 +9381,8 @@ function startPassage(){
  tone(196,1,.09);tone(294,.81,.048,.21)
 }
 function finishPassage(){
- if(mode!=='passage'||game.area<18)return
- const dest=37-game.area
- travel(dest)
- game.x=0;game.z=59.66;game.yaw=pi;hero.root.rotation.y=0
- save();show('play');note(region()+' · '+L('Segue pelo cais até à avenida.','Follow the pier to the avenue.'))
+ if(mode!=='passage'||(game.area!==18&&game.area!==19))return
+ travel(37-game.area,'pier')
 }
 function passageFrame(dt,t){
  crossTime+=dt
@@ -11373,12 +11504,16 @@ function makeRain38(){
  const drops=new T.LineSegments(geo,material);drops.frustumCulled=false;drops.visible=false;scene.add(drops);return drops
 }
 const rain38=makeRain38()
+let rainArea46=-1
 function weatherFrame38(t,dt){
  wind38.value=t
  const g=game,phase=(g.seconds+g.area*33)%285
- const outdoors=!submerged&&['play','phone','sailing','ckDrive'].includes(mode)&&!building&&!houseLight()
+ const outdoors=!submerged&&['play','phone','sailing','ckDrive','quick','map','book','conduct','streetChat','bag'].includes(mode)&&!building&&!houseLight()
  const localRain=(g.area===16&&g.reports===12&&g.beira!==15)||(g.area===20&&xaiScene?.rainTime>0)
  const target=outdoors&&(climate38===2||climate38===0&&(phase>231||localRain))?1:0
+ if(rainArea46!==g.area){
+  rainArea46=g.area;wet38.value=storm38.value=0
+ }
  const value=storm38.value=outdoors?storm38.value+(target-storm38.value)*(1-Math.exp(-dt*1.6)):0
  gust38.value=value
  wet38.value=outdoors?Math.max(value,wet38.value-dt*.036):0
@@ -11551,7 +11686,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.45 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.46 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -11652,7 +11787,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.45 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.46 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -11666,6 +11801,8 @@ function show(next){
   if(next==='shop'||next==='builderTalk')html+=panel('Lina · '+label(2),'<h2>'+L('A primeira casa','Your first home')+'</h2><p>'+L('Piso, três paredes, fachada e telhado.','Floor, three walls, front and roof.')+'</p>'+line(L('Saldo','Balance'),money())+(s.bought?line(L('Peças disponíveis','Parts available'),6-s.parts):line(L('Materiais','Materials'),'600 MT')+line(L('Saldo final','Final balance'),(s.coins-600)+' MT'))+(s.bought?'':row(btn('supply',L('Fabricar','Craft')),btn('buy',L('Comprar','Buy'),'gold')))+row(closeCard(),s.modelStep<3?btn('model',L('Maquete grátis','Free model')):btn('mark',L('Ver símbolo','View symbol'))))
   if(next==='home')html+=panel(L('Já tens casa na Ilha!','You have a home on the island!'),'<p>'+L('Este é o teu novo ponto de regresso. Podes continuar a explorar e consultar o diário.','This is your new home base. Keep exploring and check the journal.')+'</p>'+row(btn('play',L('Explorar','Explore'),'gold'),btn('leave',L('Guardar e sair','Save and exit'))))
  }
+ if(next==='play'&&arrival46&&!building)html+=arrival46
+ arrival46=''
  ui.innerHTML=html
  if(sameMenu){
   const panel45=document.querySelector('.panel')
@@ -11686,9 +11823,11 @@ function show(next){
  fit()
 }
 function start(i){
+ // The portrait preview uses the island regardless of the saved district.
+ if(mode==='create')mode='boot'
  resetTransient();eyeArea45=-1;zoom=zoomGoal45=5.15
  park();surfaceNow()
- waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();show('play');if(game.legacy){advance(0);show('legacy')}
+ waypoint=-1;stomp=speedBlend=step=footTimer=0; slot=i;game=structuredClone(slots[i]);building=false;tilt=game.first?.1:.29;rebuildBlocks();rebuildHero(game);hero.root.rotation.y=pi-game.yaw;jump=lift=walkMix=0;drawHome(game);riding=false;relight();recover();align46();show('play');if(game.legacy){advance(0);show('legacy')}
 }
 function interact(){
  const shop=streetDoor();if(shop>=0)return openStreet(shop)
@@ -12299,7 +12438,7 @@ function frame(ms){
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
- weatherFrame38(ms*.001,dt)
+ weatherFrame38(ms*.001,dt);sunShade46()
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{

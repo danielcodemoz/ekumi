@@ -436,7 +436,7 @@ function frame(ms){
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
- weatherFrame38(ms*.001,dt)
+ weatherFrame38(ms*.001,dt);sunShade46()
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{

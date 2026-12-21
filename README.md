@@ -1,6 +1,16 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.45 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.46 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.46 · Chegadas e vida nas ruas
+
+Ao mudar de zona aparece brevemente a origem, o meio de transporte e o destino. Quando o relógio está activo, a indicação inclui a hora de chegada. Podes andar e abrir o mapa de imediato. A opção **Câmara estável** ou a preferência de movimento reduzido do dispositivo evitam o movimento do título.
+
+A primeira cena passa a carregar Entreáguas depois do retrato. A câmara e a personagem chegam juntas ao destino. A travessia entre Inhambane e Maxixe só grava a posição final no cais, preservando a cópia anterior à partida.
+
+Os peões ajustam as passadas à distância percorrida. As conversas têm pausas e gestos de escuta, as sombras respondem ao sol e à chuva e as aves alternam entre bater as asas e planar. O modo leve usa duas aves e actualiza com menos frequência os membros de peões distantes.
+
+Depois da compilação, `node tests/arrival.cjs` verifica as chegadas, a gravação da travessia, as animações e a iluminação com gráficos simulados.
 
 ## 0.45 · Câmara e leitura
 

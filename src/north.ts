@@ -186,6 +186,14 @@ function northAct(a){
   waypoint=-1;chime(true);return keep('reveal')
  }
 }
+function link46(from,to,pier=false){
+ const a=Math.min(from,to),b=Math.max(from,to),pair=a+'-'+b
+ if(pair==='18-19')return pier?L('Travessia','Ferry'):L('Autocarro','Bus')
+ if(pair==='22-23'||pair==='20-21')return L('Chapa','Minibus')
+ if(pair==='16-18'||b<3||pair==='5-6')return L('Barco','Boat')
+ if(['14-15','15-16','4-5','4-8','5-8','8-9'].includes(pair))return L('Comboio','Train')
+ return b>=17||a===14||b===14?L('Autocarro','Bus'):L('Chapa','Minibus')
+}
 function travelDesk(){
  const [m,mainArea]=mission(),a=game.tracking?sideArea(game.side-1):mainArea,dest=[2,0,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].filter(n=>n!==game.area)
  const active=!game.roam&&(game.tracking||m<=40||game.order41)
@@ -193,8 +201,7 @@ function travelDesk(){
  return panel(region(),serviceLink41()+homeLink()+'<p class="mini">'+L('Viagens gratuitas de ida e volta. ◆ Destino da missão.','Free return trips. ◆ Tracked destination.')+'</p><div class="routes">'+dest.map(j=>{
  const pair=[j,game.area].sort((a,b)=>a-b).join('-')
  const ride=pair==='0-1'?'sail':'q-go'+j
- const train=['4-5','4-8','5-8','8-9'].includes(pair)
- const kind=pair==='22-23'||pair==='20-21'?L('Chapa','Minibus'):pair==='18-19'?L('Travessia','Ferry'):pair==='16-18'?L('Barco','Boat'):pair==='14-15'||pair==='15-16'?L('Comboio','Train'):j>=17||game.area>=17||j===14||game.area===14?L('Autocarro','Bus'):train?L('Comboio','Train'):j<3&&game.area<3||pair==='5-6'?L('Barco','Boat'):L('Chapa','Minibus')
+ const kind=link46(game.area,j,pair==='18-19')
  return (pair==='18-19'?btn('mx-sail','<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+kind+'</small>','ticket '+(active&&j===a?'gold':'')):'')+btn(ride,'<span>'+(active&&j===a?'◆ ':'')+region(j)+'</span><small>'+(pair==='18-19'?L('Autocarro','Bus'):kind)+'</small>','ticket '+(active&&j===a&&pair!=='18-19'?'gold':''))
  }).join('')+'</div>'+row(closeCard(),...(game.area<=2?[btn('fish',L('Pescar','Fish'))]:[])))
 }
