@@ -39,6 +39,7 @@ function streetLabel(x,y,z,w,words,yaw=0,tint='#124951'){
  m.position.set(x,y,z);m.rotation.y=yaw;streetShell.add(m)
 }
 function dressStreets(){
+ fronts43.length=posts43.length=0
  const a=mode==='create'?0:game.area,[cx,cz]=centre(a),north=riverPlace(a),axis=streetAxis(a)
  for(const m of islandShell)m.visible=a<5
  streetShell.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh)m.material.map?.dispose()})
@@ -77,7 +78,7 @@ function dressStreets(){
    }
   }
   if([2,3,6,7,10,11,15].includes(a)){
-   for(let k=0;k<6;k++)part(0,h+.12+k*.16,0,w+.41-k*.24,.18,d+.44-k*d*.16,k%2?0xac402a:red)
+   roof43(x,h+.04,z,w,d,front,0xb9502c)
   }else{
    part(0,h+.21,0,w+.08,.38,d+.12,tone)
    part(w*.22,h+.87,0,1.36,1.21,1.71,ink)
@@ -89,11 +90,14 @@ function dressStreets(){
    part(k*w*.103,2.44,d/2+1.2,w*.104,.22,.09,k%2?tone:cream)
   }
   dressFront(part,a,w,h,d,tone)
+  facade43(part,a,w,d,h,levels,i,tone)
+  register43(x,z,front,w,d,levels,i)
   const wsign=Math.min(4.36,w*.84)
   streetLabel(x-rz*(d/2+.17),3.11,z+rx*(d/2+.17),wsign,()=>businessNames()[i],front)
   entrances.push([x-rz*(d/2+1.1),z+rx*(d/2+1.1),i])
  }
  function lampPost(x,z){
+  posts43.push([x,z])
   b(x,1.96,z,.145,3.92,.145,ink);b(x,.32,z,.37,.64,.37,green)
   b(x,4.02,z,.49,.64,.49,0xffdb7c);b(x,4.38,z,.74,.17,.74,ink);b(x,4.55,z,.4,.19,.4,ink)
  }
@@ -184,7 +188,8 @@ function dressStreets(){
   ground(-55,10.48,2.21,36,.035,0xffdb95,'#ffe9a8')
   for(const z of [12,21.5])lampPost(-69.9,z)
  }
- hallExterior(a);flush(streetShell);refreshWords();layWalks(a);fleetArea=-1;planTraffic(a)
+ hallExterior(a);flush(streetShell);refreshWords();fleetArea=-1;planTraffic(a);layWalks(a)
+ traffic.forEach((v,i)=>{if(v.van43)busRoute40(v,cityFleet[i],i,a)})
 }
 
 // Keep a small pool of rigs and pick clear pavement runs only when changing region.
@@ -210,10 +215,10 @@ function layWalks(a){
  }
  if(a<2){
   if(!a)for(let k=0;k<8;k++)lane(k%2?1.94:-2.37,16-k*6,0,-5.4,k)
-  else for(let k=0;k<5;k++)lane(-69,[6,8,9,19,21][k],23,0,k)
+  else for(let k=0;k<5;k++)lane(-69,[6,8,9,18.26,21.74][k],23,0,k)
  }else{
   for(let j of [-1,1]){
-   for(let k=0;k<4;k++)lane(cx+j*(2.1+k%2*1.36),cz-13+k*8,0,6.6,k+j)
+   for(let k=0;k<4;k++)lane(cx+j*(2.38+k%2*1.08),cz-13+k*8,0,6.6,k+j)
    lane(cx+j*7.33,cz-12,0,14,3*j)
    lane(cx+j*8.23,cz+4,0,a===2?5:12,5*j)
    if(riverPlace(a)){
@@ -222,7 +227,7 @@ function layWalks(a){
     lane(j*19.7,42,0,20,5*j)
    }else{
     lane(cx+16.5,cz+(j<0?-5:2),0,6,3*j)
-    lane(cx+17.5,cz+streetAxis(a)+j*1.56,14,0,4*j)
+    lane(cx+17.5,cz+streetAxis(a)+j*2.31,14,0,4*j)
     lane(cx+25+j*.8,cz-4,0,13,2*j)
    }
   }
@@ -258,6 +263,7 @@ function footTraffic(dt){
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
   const {d,dir,rest,job}=localRoutine(p,i,len,dt),t=g.seconds+i
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
+  p.walkX43=px;p.walkZ43=pz
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)

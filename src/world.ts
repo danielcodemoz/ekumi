@@ -116,35 +116,14 @@ leaf38.onBeforeCompile=s=>{
  transformed.y+=tip*(.08+gust38*.16)*sin(wind38*2.2+position.x*1.5+sway);
  `)
 }
-function fronds38(){
- const p=[],c=[],indices=[]
- function blade(a,r,y,w,slope,tint){
-  const x=sin(a)*r,z=cos(a)*r
-  for(const j of [-1,0,1]){
-   p.push(x+j*cos(a)*w,y-Math.abs(j)*w*.56,z-j*sin(a)*w)
-   const t=tint.clone().multiplyScalar((j===0?1.19:j<0?.76:.92)*slope)
-   c.push(t.r,t.g,t.b)
-  }
- }
- for(let j=0;j<15;j++){
-  const a=j*2.4,reach=1.23+(j%5)*.34,high=1.44-(j%5)*.46
-  const tint=new T.Color([0x4f922e,0x7da32b,0x398446,0x21683b,0x387b33][j%5])
-  for(let k=0;k<=8;k++){
-   const u=k/8,i=p.length/3
-   blade(a+.08*u,reach*u,high*u+.68*sin(u*pi)-.38*u*u,.027+sin(pi*u)*(.25+(k%2)*.103),.48+.68*u,tint)
-   if(k)for(let s=i;s<i+2;s++)indices.push(s-3,s,s-2,s-2,s,s+1)
-  }
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(indices);g.computeVertexNormals();return g
-}
-const fan38=fronds38()
+const fan38=palmFan43()
 function sendPalms38(parent){
  if(!palmBatch38.length)return
  const leaves=new T.InstancedMesh(fan38,leaf38,palmBatch38.length)
  palmBatch38.forEach(([x,y,z,a],i)=>{
   const scale=clamp(y/5,.68,1.18)
-  tmp.position.set(x,y,z);tmp.scale.set(scale,scale,scale);tmp.rotation.set(0,a,0);tmp.updateMatrix();leaves.setMatrixAt(i,tmp.matrix)
+  leaves.setColorAt(i,color.setHex([0xffffff,0xdef39b,0xb9ecd7,0xffecb8][Math.abs(Math.floor(x+z))%4]))
+  tmp.position.set(x,y,z);tmp.scale.set(scale,scale*(.87+.19*cos(a)),scale);tmp.rotation.set(0,a,0);tmp.updateMatrix();leaves.setMatrixAt(i,tmp.matrix)
  })
  leaves.castShadow=true;parent.add(leaves);palmBatch38.length=0
 }
@@ -164,7 +143,11 @@ function contactPatch38(root,w,d){
 function palm(x,z,h){
  wall(x,z,.45,.45,1)
  const dir=rnd()*6
- for(let i=0;i<h*3;i++)b(x+sin(dir)*i*.052,i/3+.12,z+cos(dir)*i*.052,.39,.38,.39,i%3?wood:0x693425)
+ const count=Math.ceil(h*1.73)
+ for(let i=0;i<count;i++){
+  const u=(i+.5)/count,t=h*u,r=.48-.19*u
+  b(x+sin(dir)*t*.156,t,z+cos(dir)*t*.156,r,h/count+.049,r,i%3?0x9c6540:0x795336,dir,0,.155)
+ }
  x+=sin(dir)*h*.156;z+=cos(dir)*h*.156
  palmBatch38.push([x,h+.28,z,dir])
  for(let i=0;i<3;i++)b(x+sin(i*2)*.33,h-.11,z+cos(i*2)*.33,.35,.43,.37,0xbca029)
@@ -179,7 +162,7 @@ function house(x,z,w,d,h,accent,front=false){
  b(x,h/2-.07,z,w,h+.14,d,pick([0xffefcb,0xf5dab5,0xfff7dd,0xffd29b]))
  b(x,.26,z,w+.1,.52,d+.1,0xd88b42)
  b(x,h,z,w+.34,.24,d+.36,white)
- for(let i=0;i<6;i++)b(x,h+.18+i*.17,z,w+.5-(w*.155*i),.22,d+.47,i%2?0xc84827:0xd85a30)
+ roof43(x,h+.08,z,w,d,0,0xbd4829)
  for(let j of [-1,0,1]){
   const door=j===0,u=z+j*d*.323
   b(ix,door?1.13:1.62,u,.19,door?2.26:1.44,1.23,accent)

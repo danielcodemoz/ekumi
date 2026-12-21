@@ -21,10 +21,8 @@ function minibus(i){
   }
  }
  soften38(root,body38);contactPatch38(root,2.67,5.1)
- for(let j of [-1,1])b(j*.55,.79,-1.76,.21,.33,.08,0xff6c22)
- const stop=flush(root,mat,false);stop.visible=false
  root.visible=false
- return {model:root,stop,...busKit40(root,paint)}
+ return {model:root,...busKit40(root,paint)}
 }
 function roadPose(r,s){
  const {x,z,dx,dz,len,radius}=r,half=len+pi*radius,dir=s<half?1:-1,d=s%half
@@ -59,6 +57,7 @@ function planTraffic(a){
     const van=minibus(k)
     const compact=auto.clone();scene.add(compact);compact.visible=false
     van.compact=compact
+    trim42(van.model);trim42(compact)
     cityFleet.push(van)
    }
    const v=cityFleet[k],model=small||k%2?v.compact:v.model
@@ -66,8 +65,8 @@ function planTraffic(a){
    model.scale.setScalar(small?.58:model===v.compact?.84:.94)
    const s=(.29+i/count)*span%span,[px,pz,yaw]=roadPose(path,s)
    model.position.set(px,.064,pz);model.rotation.y=yaw
-   traffic.push({model,stop:v.stop,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
-   if(model===v.model)busRoute40(traffic[k],v,k,a)
+   traffic.push({model,van43:model===v.model,brake43:false,blink43:0,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
+
   }
  }
  if(a<2){
@@ -83,12 +82,6 @@ function mustYield(v,x,z,extra=0){
  const dx=x-v.x,dz=z-v.z
  const lead=dx*sin(v.yaw)+dz*cos(v.yaw),side=dx*cos(v.yaw)-dz*sin(v.yaw)
  return lead>0&&lead<(v.small?1.6:2.36)+extra+v.speed*.67&&Math.abs(side)<(v.small?.84:1.12)+extra*.22
-}
-function trafficBlocked(v){
- if(mustYield(v,game.x,game.z,riding?1.36:.27))return true
- for(let p of roadside)if(p?.visible&&mustYield(v,p.position.x,p.position.z,1.3))return true
- for(const list of [people,cityPeople])for(let p of list)if(p.root.visible&&mustYield(v,p.root.position.x,p.root.position.z))return true
- return traffic.some(q=>q!==v&&q.path===v.path&&(q.s-v.s+v.span)%v.span<4.01+v.speed*.52)
 }
 function roadOccupied(x,z){
  for(const v of traffic){
@@ -124,11 +117,10 @@ function streetCycle(dt){
  let nearestCar,range=Infinity
  for(let v of traffic){
   const {path,span}=v,half=span*.5,phase=v.s%half
-  const turn=phase>path.len-.75
+  const bend=path.len-phase
   const bus=v.bus40
   const left=bus?((bus.next.s-v.s+span)%span||span):Infinity
-  const braking=left<1.42?Math.sqrt(10*left):v.cruise
-  const desired=bus?.boarding||v.pause>0||trafficBlocked(v)?0:turn?1.21:Math.min(v.cruise,braking)
+  const desired=speed43(v,phase,left),previousSpeed=v.speed
   v.pause=Math.max(0,v.pause-dt)
   v.speed+=clamp(desired-v.speed,-dt*7.8,dt*2.7)
   const prev=v.s
@@ -138,7 +130,9 @@ function streetCycle(dt){
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
   v.model.position.set(v.x,.07+.011*sin(v.s*6),v.z);v.model.rotation.y=v.yaw
-  v.stop.visible=desired===0
+  v.brake43=desired===0||v.speed<previousSpeed-.003
+  const blink=game.seconds%1<.49
+  v.blink43=blink?(bus?.boarding||left<2.8?2:bend<2.45?-1:0):0
   const d=Math.hypot(game.x-v.x,game.z-v.z)
   v.model.visible=d<(quality===0?25:45)&&!coversPlayer(v.x,v.z)&&!submerged&&d>.89
   if(bus)service40(v,dt)
