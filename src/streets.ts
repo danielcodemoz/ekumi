@@ -23,14 +23,14 @@ function setDistrictLight(){
   const tint=(dark,bright)=>new T.Color(dark).lerp(new T.Color(bright),day)
   sun.position.set(x-19+day*39,23+day*11,z-39)
   sun.color.copy(tint(0xffbf72,0xffebc7)).lerp(new T.Color(0xa1c4ff),night)
-  skylight.color.copy(tint(0xffe5ce,0xfff8ed)).lerp(new T.Color(0xb8ccff),night)
-  skylight.groundColor.copy(tint(0xffbcba,0xf3d9c0)).lerp(new T.Color(0x736a9e),night)
-  skylight.intensity=1.61+.25*day-.76*night
+  skylight.color.copy(tint(0xffddd0,0xdcecff)).lerp(new T.Color(0xb8ccff),night)
+  skylight.groundColor.copy(tint(0xedaaa2,0xd2bb9c)).lerp(new T.Color(0x736a9e),night)
+  skylight.intensity=1.58+.19*day-.56*night
   rim.color.copy(tint(0xffb859,0xffdea7)).lerp(new T.Color(0x8299ff),night)
-  scene.fog.color.copy(tint(0xffbc91,0xffe6c8)).lerp(new T.Color(0x394262),night)
+  scene.fog.color.copy(tint(0xffb590,0xc5deeb)).lerp(new T.Color(0x394262),night)
   scene.fog.density=.0145+.0045*day
  }
- if(a>=18)scene.fog.density=.035
+ if(a>=18)scene.fog.density=.024
  dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
  renderer.shadowMap.needsUpdate=true
 }
@@ -71,7 +71,7 @@ function chatter(){
 function streetFrame(t,dt){
  if(freight)freight.position.x=((game.seconds*4.8+28)%104)-52
  sky.material.uniforms.breeze.value=t
- for(let j=0;j<streamers.length;j++)streamers[j].rotation.x=.12+.14*sin(t*1.64+j)+.08*sin(t*3.3)
+ for(let j=0;j<streamers.length;j++)streamers[j].rotation.x=.12+(.14+.27*gust38.value)*sin(t*1.64+j)+.08*sin(t*3.3)
  for(const fan of fans)fan.rotation.y=t*2.25
 }
 function refreshStreetSigns(){for(const cb of streetSigns)cb()}

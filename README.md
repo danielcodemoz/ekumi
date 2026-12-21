@@ -1,6 +1,10 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.37 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.38 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.38 · Luz e movimento
+
+36 missões principais. Definições → Tempo permite escolher Auto, Limpo ou Chuva. Os níveis Médios e Altos acrescentam materiais, reflexos e poças, com ajuste automático da resolução. O perfil Leves conserva o céu simples e reduz a chuva. O tempo da história tem prioridade. As fachadas da estação e do mercado de Maputo são interpretações estilizadas.
 
 ## 0.37 · O pomar das cartas
 

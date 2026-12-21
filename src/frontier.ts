@@ -6,15 +6,18 @@ b(-36,-.32,20,6,.56,4.85,wood)
 for(let j=0;j<20;j++)b(-38.85+j*.3,-.052,20,.279,.104,4.82,j%3?wood:0xcd8442)
 for(let i=0;i<4;i++)for(let k of [-1,1])b(-39+i*1.89,.04,20+k*2.28,.29,1.2,.29,wood)
 for(let [x,z] of [[-68,15],[-49,26],[-52,26],[-63,24],[-40,24],[-69,-6],[-41,5],[-46,17],[-69,2]])palm(x,z,4.5+rnd()*2)
+const mango38=[]
 for(let [x,z] of [[-61,4],[-60,-4],[-68,7],[-52,-4],[-55,4],[-64,-5],[-66,0]]){
  wall(x,z,.58,.58,2)
- b(x,1.7,z,.57,3.4,.57,wood)
+ b(x,1.7,z,.48,3.4,.48,wood)
+ for(const a of [-1,1])b(x+a*.54,2.84,z,.22,1.75,.24,wood,0,-a*.84)
  for(let j=0;j<22;j++){
   const a=j*2.4,len=1.9*rnd()
-  b(x+cos(a)*len,3.2+rnd()*1.35,z+sin(a)*len,1.65,1.53,1.48,pick([0x428449,0x79a336,0x46833e]))
+  mango38.push([x+cos(a)*len,3.2+rnd()*1.35,z+sin(a)*len,1.95,1.64,1.75,pick([0x428449,0x79a336,0x46833e]),a,0,0])
   if(j%2)b(x+cos(a)*1.8,2.62+rnd()*.4,z+sin(a)*1.8,.24,.35,.24,pick([gold,0xef6923]))
  }
 }
+flush();batch=mango38;flush().geometry=foliage38
 house(-69,11,4,4,3.3,teal,true);house(-60,25,4,5,3.4,red,true)
 house(-44,11,5,5,3.5,0x2465ae,true)
 house(-48,-6,4,4,3.35,teal)
@@ -155,4 +158,5 @@ function toggleBuilding(){
  if(swimming())return note(L('Volta à terra para construir.','Return to land to build.'))
  by('note').className='';dismount();building=!building;startTools();materialIndex=game.belt*9;chip=null;tilt=building?.55:.29;previousAim='';show('play')
 }
+
 

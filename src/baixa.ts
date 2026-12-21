@@ -151,14 +151,20 @@ function baixaTown(){
  }
  b(0,7.15,59.25,7.12,.28,6.52,ivory)
  dome(0,7.47,59.28,2.98,0x297462)
- for(let j=0;j<12;j++){
-  const a=j*pi/6
-  b(0,5.87,62.49,2.35,.43,.22,ivory,0,a)
-  b(.96*sin(a),5.87+.96*cos(a),62.63,.058,.18,.06,ink,0,-a)
+ // Wide central arch, radial fanlight and symmetrical gallery rails.
+ windowBay(0,62.65,4.35,3.69,shade)
+ arch(0,3.69,62.88,2.38,ivory)
+ for(let i=-4;i<=4;i++){
+  const a=i*pi/10
+  b(1.04*sin(a),3.69+1.04*cos(a),62.86,.065,2.12,.08,ivory,0,-a)
  }
- b(.41,5.8,62.69,.89,.078,.05,ink,0,-.16)
- b(.13,5.57,62.71,.08,.67,.06,ink,0,.39)
- sign(0,3.96,63.16,'CFM   •   MAPUTO','CFM   •   MAPUTO',5.43)
+ for(const k of [-1,1]){
+  b(k*2.39,1.88,62.86,.28,3.76,.32,ivory)
+  b(k*2.39,3.6,62.86,.48,.28,.44,ivory)
+  b(k*9.17,3.99,62.86,11.68,.1,.12,ivory)
+  for(let i=0;i<37;i++)b(k*(3.45+i*.316),3.76,62.84,.07,.42,.1,ivory)
+ }
+ sign(0,6.67,62.98,'CFM   •   MAPUTO','CFM   •   MAPUTO',4.38)
  // Market, the fictional Horizonte office, a street bakery and food stalls.
  for(let s of [-1,1]){
   const x=9.21*s
@@ -168,7 +174,13 @@ function baixaTown(){
   b(x,3.46,79.95,10.86,.29,4.83,ivory)
   if(s<0){
    b(x,3.77,80,3.72,1.85,4.58,0xe3a148)
-   b(x,4.72,80,3.99,.22,4.94,ivory);dome(x,4.86,80,1.8,skyBlue)
+   b(x,4.72,80,3.99,.22,4.94,ivory);b(x,5.06,80,3.49,.56,4.45,ivory)
+   for(const side of [-1,1]){
+    b(x+side*1.8,4.34,82.28,.19,2.11,.25,ivory)
+    b(x+side*1.8,5.43,82.28,.31,.21,.34,ivy)
+   }
+   for(let i=-2;i<=2;i++)b(x+i*.45,4.27,82.31,.29,.65,.11,ivy)
+   for(let i=0;i<4;i++)b(x,5.41+i*.17,80,3.94-i*.69,.19,4.73-i*.78,ivy)
    sign(x,3.74,82.53,'MERCADO CENTRAL','CENTRAL MARKET',4.76,'#9c3f24')
   }else{
    for(let j=0;j<3;j++){
@@ -222,7 +234,7 @@ function baixaTown(){
  flush(supper)
  const frames=[]
  for(let j=0;j<3;j++){
-  const panel=group(scene,0,1.68,62.78)
+  const panel=group(scene,0,1.68,62.93)
   b(0,0,0,3.51,2.52,.19,wood);b(0,0,.12,3.26,2.29,.13,[0xffbb61,0x86c7bd,0x94cce2][j])
   b(0,-.88,.24,3.21,.44,.12,shade)
   if(j===0)for(let i=0;i<3;i++)b(.6,-.48+i*.28,.23,1.4-i*.36,.21,.09,0xb54e24)

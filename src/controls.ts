@@ -7,7 +7,7 @@ function fit(){
  let w=innerWidth,h=innerHeight
  camera.aspect=w/h;camera.fov=w<h?65:54;camera.updateProjectionMatrix()
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
- seaQuality();renderer.setPixelRatio(scale);renderer.setSize(w,h,false)
+ coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.needsUpdate=true
 }
 addEventListener('resize',fit)
@@ -320,7 +320,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(!hero||['boot','title','settings','slots','credits'].includes(mode)||document.hidden){lastTime=ms;return}
  if(ms-lastTime<(quality===0?31:15))return
- const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
+ paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
  if(mode==='create'){
   let portrait=innerWidth/innerHeight<.8
@@ -349,6 +349,7 @@ function frame(ms){
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
+ weatherFrame38(ms*.001,dt)
  sky.position.copy(camera.position)
  coast(ms*.001)
  people.forEach((p,i)=>{

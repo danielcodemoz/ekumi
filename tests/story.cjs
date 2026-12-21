@@ -729,6 +729,21 @@ resetRun();game.fuel=0;riding=true;motor=2;drive(.08,1,1);assert.equal(throttle,
 resetRun();console.log('PASS mobility · walking, diagonals, sprint, steering, brakes, exit, wall and fuel')
 
  console.log('PASS streets, alleys and doors in all 24 areas')
+game.area=0;mode='play';building=false;submerged=false;climate38=2;quality=1
+weatherFrame38(3,5)
+assert(rain38.visible&&wet38.value>.9)
+climate38=1;weatherFrame38(9,7);assert(!rain38.visible)
+weatherFrame38(45,40);assert(wet38.value===0)
+climate38=2;mode='arcade';weatherFrame38(46,1);assert(!rain38.visible)
+mode='play';coastFinish(1)
+for(let i=0;i<100;i++)paceLight(45)
+assert(renderBudget<1&&renderBudget>=.76)
+for(let i=0;i<1400;i++)paceLight(16)
+assert.equal(renderBudget,1)
+assert(auto.children.some(o=>o.geometry===tire38))
+assert(fan38.attributes.position.count>0);assert(mango38.every(item=>item.length===10&&item.every(Number.isFinite)))
+console.log('PASS weather, adaptive resolution, wheels and fronds')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')
+

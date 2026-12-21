@@ -66,11 +66,11 @@ function seaGrid(size){
  geo.rotateX(-pi/2);geo.translate(0,-.34,-10)
  return geo
 }
-const seaLow=seaGrid(64),seaFine=seaGrid(150),ocean=new T.Mesh(seaFine,oceanMat)
+const seaLow=seaGrid(64),seaMedium=seaGrid(108),seaFine=seaGrid(150),ocean=new T.Mesh(seaFine,oceanMat)
 scene.add(ocean)
 function seaQuality(){
  fidelity.value=quality
- ocean.geometry=quality===0?seaLow:seaFine
+ ocean.geometry=quality===0?seaLow:quality===1?seaMedium:seaFine
 }
 function floatHeight(x,z,t){
  return -.34+.084*sin(x*.91+z*.31+t*1.58)+.052*sin(z*1.31-x*.58+t*1.93)+.023*cos(x*2.83+z*1.82-t*1.56)

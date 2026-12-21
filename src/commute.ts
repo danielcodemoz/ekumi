@@ -3,10 +3,11 @@
 const traffic=[],cityFleet=[]
 function minibus(i){
  const root=group(),paint=[0x017879,0xbe422d,0x284582,0xe79a23][i%4],ink=0x1b303e
- b(0,.66,0,1.49,.86,3.34,white);b(0,1.48,-.12,1.46,1.16,2.96,white)
- b(0,1.45,1.382,1.34,.79,.07,ink);b(0,1.52,-1.635,1.27,.62,.06,ink)
+ rollingStock38(root,4)
+ b(0,.66,0,1.49,.86,3.34,white);b(0,1.48,-.16,1.46,1.16,2.91,white)
+ b(0,1.45,1.463,1.34,.79,.08,ink,0,0,-.21);b(0,1.52,-1.635,1.27,.62,.06,ink)
  b(0,2.11,-.13,1.54,.15,3.14,paint)
- b(0,1.8,1.44,.93,.18,.045,gold);b(0,.76,1.69,.84,.25,.08,ink)
+ b(0,1.8,1.47,.93,.18,.045,gold);b(0,.76,1.69,.84,.25,.08,ink)
  b(0,.4,1.69,1.47,.16,.16,ink);b(0,.4,-1.7,1.47,.16,.16,ink)
  for(let j of [-1,1]){
   b(j*.567,.79,1.69,.29,.22,.09,0xffffbd)
@@ -18,12 +19,8 @@ function minibus(i){
    b(j*.785,1.41,-.06+k*.96,.045,.37,.3,0x734331)
    b(j*.795,1.62,-.06+k*.96,.045,.14,.35,ink)
   }
-  for(let k of [-1,1]){
-   for(let n=0;n<4;n++)b(j*.68,.36,k*1.12,.23,.72,.31,ink,0,0,n*pi/4)
-   b(j*.69,.36,k*1.12,.262,.33,.33,white)
-  }
  }
- flush(root,mat,false)
+ soften38(root,body38);contactPatch38(root,2.67,5.1)
  for(let j of [-1,1])b(j*.55,.79,-1.76,.21,.33,.08,0xff6c22)
  const stop=flush(root,mat,false);stop.visible=false
  root.visible=false

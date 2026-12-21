@@ -75,11 +75,12 @@ function shopAct(a){
 }
 function openStreet(id){
  if(streetRoom){
-  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat)o.material.dispose()}})
+  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
  if(id===12)return enterHall()
  const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
+ shopGlow38(root)
  const tile=0xffe4bd
  for(let j=0;j<13;j++)b(0,-.09,j-6,14,.18,.99,j%2?tile:0xf8d8a4)
  b(0,3,-6,14,6,.32,c);b(0,5.6,-5.72,14,.26,.38,gold)
