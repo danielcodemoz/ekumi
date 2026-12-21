@@ -77,6 +77,7 @@ function fieldPage(next){
  if(next==='conduct'){
   const score=trustScore(),person=neighbours()
   return panel(L('Respeito','Respect')+' · '+score+'/100','<p>'+(score<35?L('Os moradores estão de pé atrás.','People are wary of you.'):score>=70?L('A comunidade confia em ti.','The community trusts you.'):L('Os vizinhos ainda te estão a conhecer.','The neighbours are getting to know you.'))+' '+L('Concluir trabalhos ajuda. Junto de um morador podes oferecer madeira para as reparações do bairro.','Finish jobs to earn trust. Near a resident you can donate timber for neighbourhood repairs.')+'</p>'+
+  (person?.corner40&&score>=35?invite42(person.corner40==='stall'?0:1):'')+
   (person?btn('m-chat',L('Conversar','Talk'),'full')+row(btn('l-give',L('Dar 2 de madeira · +5','Give 2 timber · +5'),'gold'),btn('l-shove',L('Bater · −12','Hit · −12'))):'')+row(closeCard(),btn('l-jobs',L('Trabalhos','Jobs'))))
  }
 }

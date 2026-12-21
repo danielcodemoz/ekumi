@@ -152,6 +152,7 @@ function nearbyActions(near=nearest()){
  const door=riding?null:nearDoor(),light=riding?null:houseLight()
  const shop=streetDoor(near),spot=fieldSpot()
  if(sideNear())add('l-stop',game.side>=13?jobPrompt():L('Registar paragem','Check in'))
+ if(lead42&&hostNear42(lead42.k))add('rua-near',event42(lead42.k))
  const items=roomItems()
  // Keep doors in reach, but prefer a closer bed, table or shelf.
  const furnitureFirst=items.length&&(!door||items[0].d+.05<Math.hypot(game.x-door[0],game.z-door[2]))
@@ -170,7 +171,8 @@ function nearbyActions(near=nearest()){
  }
  if(paper&&!paperFirst)read()
  if(light)add('light-switch',light[4]&SWITCHED_OFF?L('Acender luz','Switch on'):L('Apagar luz','Switch off'))
- if(neighbours())add('l-conduct',L('Morador','Resident'))
+ const npc=neighbours()
+ if(npc)add('l-conduct',npc.corner40?npc.day.name+' · '+event42(npc.corner40==='stall'?0:1):L('Morador','Resident'))
  return list
 }
 function useNearby(id=''){
@@ -326,6 +328,7 @@ function frame(ms){
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
+ if(mode==='round42'){beatFrame42(ms);return}
  if(film41())return riverFrame41(ms*.001)
  if(onAir40())return interview40(ms*.001)
  if(mode==='fitting')return mirrorFrame39(dt,ms*.001)
@@ -400,7 +403,7 @@ function frame(ms){
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
   if(avoid){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
- streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt)
+ streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera)

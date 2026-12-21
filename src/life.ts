@@ -1,12 +1,12 @@
 // All balances are fictional and stored with this character.
-function lifeDefaults(){return {conduct:0,kit:0,harvested:0,letters:0,nickname:0,phone:false,garage:0,debt:0,errands:0,side:0,progress:0,tracking:false}}
+function lifeDefaults(){return {baskets42:0,beats42:0,conduct:0,kit:0,harvested:0,letters:0,nickname:0,phone:false,garage:0,debt:0,errands:0,side:0,progress:0,tracking:false}}
 const fees=[85,60,65,70,75,95,110,80,105,0,120,0,140,0,125,0,100,0,0,105,0,115,140,0,130,0,150,0]
 function lifeMoney(g){
- return pay41(g)+g.fairs*65+fees.reduce((a,v,i)=>a+((g.errands>>i)&1)*v,0)+g.debt-(g.phone?120:0)-(g.garage&1?220:0)-(g.garage&2?480:0)
+ return income42(g)+pay41(g)+g.fairs*65+fees.reduce((a,v,i)=>a+((g.errands>>i)&1)*v,0)+g.debt-(g.phone?120:0)-(g.garage&1?220:0)-(g.garage&2?480:0)
 }
 function lifeValid(g){
  const ok=(v,n)=>Number.isInteger(v)&&v>=0&&v<=n
- return ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+110,160)&&ok(g.letters,16777215)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
+ return ok(g.baskets42,16777215)&&ok(g.beats42,16777215)&&ok(g.kit,15)&&ok(g.harvested,1023)&&ok(g.conduct+110,160)&&ok(g.letters,16777215)&&ok(g.nickname,3)&&ok(g.garage,3)&&ok(g.debt,300)&&(!g.debt||g.phone)&&typeof g.phone==='boolean'&&
  ok(g.errands,268435455)&&ok(g.side,28)&&ok(g.progress,g.side===27||g.side===28||g.side===23?4:g.side===22||g.side===20?3:g.side===17?3:g.side===16?6:g.side>=13?2:3)&&typeof g.tracking==='boolean'&&(!g.side?!g.progress&&!g.tracking:!(g.errands&(1<<(g.side-1))))
 }
 function who(){return ['Mika','Nélia','Isac','Yasmin'][game.nickname]}

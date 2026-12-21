@@ -1,6 +1,10 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.41 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.42 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.42 · Vida no bairro
+
+Abre J e escolhe Vida no bairro. Segue a seta a pé e usa E junto à banca ou aos vizinhos. Prepara o cabaz e dá o troco (20 MT), ou repete a sequência de batuque (25 MT). Cada desafio paga uma vez por localidade. Os moradores recordam a ajuda e os desafios continuam disponíveis para treino. O batuque também tem pistas visuais para jogar sem som.
 
 ## 0.41 · Às 05h18
 

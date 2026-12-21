@@ -12,7 +12,7 @@ function townActor40(i){
  return cast40[i]
 }
 function placeCorners40(a){
- corners40.length=0;notice40=null;cool40=0
+ corners40.length=0;lead42=null;notice40=null;cool40=0
  for(const p of cast40)p.root.visible=p.shade.visible=false
  if(mode==='create'||!ways.length)return
  const [cx,cz]=centre(a)
@@ -30,14 +30,8 @@ function placeCorners40(a){
    for(const side of seller?[0]:[-1,1]){
     const px=q.x+side*.81*q.dx/q.length,pz=q.z+side*.81*q.dz/q.length
     const index=corners40.length,p=townActor40(index)
-    if(!p.tray40){
-     p.tray40=group(p.body,0,.94,.49)
-     b(0,0,0,.79,.11,.47,wood)
-     for(const sign of [-1,1])b(0,.075,.22*sign,.8,.095,.044,ochre)
-     for(let j=0;j<8;j++)b((j%4-1.5)*.174,.135,j<4?-.101:.101,.158,.144,.166,[gold,0xee6327,0x8cb637][j%3],j*.62)
-     soften38(p.tray40)
-    }
-    p.tray40.visible=seller
+    if(seller&&!p.tray40)p.tray40=tray42(p.body)
+    if(p.tray40)p.tray40.visible=seller
     p.day={name:streetNames18[(a*5+index+13)%24]}
     p.corner40=seller?'stall':'talk'
     const yaw=seller?Math.atan2(x-px,z-pz):Math.atan2(-side*q.dx,-side*q.dz)
@@ -67,8 +61,8 @@ function pitch40(){
 }
 function chat40(p){
  const selling=p.corner40==='stall'
- const words=selling?pitch40()+' '+L('Trouxe a fruta de manhã. Passa pela barraca se te der fome.','I brought the fruit this morning. Visit the food stall if you get hungry.'):exchange40(false)+' '+exchange40(true)
- return panel(p.day.name+' · '+region(),speech(words)+row(closeCard(),btn('shop-open',L('Lojas','Shops'))),'dialog')
+ const words=known42(selling?0:1)?localLine42(selling,true,0,1):selling?pitch40()+' '+L('Dás-me uma mão com esta encomenda?','Could you help with this order?'):exchange40(false)+' '+exchange40(true)
+  return panel(p.day.name+' · '+region(),speech(words)+invite42(selling?0:1)+row(closeCard(),btn('shop-open',L('Lojas','Shops'))),'dialog')
 }
 // Only an installed, offline voice in the selected language may read a line.
 function say40(text,volume=.56){
@@ -115,7 +109,7 @@ function gesture40(p,t,kind,dt){
 function streetLife40(dt){
  const g=game,t=g.seconds
  // Keep the resident available until the player has finished the conversation.
- if(mode==='conduct'||mode==='streetChat'){
+ if(mode==='conduct'||mode==='streetChat'||mode==='round42'){
   if(mode==='streetChat'&&speaker?.corner40)speaker.express(performance.now()*.001,7,true)
   return
  }
@@ -141,7 +135,8 @@ function streetLife40(dt){
   if(!p.root.visible)continue
   const phase=(t+offset)%14
   const talking=seller?phase>=7&&phase<10.5:side<0?phase<3.2:phase>=3.45&&phase<6.65
-  const look=seller||d<1.8
+  const familiar=known42(seller?0:1)&&d<4.4
+  const look=seller||d<1.8||familiar
   p.root.rotation.y=faceSmooth(p.root.rotation.y,look?Math.atan2(g.x-x,g.z-z):yaw,1-Math.exp(-dt*6))
   p.pose(0,0,0,0,t+offset+side,score<35?4:talking?1:7,talking)
   if(seller){
@@ -152,7 +147,10 @@ function streetLife40(dt){
    p.elbows[0].rotation.x=talking?-.98-.31*sin(5*t):-.15
    p.arms[0].rotation.z=talking?-.37:-.12
   }
-  if(talking&&d<10)offer(p,seller?pitch40():exchange40(side>0,offset),seller?3:2,seller&&d<7)
+  if(familiar&&!seller&&phase>10.7&&phase<12.8){
+   p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
+  }
+  if(talking&&d<10)offer(p,localLine42(seller,side>0,offset,d),seller?3:2,seller&&d<7)
   groundShadow(p)
  }
  if(notice40&&notice40.end<t)notice40=null
