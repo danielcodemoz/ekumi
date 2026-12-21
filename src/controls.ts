@@ -48,6 +48,7 @@ addEventListener('keydown',e=>{
  }
  if(mode==='passage'&&['Escape','KeyE'].includes(k)&&!e.repeat){e.preventDefault();return finishPassage()}
  if(k==='Escape'){
+  if(mode==='fitting'){e.preventDefault();return mirrorAct39('exit')}
   if(mode==='exhibit'||mode==='postcard')return show('arcade')
   e.preventDefault()
   if(mode==='sailing')return arrive()
@@ -287,9 +288,12 @@ function advance(dt){
  hero.root.position.set(g.x,deck,g.z)
  hero.root.rotation.y=faceSmooth(hero.root.rotation.y,riding?pi-g.yaw:travel>.00001?Math.atan2(dx,dz):hero.root.rotation.y,1-Math.exp(-dt*16))
  const air=Math.min(1,jump*3.2)
- hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds)
+ const drift=travel>.00001?Math.atan2(dx,dz)-hero.root.rotation.y:0
+ const bank=riding?0:clamp(sin(drift)*2,-1,1)
+ const land=stomp>0&&!riding?sin(pi*stomp/.155):0
+ hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds,air>.45?3:sprint&&walkMix>.2||riding||swimming()?2:0,false,land,bank)
  if(riding)hero.root.rotation.y=pi-g.yaw
- cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-stomp*.4
+ cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
  hero.spot.scale.setScalar(1-jump*.25)
  if(!drag)lookAside*=Math.exp(-dt*6)
  const gaze=g.yaw+lookAside
@@ -322,9 +326,10 @@ function frame(ms){
  if(ms-lastTime<(quality===0?31:15))return
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
+ if(mode==='fitting')return mirrorFrame39(dt,ms*.001)
  if(mode==='create'){
   let portrait=innerWidth/innerHeight<.8
-  hero.root.position.set(-.1,0,21.9);hero.root.rotation.y=createRot;hero.pose(0,0)
+  hero.root.position.set(-.1,0,21.9);hero.root.rotation.y=createRot;hero.pose(0,0,0,0,ms*.001,7)
   camera.position.set(-.1,1.4,portrait?26.6:25.55);camera.lookAt(-.1,portrait?-.35:1.21,21.9)
   if(!portrait)camera.rotateY(-Math.atan(.225*camera.aspect))
  }else if(mode==='play')advance(dt)
@@ -369,9 +374,10 @@ function frame(ms){
   // Portrait cameras sit behind the public walkway. Keep spectators off the shooting line.
   if(dist>29||mode==='play'&&coversPlayer(p.root.position.x,p.root.position.z)||mode==='penalties'&&p.root.position.x<3){p.root.visible=false;return}
   p.root.visible=true
-  p.pose(p.stride,p.blend,0,0,ms*.001+i)
   const speaks=mode==='bento'&&p.local==='bento'||mode==='paula'&&p.local==='paula'||mode==='streetChat'&&p===speaker||i===7&&mode==='safina'||i===8&&mode==='guide'||i===0&&['amina','reminder'].includes(mode)||i===1&&['celina','marketTalk'].includes(mode)||i===2&&['shop','builderTalk'].includes(mode)
   const t=ms*.001+i,weight=1-Math.exp(-dt*7)
+  const alarm=flinch&&p===rebuff,avoid=dist<3.7&&trustScore()<35
+  p.pose(p.stride,p.blend,0,0,t,alarm?3:avoid?4:dist<3.7?1:0,speaks&&!alarm&&!avoid)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,speaks||dist<2.3?Math.atan2(delta.x,delta.z):p.base,weight)
   if(p.blend>.1){p.head.rotation.y+=.17*sin(p.pace*1.78);return}
   p.head.rotation.x=speaks?.066*sin(7*t):.02*cos(2*t)
@@ -381,10 +387,16 @@ function frame(ms){
   p.elbows[1].rotation.x=-.15-p.greet*(speaks?1.08+.25*sin(t*5):1.63)
   p.arms[1].rotation.z=.085+p.greet*(speaks?.29:.74+.18*sin(t*6.2))
   p.arms[0].rotation.z=-.095-.026*sin(1.7*t)
+  if(speaks&&!avoid){
+   const phrase=.5+.5*sin(t*3.6+.4*sin(t*1.7))
+   p.elbows[0].rotation.x-=.84*phrase
+   p.arms[0].rotation.z-=.23*phrase
+   p.head.rotation.z+=.072*sin(2.6*t)
+  }
   p.body.position.y=.011*sin(2*t);p.body.rotation.z=.015*sin(1.2*t)
   if(flinch&&p===rebuff){p.body.rotation.x=-.38*sin(flinch*4);p.head.rotation.y=.5;p.arms[1].rotation.x=-1.27}
   else if(p===rebuff){p.body.rotation.x=0;rebuff=null}
-  if(trustScore()<35&&dist<3.7){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
+  if(avoid){p.arms[1].rotation.x=.26;p.arms[1].rotation.z=.12;p.head.rotation.y=.8}
  })
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt)
  if(mode==='ckDrive')scene.fog.density=.006

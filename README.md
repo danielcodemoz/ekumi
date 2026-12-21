@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.38 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.39 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.39 · Rostos e tecidos
+
+Na roupa da mochila ou na loja, abre o Provador para ver os tecidos, rodar a personagem, correr e aproximar o rosto. A pré-visualização nunca altera as compras nem o equipamento.
+
+Expressões em conversa, na corrida e nos saltos. Respiração em repouso, inclinação nas curvas, amortecimento ao aterrar e oscilação da mochila. Novas estampas inspiradas na capulana na roupa de Lagoa, Hibisco, Tangerina e Índigo. Os materiais dos perfis Médios e Altos incluem veio da madeira e desgaste no reboco. O formato de partida e os comandos continuam iguais.
 
 ## 0.38 · Luz e movimento
 

@@ -261,7 +261,7 @@ function footTraffic(dt){
   p.root.visible=true;p.root.position.set(px,0,pz)
   const near=dist<2.5&&d===len,face=near?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
-  p.pose(t*4,rest?0:.89,0,0,g.seconds+i)
+  p.pose(t*4,rest?0:.89,0,0,performance.now()*.001+i,flinch&&p===rebuff?3:near?1:0,p===speaker&&mode==='streetChat')
   p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
   if(p.package.visible)for(const arm of p.arms)arm.rotation.x=-1.04
   if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}

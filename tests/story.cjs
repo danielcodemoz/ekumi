@@ -743,6 +743,27 @@ assert.equal(renderBudget,1)
 assert(auto.children.some(o=>o.geometry===tire38))
 assert(fan38.attributes.position.count>0);assert(mango38.every(item=>item.length===10&&item.every(Number.isFinite)))
 console.log('PASS weather, adaptive resolution, wheels and fronds')
+show('closet')
+const purse=game.coins,owned=game.wardrobe,equipped=game.outfit
+act('shop-mirror');assert.equal(mode,'fitting')
+const sample=mirror39.model
+const eyes=sample.head.children.find(m=>m.material===print39).geometry.attributes.uv
+sample.express(1,0);const still=Array.from(eyes.array)
+sample.express(1,1);assert.notDeepEqual(Array.from(eyes.array),still)
+sample.express(1,0);assert.deepEqual(Array.from(eyes.array),still)
+for(let i=0;i<6;i++){
+ act('shop-mirrornext');act('shop-mirrorspin');act('shop-mirrorzoom');act('shop-mirrorrun')
+ const actor=mirror39.model
+ for(let k=0;k<15;k++){
+  actor.pose(k,.95,1,k%2,k/10,k%8,false,k%3===0?1:0,.75)
+  actor.root.updateMatrixWorld(true)
+  actor.root.traverse(o=>assert(o.matrixWorld.elements.every(Number.isFinite)))
+ }
+}
+act('shop-mirrorexit')
+assert.equal(mode,'closet');assert.equal(mirror39,null)
+assert.equal(game.wardrobe,owned);assert.equal(game.outfit,equipped);assert.equal(game.coins,purse)
+console.log('PASS faces, animated wardrobe, original inventory and balance')
 process.exit(0)
 }
 eval(code+'\n;('+scenarios.toString()+')()')

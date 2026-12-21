@@ -70,7 +70,7 @@ function flush(parent=scene,material=mat,shadow=true){
  m.receiveShadow=true;m.castShadow=shadow;parent.add(m);batch=[];return m
 }
 function group(p=scene,x=0,y=0,z=0){let a=new T.Group();a.position.set(x,y,z);p.add(a);return a}
-function clearGroup(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==contact38)o.material.dispose()}});g.clear()}
+function clearGroup(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==contact38&&o.material!==print39)o.material.dispose()}});g.clear()}
 const wood=0x935330,dark=0x552c29,teal=0x008b87,ochre=0xe59840,white=0xffefd0,red=0xc84229,gold=0xffb811
 const blockers=[]
 function wall(x,z,w,d,h=3){blockers.push({x,z,w,d,h})}
@@ -301,14 +301,17 @@ function avatar(style,role=''){
   legs.push(leg);arms.push(arm);knees.push(knee);feet.push(foot);elbows.push(elbow)
  }
  const head=group(body,0,1.525,0);head.scale.set(.765,.835,.79)
- if(style.outfit&&!style.jersey&&!style.mtShirt)for(let k=-2;k<=2;k++)b(k*.083,1.19,0,.054,.39,.333,k%2?fabric:gold,0,.18)
- if(style.jersey||style.mtShirt){for(let x of [-.145,0,.145])b(x,1.14,0,.064,.53,.333,white);b(0,1.36,0,.53,.07,.34,gold)}
- b(0,1.14,0,.469,.6,.317,fabric);b(0,1.34,0,.516,.22,.323,fabric);b(0,.89,0,.487,.133,.336,fabric);for(let u=-3;u<=3;u++)b(u*.072,.88,0,.071,.06,.349,u%2?gold:0x87241d);b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
- soften38(body);b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face);b(0,1.71,.26,.093,.074,.064,face)
- b(0,1.605,.262,.14,.035,.02,white);for(let j of [-1,1])b(j*.082,1.628,.262,.036,.034,.024,dark)
+ const express=face39(head,skin*3+hair+shirt*5)
+ const outfitMesh=clothes39(body,style,role)
+ b(0,1.14,0,.445,.58,.302,fabric);b(0,1.36,0,.504,.156,.303,fabric)
+ b(0,1.485,0,.24,.189,.23,face);b(0,1.448,-.11,.386,.06,.135,fabric)
  for(let i of [-1,1]){
-  b(i*.134,1.77,.261,.104,.101,.015,white);b(i*.128,1.77,.275,.068,.1,.023,hairC)
-  b(i*.128,1.859,.26,.143,.03,.03,hairC)
+  b(i*.092,1.428,.119,.192,.047,.08,style.jersey?white:fabric,0,i*.22)
+ }
+ soften38(body)
+ b(0,1.77,0,.553,.447,.508,face);b(0,1.568,.021,.473,.124,.449,face)
+ b(0,1.704,.263,.069,.051,.054,face)
+ for(let i of [-1,1]){
   b(i*.295,1.73,0,.067,.143,.1,face);if(model)b(i*.295,1.64,.01,.071,.075,.11,gold)
  }
  const hc=role==='amina'?0x254f9f:hairC
@@ -330,48 +333,63 @@ function avatar(style,role=''){
  if(hair===3)for(let i of [-1,1])b(i*.31,2.153,-.1,.33,.33,.36,hc)
  for(let item of batch)item[1]-=1.48
  if(!role||role==="amina")soften38(head);else flush(head,mat,false)
+ let pack
  if(!role){
-  for(let i of [-1,1])b(i*.185,1.18,0,.064,.58,.379,red)
+  for(let i of [-1,1]){
+   b(i*.188,1.18,0,.054,.56,.389,red)
+   b(i*.188,1.133,.197,.063,.056,.019,gold)
+   b(i*.188,1.133,.209,.037,.027,.012,wood)
+  }
+  soften38(body);pack=group(body);flap39(pack)
   for(let i of [-1,1]){
    b(.137*i,1.16,-.454,.042,.29,.034,0x962e1b)
    b(.153*i,1.416,-.241,.061,.088,.136,0xaa311f)
    b(.216*i,1.126,-.324,.073,.205,.147,0xa32919)
   }
   b(0,1.14,-.276,.436,.54,.212,red);b(0,1.41,-.235,.18,.14,.08,wood);b(0,1.25,-.397,.485,.2,.07,0xe5562e);b(0,1.002,-.388,.351,.175,.078,0xbb3221);b(0,1.15,-.447,.086,.116,.057,gold);b(0,1.175,-.48,.051,.031,.018,wood);b(0,.952,-.433,.32,.018,.023,0xf17038)
- }else if(role==='shop'){b(0,1,.2,.433,.74,.077,red);b(0,.846,.251,.35,.16,.033,wood)}
- else if(model){
-  let base=role==='amina'?0x254f9f:teal
-  b(0,.64,0,.62,.69,.454,base);b(0,.35,0,.63,.075,.461,gold)
-  for(let i=-2;i<=2;i++)for(let j=0;j<4;j++)if((i+j)%2===0)b(i*.12,.449+j*.15,0,.082,.082,.47,role==='amina'?white:gold,0,.785)
+  soften38(pack)
+ }else if(role==='shop'){
+  b(0,1,.2,.433,.74,.077,red);b(0,.846,.261,.35,.16,.03,wood);soften38(body)
  }
- soften38(body)
- function pose(phase,mix,run=0,air=0,clock=0){
+ function pose(phase,mix,run=0,air=0,clock=0,mood=0,talk=false,land=0,turn=0){
+  const idle=1-mix,breath=sin(clock*2.7)*idle,torque=turn*mix
+  express(clock,mood,talk)
+  if(outfitMesh.morphTargetInfluences)outfitMesh.morphTargetInfluences[0]=mix*(.79+.21*cos(2*phase))
+  if(pack){
+   pack.position.y=.023*mix*sin(phase*2-1.3)+.012*breath+.031*air-.028*land
+   pack.position.z=-.01-.017*mix*(1+cos(phase*2))-.033*air
+   pack.rotation.z=.025*sin(phase-.68)*mix
+  }
   let rise=sin(phase)**2
   body.position.y=(rise-.68)*(.064+.055*run)*mix+.006*cos(clock*2.8)*(1-mix)
   body.position.x=.029*sin(phase)*mix
   body.rotation.z=.027*sin(phase)*mix+.008*cos(clock*1.76)*(1-mix)
   body.rotation.y=.095*cos(phase)*mix
-  body.rotation.x=(.055+.093*run)*mix+.08*air
-  head.rotation.y=-body.rotation.y*.81+.07*sin(clock*1.6)*(1-mix)
-  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)-.026*rise*mix
+  body.rotation.x=(.055+.093*run)*mix+.08*air+.135*land
+  body.rotation.z-=.105*torque
+  head.rotation.z=-.46*body.rotation.z+.018*breath
+  head.position.y=1.525+.005*breath
+  head.rotation.y=-body.rotation.y*.81+.21*torque+.07*sin(clock*1.6)*(1-mix)
+  head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)-.026*rise*mix-.04*land
   for(let i=0;i<2;i++){
    let side=i?1:-1,cycle=phase+i*pi,swing=Math.max(0,-sin(cycle)),drive=cos(cycle)
-   const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)
+   const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)+land*.73
    const hip=-(.54+.23*run)*drive*mix-bend*.52+side*.46*air
    legs[i].rotation.z=side*.034-.026*sin(phase)*mix;feet[i].rotation.y=side*.075;legs[i].rotation.x=hip;knees[i].rotation.x=bend
    feet[i].rotation.x=-(hip+bend)*(.92-.49*swing)+.23*swing*mix
    const extension=.37*(cos(hip)+cos(hip+bend))
    legs[i].position.y=.1+extension-body.position.y+(swing*(.103+.126*run)*mix+air*.18)
-   arms[i].rotation.x=cos(cycle-.18)*mix*(.39+.34*run)+.13*mix+.08*side*sin(clock*2.1)*(1-mix)
-   arms[i].rotation.z=side*(.08+.035*mix+.44*air)
-   elbows[i].rotation.x=-.17-mix*(.24+.55*run+.14*(1-drive))-.26*air
+   arms[i].position.y=1.36+.008*breath+.012*side*mix*cos(phase)
+   arms[i].rotation.x=-.34*land+cos(cycle-.18)*mix*(.39+.34*run)+.13*mix+.08*side*sin(clock*2.1)*(1-mix)
+   arms[i].rotation.z=side*(.08+.035*mix+.44*air+.21*land+.025*breath)
+   elbows[i].rotation.x=-.17-mix*(.24+.55*run+.14*(1-drive))-.26*air-.22*land
   }
  }
  root.scale.set(.885,1.055,.94)
  const spot=contactPatch38(root,1.24,1.04)
  const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)
  shade.rotation.x=-pi/2;shade.position.y=.021;scene.add(shade)
- return {root,body,pose,arms,elbows,head,legs,spot,shade,role,base:0}
+ return {root,body,pose,express,arms,elbows,head,legs,spot,shade,role,base:0}
 }
 let people=[]
 function resident(x,z,skin,hair,shirt,model,role,yaw=0){
