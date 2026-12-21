@@ -44,6 +44,28 @@ for(let a=0;a<24;a++){
  }
  assert.equal(unsafes.length,0,String(unsafes[0]))
  for(let k=0;k<200;k++){game.seconds+=.05;footTraffic(.05);streetCycle(.05)}
+ assert(corners40.some(q=>q.seller)&&corners40.filter(q=>!q.seller).length>=2)
+ if(a>=2){
+   const buses=traffic.filter(v=>v.bus40)
+   assert(buses.length>0)
+   const v=buses[0],b=v.bus40,q=b.next
+   assert(b.stops.length>=1)
+   const before=b.count
+   v.s=q.s-.001;v.speed=.27;v.pause=0;b.boarding=0
+   game.x=q.x+3;game.z=q.z+2
+   let peak=0,lifted=false
+   for(let j=0;j<63;j++){
+    game.seconds+=.05;streetCycle(.05)
+    if(b.boarding){
+     assert.equal(v.speed,0);assert.equal(v.s,q.s)
+     peak=Math.max(peak,Math.abs(b.door.position.z+.15))
+     if(b.p.root.visible&&b.p.root.position.y>.14)lifted=true
+    }
+   }
+   assert(peak>.94&&lifted&&b.count===before+1,'boarding in '+a)
+   assert(!b.boarding&&!b.opening.visible&&!b.p.root.visible)
+   assert(Math.abs(b.door.position.z+.15)<.0001)
+ }
  console.log('area',a,'traffic',traffic.length,'speeds',traffic.map(v=>v.speed.toFixed(1)).join('/'))
  en=a%2===1
  game.x=last[0];game.z=last[1];assert.equal(nearest(),hallIndex(),[a,'near',nearest()])

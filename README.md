@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.39 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.40 · Actos I a III e início do IV para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.40 · Vozes da rua
+
+Na rua, os moradores conversam, os vendedores chamam os clientes e os chapas param para embarcar passageiros. As falas aparecem em balões. O som dos pregões e a leitura da fita usam uma voz local quando o dispositivo dispõe da língua seleccionada. A transcrição funciona sempre. Não há pedidos a serviços de voz externos.
+
+M37 · Abre J e procura Uma rota antes do voto. Organiza as ligações na Baía, liberta um banco no mercado da Ilha e confirma o regresso em Entreáguas. M38 · Leva o desenho da torre à cabine dois. O progresso da entrevista fica guardado entre perguntas.
 
 ## 0.39 · Rostos e tecidos
 
@@ -10,7 +16,7 @@ Expressões em conversa, na corrida e nos saltos. Respiração em repouso, incli
 
 ## 0.38 · Luz e movimento
 
-36 missões principais. Definições → Tempo permite escolher Auto, Limpo ou Chuva. Os níveis Médios e Altos acrescentam materiais, reflexos e poças, com ajuste automático da resolução. O perfil Leves conserva o céu simples e reduz a chuva. O tempo da história tem prioridade. As fachadas da estação e do mercado de Maputo são interpretações estilizadas.
+38 missões principais. Definições → Tempo permite escolher Auto, Limpo ou Chuva. Os níveis Médios e Altos acrescentam materiais, reflexos e poças, com ajuste automático da resolução. O perfil Leves conserva o céu simples e reduz a chuva. O tempo da história tem prioridade. As fachadas da estação e do mercado de Maputo são interpretações estilizadas.
 
 ## 0.37 · O pomar das cartas
 
@@ -164,7 +170,7 @@ O apito de um comboio acorda Entreáguas. No pontão, a rede trouxe uma mala. Es
 
 Q → Pista mostra o próximo passo. J abre o diário de pistas, M traça uma rota local e I mostra a mochila. Ocultar a missão conserva todas as pistas. A bicicleta é gratuita em qualquer zona. No Centro Comunitário de Entreáguas, a Bina ajuda a Lia a recuperar o mapa do cais. Na banca amarela há um músico à procura de uma mala trocada.
 
-A campanha cobre M01–M36. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
+A campanha cobre M01–M38. Na oficina podes comprar as seis peças por 600 MT, recolher 12 madeiras na mata de Mossuril, 6 argilas e 4 fibras no estaleiro do pomar ou resolver o enigma com uma maquete gratuita. A mesa da rádio aceita uma sequência de sons ou a leitura dos tempos de gravação. Em Nacala-Porto podes nadar até à bóia e mergulhar ou pedir uma fotografia à Yara. Cada caso do Acto II reúne três provas e uma escolha. Podes visitar as regiões por qualquer ordem. O diário regista as conclusões pela ordem da história.
 
 Os jogos anteriores mantêm a posição, saldo, blocos e progresso da casa. Se já entregaste as mangas, lê o recado da Bina e investiga o recibo pelo diário. O pagamento é único. Também podes visitar Entreáguas pelo terminal para investigar a mala. O diário permite consultar o recibo e o desenho já encontrados.
 
@@ -223,7 +229,7 @@ Com o jogo compilado, `node tests/story.cjs` cobre a migração, os dois finais 
 
 ## 0.9 · O banco número oito
 
-A história vai até M36. Há 24 zonas, 36 missões principais, 30 histórias locais e 24 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
+A história vai até M38. Há 24 zonas, 38 missões principais, 30 histórias locais e 24 cartas. O Dondo está disponível no terminal desde o início. A ligação de comboio a Chimoio é uma viagem rápida. A carruagem visitável é uma exposição. O comboio de mercadorias em segundo plano é decorativo.
 
 - E permite recolher o recado do Bento, comparar a maquete e entrar na investigação da carruagem e da escola de ofícios. As provas ficam guardadas mesmo que a M19 esteja em curso. A escolha de convidar Dário fica no diário.
 - J → Secundárias dá acesso a S31 e S32. E regista cada paragem. A primeira dá 120 MT e coloca as marcas de orientação na maquete. A segunda dá uma camisola que se pode vestir ou guardar em J.

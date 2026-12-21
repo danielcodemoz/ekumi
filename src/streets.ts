@@ -46,6 +46,7 @@ function streetTalk(){
 }
 function chatter(){
  const g=game,score=trustScore(),p=speaker
+ if(p?.corner40&&score>=35)return chat40(p)
  if(p?.day&&score>=35)return neighbourCard(p)
  const text=score<35?L('Ainda há gente magoada aqui. Se queres ajudar, precisamos de madeira para os bancos da praça.','People are still hurt. If you want to help, we need timber for the benches in the square.'):
   p?.local==='bento'?(g.invite?L('Há anos que não ouço aquele indicativo. Se chegares à Beira, grava-o para mim.','I haven’t heard that call sign in years. Record it for me if you reach Beira.'):L('Sete bancos para os passageiros. Mas ninguém comprava bilhete para o oitavo.','Seven benches for passengers. But no one ever bought a ticket for the eighth.')):

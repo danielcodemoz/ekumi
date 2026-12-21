@@ -491,6 +491,41 @@ for(const route23 of [3,4]){
    travel(0);assert(!orchardGifts.some(o=>o.visible));travel(1);assert(orchardGifts[game.aid36-1].visible)
   }
   console.log('PASS M36 · 12 combinations, letter, journal, return and 3D result')
+  for(const k in last40Defaults())delete game[k]
+  assert(valid(game));show('play')
+  if(process.env.SAVE37)fs.writeFileSync(process.env.SAVE37,JSON.stringify(game))
+  hit(5,'rota-leg2');assert.equal(game.route37,'')
+  click('rota-leg0');click('rota-assist');click('rota-leg2')
+  assert(!valid({...game,route37:'cf'}));click('rota-go');assert.equal(game.area,0)
+  hit(1,'rota-loan');click('play')
+  hit(0,'rota-seat2');assert.equal(game.queue37,'')
+  click('rota-seat1');click('rota-seat3')
+  assert(!valid({...game,queue37:'132'}))
+  if(game.errands){
+   const prior=structuredClone(game);click('rota-call');assert.equal(game.shift37,2)
+   game=prior;show('route37')
+  }
+  click('rota-extra');click('rota-assist');assert.equal(game.queue37,'132')
+  click('rota-go');assert.equal(game.area,2)
+  hit(5,'rota-sell');assert.equal(game.reports,28)
+  click('rota-reserve');assert.equal(mission()[0],38);assert(!valid({...game,free37:false}))
+  click('rota-open38');click('rota-go');hit(1,'rota-clock')
+  assert(!valid({...game,reading38:true}))
+  click('play');hit(2,'rota-q2');assert.equal(mode,'reply38')
+  click('rota-back');click('rota-q0');click('rota-back')
+  game=JSON.parse(JSON.stringify(game));assert(valid(game))
+  if(process.env.SAVE38)fs.writeFileSync(process.env.SAVE38,JSON.stringify(game))
+  show('play');hit(2,'rota-q1');click('rota-back')
+  click('rota-read');click('rota-finish')
+  const beforeAnswer=structuredClone(game)
+  for(const a of ['present','sorry','family']){
+   game=structuredClone(beforeAnswer);show('studio38');click('rota-'+a)
+   assert.equal(mission()[0],39);assert(!valid({...game,heard38:3}))
+   click('play');click('book');assert(ui.innerHTML.includes(result37())&&ui.innerHTML.includes(result38()))
+   click('rota-open38');click('rota-read');click('rota-finish')
+   if(process.env.SAVE39)fs.writeFileSync(process.env.SAVE39,JSON.stringify(game))
+  }
+  console.log('PASS M37 + M38 · walking route, free return, migration, interview, all outcomes')
   game=start33;show('play');journey(23)
  }
  console.log('PASS M33 · 6 orders, archive/call, consent, migration, resume')
@@ -636,7 +671,7 @@ travel(13)
 for(let z=98;z>38;z-=.25)assert(clearRide(0,z,0,3),'Tete '+z)
 for(const language of [false,true]){
  en=language
- for(let m=1;m<=37;m++)assert(leadIn(m).length>5,'story bridge '+m)
+ for(let m=1;m<=39;m++)assert(leadIn(m).length>5,'story bridge '+m)
 }
 for(const bedroom of [1,2]){
  game=fresh();show('play');travel(16)

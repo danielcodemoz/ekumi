@@ -148,4 +148,8 @@ A M35 liga o cais e a oficina da Ilha.
 
 ## 0.37 · O pomar das cartas
 
-A M36 reúne Safina, as cartas e a reparação na Baía do Pomar. A M37 será «Uma rota antes do voto».
+A M36 reúne Safina, as cartas e a reparação na Baía do Pomar. 
+
+## 0.40 · Vozes da rua
+
+M37 liga a Baía, a Ilha e Entreáguas. M38 abre a cabine dois. Segue-se a M39, «A estação de todos».
