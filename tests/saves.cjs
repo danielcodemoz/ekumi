@@ -13,6 +13,8 @@ const memory=new Map()
 let badRead='',badWrite='',yes=true
 const confirm=()=>yes
 THREE.WebGLRenderer=class{constructor(){this.shadowMap={};this.domElement=element();this.render=this.setPixelRatio=this.setSize=noop}}
+// Keep the game's autosave running without holding Node open after the assertions.
+const setInterval=(fn,ms,...args)=>globalThis.setInterval(fn,ms,...args).unref()
 const code=fs.readFileSync(path.join(__dirname,'../dist/game.js'),'utf8').split("load().then(")[0]
 const scenarios=async()=>{
  sound=false;localFallback=true
