@@ -45,7 +45,7 @@ function weatherFrame38(t,dt){
  rain38.geometry.setDrawRange(0,[380,1040,1640][quality])
 }
 function shopGlow38(root){
- const night=game.dayMinute<360||game.dayMinute>=1080
+ const night=sky.material.uniforms.night.value>.55
  root.children[0].intensity=night?1.15:1.56
  root.children[1].intensity=night?.69:1.55
  for(const x of [-3.4,3.4]){

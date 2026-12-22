@@ -66,7 +66,9 @@ function chat40(p){
   return panel(p.day.name+' · '+region(),speech(words)+invite42(selling?0:1)+row(closeCard(),btn('shop-open',L('Lojas','Shops'))),'dialog')
 }
 // Only an installed, offline voice in the selected language may read a line.
-function say40(text,volume=.56){
+function say40(text,volume=.56,street=false){
+ volume*=street?ambientVol:effectsVol
+ if(!volume)return false
  const synth=window.speechSynthesis
  if(!synth||!sound||document.hidden||!window.SpeechSynthesisUtterance)return false
  const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(en?'en':'pt'))
@@ -199,7 +201,7 @@ function streetLife40(dt){
  if(bubble40.textContent!==best.words)bubble40.textContent=best.words
  bubble40.style.background=best.p.corner40==='stall'?'#ffce63':'#fff7db'
  if(best.voice&&t>(spoken40?.until??-1)){
-  spoken40={until:t+17};say40(best.words,.36)
+  spoken40={until:t+17};say40(best.words,.36,true)
  }
 }
 
