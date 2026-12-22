@@ -12,7 +12,7 @@ function townActor40(i){
  return cast40[i]
 }
 function placeCorners40(a){
- corners40.length=0;lead42=null;notice40=null;cool40=0
+ reset48();corners40.length=0;lead42=null;notice40=null;cool40=0
  for(const p of cast40)p.root.visible=p.shade.visible=false
  if(mode==='create'||!ways.length)return
  const [cx,cz]=centre(a)
@@ -61,6 +61,8 @@ function pitch40(){
  return [L('Manga doce! Vem provar!','Sweet mangoes! Try one!'),L('Banana madura, mana!','Ripe bananas, right here!'),L('Olha a laranja fresquinha!','Fresh oranges!'),L('Últimas mangas do dia!','Last mangoes of the day!')][shiftNow()]
 }
 function chat40(p){
+ const message=message48(p)
+ if(message)return message
  const selling=p.corner40==='stall'
  const words=known42(selling?0:1)?localLine42(selling,true,0,1):selling?pitch40()+' '+L('Dás-me uma mão com esta encomenda?','Could you help with this order?'):exchange40(false)+' '+exchange40(true)
   return panel(p.day.name+' · '+region(),speech(words)+invite42(selling?0:1)+row(closeCard(),btn('shop-open',L('Lojas','Shops'))),'dialog')
@@ -93,6 +95,8 @@ function react40(p,kind){
  cool40=game.seconds+8
 }
 function feeling40(kind){
+ if(kind===6)return storm38.value>.37?L('Olá! Cuidado com as poças!','Hello! Mind the puddles!'):shiftNow()===3?L('Boa noite! Até já!','Good evening! See you soon!'):L('Olá! Tudo bem?','Hello! How are you?')
+ if(kind===7)return L('Já voltaste! Como correu?','Back already! How did it go?')
  return [L('Devagar, há gente aqui!','Slow down! People are walking!'),L('Obrigado pela ajuda!','Thanks for helping!'),L('Afasta-te, por favor!','Please step back!'),L('Tens um minuto?','Got a minute?'),L('Bom dia, vizinho!','Hello, neighbour!'),L('Hoje prefiro ficar aqui.','I’d rather stay here today.')][kind]
 }
 function gesture40(p,t,kind,dt){
@@ -125,6 +129,7 @@ function streetLife40(dt){
   return
  }
  const playing=mode==='play'&&!building&&!submerged&&!swimming()
+ if(encore48&&(t<encore48.start||t-encore48.start>5.12))encore48=null
  if(!playing){
   for(const q of corners40)q.p.root.visible=q.p.shade.visible=false
   if(bubble40)bubble40.hidden=true
@@ -167,7 +172,8 @@ function streetLife40(dt){
   if(familiar&&!seller&&phase>10.7&&phase<12.8){
    p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
   }
-  if(talking&&d<10)offer(p,localLine42(seller,side>0,offset,d),seller?3:2,seller&&d<7)
+  if(encore48?.q===q)perform48(q,t,d,offer)
+  else if(talking&&d<10)offer(p,localLine42(seller,side>0,offset,d),seller?3:2,seller&&d<7)
   groundShadow(p)
  }
  if(notice40&&notice40.end<t)notice40=null
@@ -184,7 +190,9 @@ function streetLife40(dt){
  if(notice40){
   const {p,kind}=notice40
   if(p.root.visible&&Math.hypot(p.root.position.x-g.x,p.root.position.z-g.z)<7){
-   gesture40(p,t,kind,dt);offer(p,feeling40(kind),9)
+   if(kind>=6&&p.package?.visible)p.head.rotation.x=.17*sin(t*5)
+   else gesture40(p,t,kind,dt)
+   offer(p,feeling40(kind),9)
   }
  }
  for(const v of traffic)if(v.bus40?.boarding&&v.bus40.p.root.visible)offer(v.bus40.p,L('Dá licença, vou subir!','Excuse me, getting on!'),5)

@@ -163,7 +163,10 @@ function nearbyActions(near=nearest()){
  const door=riding?null:nearDoor(),light=riding?null:houseLight()
  const shop=streetDoor(near),spot=fieldSpot()
  if(sideNear())add('l-stop',game.side>=13?jobPrompt():L('Registar paragem','Check in'))
- if(lead42&&hostNear42(lead42.k))add('rua-near',event42(lead42.k))
+ if(lead42&&hostNear42(lead42.k)){
+  add('rua-near',event42(lead42.k))
+  if(lead42.k===2&&list.length>1)list.unshift(list.pop())
+ }
  const items=roomItems()
  // Keep doors in reach, but prefer a closer bed, table or shelf.
  const furnitureFirst=items.length&&(!door||items[0].d+.05<Math.hypot(game.x-door[0],game.z-door[2]))
