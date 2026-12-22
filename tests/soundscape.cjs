@@ -13,6 +13,8 @@ const memory=new Map()
 let badRead='',badWrite='',yes=true
 const confirm=()=>yes
 THREE.WebGLRenderer=class{constructor(){this.shadowMap={};this.domElement=element();this.render=this.setPixelRatio=this.setSize=noop}}
+// Keep the game's autosave running without holding Node open after the assertions.
+const setInterval=(fn,ms,...args)=>globalThis.setInterval(fn,ms,...args).unref()
 const code=fs.readFileSync(path.join(__dirname,'../dist/game.js'),'utf8').split("load().then(")[0]
 // Offline Web Audio graph. The same worker program is executed in an isolated function.
 const param47=()=>({value:0,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v}})
