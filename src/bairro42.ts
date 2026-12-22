@@ -6,14 +6,14 @@ const stamps42=(g,k)=>k===0?g.baskets42:g.beats42
 const known42=(k,g=game)=>!!(stamps42(g,k)&(1<<g.area))
 const count42=n=>n.toString(2).split('1').length-1
 const income42=g=>count42(g.baskets42)*prize42(0)+count42(g.beats42)*prize42(1)
-const event42=k=>k===0?L('Cabaz da feira','Market basket'):L('Roda de batuque','Drum circle')
+const event42=k=>k===2&&errand48?step48(errand48):k===0?L('Cabaz da feira','Market basket'):L('Roda de batuque','Drum circle')
 const link42=()=>btn('rua-guide',L('Vida no bairro','Neighbourhood life')+' · '+(count42(game.baskets42)+count42(game.beats42))+'/48','full')
 const invite42=k=>btn('rua-play'+k,event42(k)+(known42(k)?L(' · Praticar',' · Practise'):' · +'+prize42(k)+' MT'),'full gold')
 function board42(){
  const g=game
  return panel(L('Vida no bairro','Neighbourhood life'),'<div class="folio"><b>'+region()+'</b><span>'+shiftText()+'</span></div>'+
  '<p>'+L('Segue a seta até à pessoa e usa E a pé. Cada desafio paga uma vez por localidade. Podes repetir para treinar.','Follow the arrow on foot and press E by your host. Each game pays once per town. Replay for practice.')+'</p>'+
- [0,1].map(k=>'<h2>'+event42(k)+' · '+count42(stamps42(g,k))+'/24</h2><p>'+
+ board48()+[0,1].map(k=>'<h2>'+event42(k)+' · '+count42(stamps42(g,k))+'/24</h2><p>'+
  (k?L('Repete a sequência de três tambores com os vizinhos.','Echo your neighbours on three drums.'):L('Prepara a encomenda e dá o troco na banca.','Pack an order and count the change.'))+'</p>'+
  btn('rua-find'+k,(known42(k)?'✓ ':'' )+(k?L('Procurar a roda','Find the circle'):L('Procurar a banca','Find the stall'))+(known42(k)?'':' · +'+prize42(k)+' MT'),'full gold')).join('')+
  (lead42?btn('rua-stop',L('Retirar seta','Stop guiding'),'full'):'')+row(closeCard(),btn('book',L('Diário','Journal'))))
@@ -41,8 +41,8 @@ function bearing42(){
 }
 function hostNear42(k){
  if(building||riding||swimming())return
- const q=host42(k)
- if(q?.p.root.visible&&Math.hypot(q.x-game.x,q.z-game.z)<=2.18)return q
+ const q=k===2?lead42?.q:host42(k)
+ if(q?.p.root.visible&&(k!==2||corners40.includes(q))&&Math.hypot(q.x-game.x,q.z-game.z)<=2.18)return q
 }
 function meet42(q,k){
  if(!q||!corners40.includes(q)||q.seller!==(k===0)||building||riding||swimming()||
@@ -128,6 +128,12 @@ function win42(r){
  chime(true);show('round42')
 }
 function act42(a){
+ if(a.endsWith('48')||/^tune48[01]$/.test(a))return action48(a)
+ if(a==='near'&&mode==='play'&&lead42?.k===2){
+  const q=hostNear42(2)
+  if(q&&errand48){speaker=q.p;return show('streetChat')}
+  return
+ }
  if(a==='guide')return show('district42')
  if(mode==='district42'){
   if(a==='stop'){lead42=null;return show('play')}
@@ -258,4 +264,122 @@ const visible42=new T.Frustum(),projection42=new T.Matrix4(),bound42=new T.Spher
 function inView42(x,z){
  bound42.center.set(x,1,z)
  return visible42.intersectsSphere(bound42)
+}
+
+// A neighbourhood errand belongs to one visit. Keep references to the actual
+// hosts, never to the nearest person of the same type in another street.
+let errand48=null,encore48=null
+const title48=()=>L('Recado da banca','A message from the stall')
+const beatName48=i=>i?L('Passo ligeiro','Quick step'):L('Maré mansa','Gentle tide')
+const patterns48=[[0,-1,1,0,-1,2,1,-1],[0,2,1,2,-1,1,0,2]]
+function reset48(){errand48=encore48=null}
+function guide48(){
+ const r=errand48
+ if(!r||r.area!==game.area||!corners40.includes(r.from)||!corners40.includes(r.to))return
+ lead42={q:r.stage===1?r.to:r.from,k:2}
+ return show('play')
+}
+function board48(){
+ const r=errand48
+ if(!r)return btn('rua-start48',title48()+' · '+L('Procurar a banca','Find the stall'),'full')
+ const who=r.stage===1?r.to:r.from
+ return '<h2>'+title48()+'</h2><p>'+step48(r)+' · '+who.p.day.name+'</p>'+
+ row(btn('rua-resume48',L('Seguir','Follow'),'gold'),btn('rua-cancel48',L('Deixar o recado','Cancel errand')))
+}
+function step48(r){
+ return [L('Ouvir o pedido','Hear the request'),L('Escolher o ritmo','Pick a rhythm'),L('Levar a resposta','Bring the reply')][r.stage]
+}
+function request48(){
+ if(storm38.value>.37)return L('A chuva bate na lona e a roda responde. Que ritmo vai tocar a seguir?','The rain taps the awning and the circle answers. What will they play next?')
+ return [
+ L('Estamos a abrir as bancas. Que ritmo vai acordar o mercado?','We are opening the stalls. What tune will wake the market?'),
+ L('Cada caixa que pousamos faz um som diferente. Que ritmo nos manda a roda?','Every crate we put down makes a different sound. What beat will the circle send us?'),
+ L('Guardámos um prato para quem está a tocar. Que ritmo vamos ouvir ao almoço?','We saved a plate for the musicians. What will they play over lunch?'),
+ L('Antes de fechar a banca, queria dançar uma última vez. Que ritmo vai tocar a roda?','I want one last dance before I close. What will the circle play?')
+ ][shiftNow()]
+}
+function message48(p){
+ const r=errand48
+ if(!r||r.area!==game.area||(r.stage===1?r.to:r.from).p!==p)return ''
+ const title=p.day.name+' · '+title48()
+ const body=r.stage===0?speech(request48())+'<p class="mini">'+L('Leva o pedido a ','Take the request to ')+r.to.p.day.name+L(' e volta com a resposta antes de saíres da zona.',' and return before leaving the area.')+'</p>'+btn('rua-take48',L('Levar o recado','Take the message'),'gold full'):
+ r.stage===1?speech(r.from.p.day.name+L(' quer música na banca? Escolhe tu. Nós tocamos e tu levas a resposta!',' wants music at the stall? You choose. We will play it and you can take the answer back!'))+
+ [0,1].map(i=>btn('rua-tune48'+i,'♫ '+beatName48(i)+' · '+(i?L('rápido','fast'):L('lento','slow')),'full gold')).join(''):
+ speech(beatName48(r.tune)+L('! É mesmo o que faltava aqui na banca. Vamos lá!','! Just what this stall needed. Let’s go!'))+
+ btn('rua-finish48',L('Bater palmas em conjunto','Clap along'),'gold full')
+ return panel(title,body+row(closeCard(),btn('rua-guide',L('Vida no bairro','Neighbourhood life'))),'dialog')
+}
+function action48(a){
+ if(mode==='district42'){
+  if(a==='cancel48'){errand48=null;if(lead42?.k===2)lead42=null;return show('district42')}
+  if(a==='resume48')return guide48()
+  if(a!=='start48'||errand48)return
+  const from=host42(0)
+  let to=null,dist=Infinity
+  if(from)for(const q of corners40){
+   if(q.seller)continue
+   const d=(q.x-from.x)**2+(q.z-from.z)**2
+   if(d<dist){to=q;dist=d}
+  }
+  if(!to)return note(L('Procura uma rua com banca e roda de batuque.','Find a street with a stall and a drum circle.'))
+  errand48={area:game.area,from,to,stage:0,tune:0}
+  return guide48()
+ }
+ if(mode!=='streetChat'||trustScore()<35||!speaker?.day||riding||building||swimming())return
+ const p=speaker,v=p.root.position
+ if(!p.root.visible||Math.hypot(game.x-v.x,game.z-v.z)>2.18)return
+ if(a==='hello48'&&cityPeople.includes(p)&&!p.day.met48){
+  p.day.met48=true;p.day.rest=Math.max(p.day.rest,1.65)
+  p.day.next48=game.seconds+10
+  show('play');react40(p,6);return
+ }
+ const r=errand48
+ if(!r||r.area!==game.area||(r.stage===1?r.to:r.from).p!==p||!corners40.includes(r.from)||!corners40.includes(r.to))return
+ if(!r.stage&&a==='take48'){r.stage=1;return guide48()}
+ if(r.stage===1&&/^tune48[01]$/.test(a)){
+  r.tune=Number(a.slice(-1));r.stage=2
+  encore48={q:r.to,tune:r.tune,start:game.seconds,last:-1}
+  return guide48()
+ }
+ if(r.stage===2&&a==='finish48'){
+  encore48={q:r.from,tune:r.tune,start:game.seconds,last:-1}
+  errand48=null;lead42=null;show('play')
+  note('✓ '+title48()+' · '+beatName48(r.tune))
+ }
+}
+// Use the game clock for both the sound and the pose. No queued timeouts
+// or extra meshes. Late frames skip beats instead of playing a burst.
+function perform48(q,t,d,offer){
+ const e=encore48
+ if(!e||q!==e.q)return
+ const phase=(t-e.start)/(e.tune?.216:.32),beat=Math.floor(phase)
+ if(beat<0||beat>=16){encore48=null;return}
+ const key=patterns48[e.tune][beat%8],p=q.p
+ const lift=key<0?0:Math.max(0,1-(phase-beat)*1.65)
+ if(beat!==e.last){
+  e.last=beat
+  if(key>=0&&d<8&&!document.hidden&&sound&&effectsVol>0){
+   drum42(key)
+   if(q.seller)noiseHit(.083,.16,2900)
+  }
+ }
+ p.head.rotation.x=.14*lift
+ p.body.rotation.z=.06*sin(phase*pi*.5)
+ clap48(p,lift)
+ if(q.seller&&d<3&&!riding&&walkMix<.12&&hero.root.visible)clap48(hero,lift)
+ offer(p,'♫ '+beatName48(e.tune),7)
+}
+function clap48(p,lift){
+ for(let i=0;i<2;i++){
+  const side=i?1:-1
+  p.arms[i].rotation.x=-.64;p.elbows[i].rotation.x=-1.16
+  p.arms[i].rotation.z=side*(.22-.72*lift)
+ }
+}
+function returnHello48(p,w,dist,t){
+ if(!w.met48||mode!=='play'||riding||building||w.caution>0||trustScore()<35)return
+ if(dist>4.5)w.away48=true
+ else if(w.away48&&dist<2.7&&dist>1&&t>=w.next48&&t>cool40&&!notice40){
+  w.away48=false;w.next48=t+22;w.rest=Math.max(w.rest,1.45);react40(p,7)
+ }
 }

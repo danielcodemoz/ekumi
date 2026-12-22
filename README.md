@@ -1,6 +1,16 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.47 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.48 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.48 · Recados do bairro
+
+No **Diário de viagem**, abre **Vida no bairro** e escolhe **Recado da banca**. Segue a seta a pé e usa **E** junto da banca. Leva o pedido à roda de batuque, escolhe **Maré mansa** ou **Passo ligeiro** e volta à mesma banca com a resposta. A pessoa que pediu a música acompanha o ritmo com palmas.
+
+Podes ocultar a seta e retomar o recado no diário. O recado termina ao saíres da zona ou ao voltares ao menu inicial. Não gasta dinheiro nem altera a campanha. O volume do batuque segue **Efeitos**.
+
+Para cumprimentar um peão, aproxima-te e escolhe **Conversar** e **Cumprimentar**. Se te afastares e voltares mais tarde durante a mesma visita, ele pode reconhecer-te. Com chuva, os peões apressam o passo e fazem pausas mais curtas.
+
+Depois de compilar, `node tests/recados.cjs` verifica as duas escolhas de ritmo, a navegação, as reacções à chuva e os reencontros.
 
 ## 0.47 · Sons do bairro
 

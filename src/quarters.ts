@@ -274,6 +274,7 @@ function footTraffic(dt){
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
   if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
+  if(routine.met48)returnHello48(p,routine,dist,g.seconds)
   const talking=p===speaker&&mode==='streetChat'
   const near=dist<2.5&&(rest>0||d===len||d===0),face=near||talking?Math.atan2(g.x-px,g.z-pz):Math.atan2(dx*dir,dz*dir)
   p.root.rotation.y=dt?faceSmooth(p.root.rotation.y,face,1-Math.exp(-dt*9)):face
@@ -287,6 +288,11 @@ function footTraffic(dt){
   p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
   if(p.package.visible){
    for(let n=0;n<2;n++){p.arms[n].rotation.x=-.56;p.elbows[n].rotation.x=-.98;p.arms[n].rotation.z=n?.13:-.13}
+  }else if(storm38.value>.37&&!talking&&dist<9&&!routine.caution){
+   const wet=clamp((storm38.value-.37)*2,0,1)
+   p.head.rotation.x+=.24*wet;p.body.rotation.x+=.08*wet
+   p.arms[0].rotation.x-=1.18*wet;p.elbows[0].rotation.x-=1.27*wet
+   p.arms[0].rotation.z-=.3*wet
   }else if(near||talking){
    p.arms[1].rotation.z=.46+.14*sin(clock*5)
    p.elbows[1].rotation.x=-1.19-.16*cos(clock*3.4)
