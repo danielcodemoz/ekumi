@@ -1007,7 +1007,9 @@ function chat40(p){
   return panel(p.day.name+' · '+region(),speech(words)+invite42(selling?0:1)+row(closeCard(),btn('shop-open',L('Lojas','Shops'))),'dialog')
 }
 // Only an installed, offline voice in the selected language may read a line.
-function say40(text,volume=.56){
+function say40(text,volume=.56,street=false){
+ volume*=street?ambientVol:effectsVol
+ if(!volume)return false
  const synth=window.speechSynthesis
  if(!synth||!sound||document.hidden||!window.SpeechSynthesisUtterance)return false
  const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(en?'en':'pt'))
@@ -1140,7 +1142,7 @@ function streetLife40(dt){
  if(bubble40.textContent!==best.words)bubble40.textContent=best.words
  bubble40.style.background=best.p.corner40==='stall'?'#ffce63':'#fff7db'
  if(best.voice&&t>(spoken40?.until??-1)){
-  spoken40={until:t+17};say40(best.words,.36)
+  spoken40={until:t+17};say40(best.words,.36,true)
  }
 }
 
@@ -2390,35 +2392,159 @@ function renderMusic(){
 }
 let ctx,score,water,effects,musicVol=.56,ambientVol=.66,effectsVol=.77,footTimer=0
 try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(a&&a.length===3&&a.every(n=>n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
+// Build the score and all long buffers off the animation thread when possible.
+// Only float arrays cross the worker boundary. No external audio is fetched.
+function renderLayers47(){
+ const sr=24000,sea=[new Float32Array(sr*18),new Float32Array(sr*18)]
+ const rain=[new Float32Array(sr*5),new Float32Array(sr*5)]
+ let seed=473
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ for(let side=0;side<2;side++){
+  const a=sea[side],len=a.length
+  let low=0,deep=0
+  for(let i=0;i<len;i++){
+   const t=i/len*2*Math.PI,w=Math.pow(.5+.5*Math.sin(t*3+side*.4+.56*Math.sin(t*2)),3),n=rnd()*2-1
+   low+=.075*(n-low);deep+=.008*(low-deep)
+   a[i]=((low-deep)*(.059+.164*w)+deep*.36+n*.01*w)*Math.min(1,i/6000,(len-i)/6000)
+  }
+  const r=rain[side]
+  let air=0,rumble=0
+  for(let i=0;i<r.length;i++){
+   const n=rnd()*2-1
+   air+=.49*(n-air);rumble+=.026*(air-rumble)
+   r[i]=(.102*air+.062*rumble+.019*n)*Math.min(1,i/320,(r.length-i)/320)
+  }
+  // Scattered drops on sheet metal.
+  for(let j=0;j<117;j++){
+   const start=Math.floor(rnd()*(r.length-1320)),pitch=.19+rnd()*.41,amp=.034+rnd()*.043
+   for(let k=0;k<1280;k++)r[start+k]+=amp*Math.sin(k*pitch)*Math.exp(-k/176)*Math.min(k/18,1)
+  }
+ }
+ return {sr,sea,rain}
+}
+function tune47(which){
+ const sr=16000,beat=which===1?.5:.4,buf=new Float32Array(sr*beat*16)
+ const pattern=which===1?[62,69,73,76,74,69,66,64,62,66,69,71,69,66,64,61]:[57,64,69,72,71,67,64,62,60,67,72,76,74,71,67,64]
+ function strike(start,note,level,kind){
+  const hz=440*2**((note-69)/12),off=Math.round(sr*start*beat)
+  for(let i=0;i<sr*.7;i++){
+   const t=i/sr,a=t*hz*2*Math.PI,ring=Math.sin(a)+.29*Math.sin(a*(kind?3.94:2.01))*Math.exp(-t*16)
+   buf[(off+i)%buf.length]+=level*ring*Math.min(1,i/95)*Math.exp(-t*(kind?10:6))*Math.min(1,(sr*.7-i)/500)
+  }
+ }
+ for(let i=0;i<16;i++){
+  strike(i,pattern[i],.17,which===1)
+  if(i%4!==3)strike(i+.55,pattern[(i+3)%16]+(which===1?12:0),.069,true)
+  if(i%2===0)strike(i,pattern[i<8?0:8]-12,.13,false)
+  strike(i+.5,38,.065,true)
+ }
+ return buf
+}
+function prepareAudio47(){
+ const install=({sr,sea,rain,crowd,track,tunes})=>{
+  const buffer=(rows,rate)=>{
+   const b=ctx.createBuffer(rows.length,rows[0].length,rate)
+   rows.forEach((v,j)=>b.copyToChannel(v,j));return b
+  }
+  const loop=(data,out)=>{const src=ctx.createBufferSource();src.buffer=data;src.loop=true;src.connect(out);src.start()}
+  loop(buffer(sea,sr),water);loop(buffer(rain,sr),rainEQ47)
+  loop(buffer(crowd,16000),voices);loop(buffer([track.L,track.R],track.sr),score)
+  songs47=tunes.map(v=>buffer([v],16000))
+  setMix()
+ }
+ function render47(){
+  return {...renderLayers47(),crowd:crowd47(),track:renderMusic(),tunes:[tune47(1),tune47(2)]}
+ }
+ let url,job,done=false
+ const finish=()=>{job?.terminate();if(url)URL.revokeObjectURL(url)}
+ const fallback=()=>{
+  if(done)return
+  done=true;finish()
+  setTimeout(()=>{if(ctx)install(render47())},180)
+ }
+ if(typeof Worker!=='function')return fallback()
+ try{
+  const program=[renderLayers47,crowd47,renderMusic,tune47,render47].map(f=>f.toString()).join('\n')+
+   '\nconst a=render47();postMessage(a,[...a.sea,...a.rain,...a.crowd,a.track.L,a.track.R,...a.tunes].map(v=>v.buffer))'
+  url=URL.createObjectURL(new Blob([program],{type:'text/javascript'}))
+  job=new Worker(url)
+  job.onerror=fallback
+  job.onmessage=e=>{if(done)return;done=true;finish();install(e.data)}
+ }catch{fallback()}
+}
+let ambience47,rainGain47,rainEQ47,radio47,songs47=[],tuned47=0,playing47=null
+function inRoom47(){
+ return !!streetRoom&&['arcade','retail','exhibit','postcard','radio47','board47'].includes(mode)
+}
+function gain47(node,value,fade=.18){
+ if(!node||node.mix47===value)return
+ node.mix47=value;node.gain.setTargetAtTime(value,ctx.currentTime,fade)
+}
+function selectSong47(which){
+ if(playing47&&playing47.id===which)return
+ if(playing47){
+  const old=playing47;playing47=null
+  gain47(old.amp,0,.024);old.src.stop(ctx.currentTime+.14)
+ }
+ if(!which||!songs47[which-1])return
+ const src=ctx.createBufferSource(),amp=ctx.createGain()
+ amp.gain.value=0;src.buffer=songs47[which-1];src.loop=true
+ src.connect(amp).connect(radio47)
+ src.onended=()=>{src.disconnect();amp.disconnect()}
+ src.start();gain47(amp,1,.055);playing47={src,amp,id:which}
+}
+function shore47(){
+ const a=game.area
+ if(mode==='sailing'||mode==='passage'||swimming())return .76
+ if(a===0||a===1)return .16+.44*clamp((game.z-9)/14,0,1)
+ if(a===2)return .09+.37*clamp((game.x-59)/10,0,1)
+ if([5,6,16,17,18,19].includes(a))return .07+.56*clamp((88-game.z)/19,0,1)
+ return [12,13,20,23].includes(a)?.076:0
+}
+function streetMix47(){
+ if(!ctx||!ambience47)return
+ const room=inRoom47(),street=mode==='play',outside=street||mode==='sailing'||mode==='passage'||mode==='ckDrive'
+ const night=sky.material.uniforms.night.value,wet=storm38.value
+ const enabled=sound&&!document.hidden
+ const crowd=room?(shopId===12?.07:[3,4,5].includes(shopId)?.37:.14):street&&!submerged?crowdDistance47():0
+ const tune=room&&shopId!==12&&enabled&&musicVol>0?tuned47:0
+ selectSong47(tune)
+ gain47(water,outside?shore47()*(submerged?.26:1):0,.34)
+ gain47(voices,crowd*(1-.65*night)*(1-.35*wet),.28)
+ gain47(rainGain47,(outside||room)&&!submerged?wet*(room?.29:.73):0,.22)
+ const cutoff=room?1250:8800
+ if(rainEQ47.cut47!==cutoff){rainEQ47.cut47=cutoff;rainEQ47.frequency.setTargetAtTime(cutoff,ctx.currentTime,.1)}
+ gain47(radio47,tune?musicVol*(.36+.46*clamp(1-Math.hypot(shopX+3.7,shopZ-2.5)/7,0,1)):0,.1)
+}
+function crowdDistance47(){
+ const g=game
+ let d=g.area===14?Math.hypot(g.x-5.4,g.z-90):town()?Math.hypot(g.x-centre(g.area)[0],g.z-centre(g.area)[1]):Math.min(Math.hypot(g.x-3,g.z-5),Math.hypot(g.x+57,g.z-23))
+ if(town()){const [x,z]=districtCentre();d=Math.min(d,Math.hypot(g.x-x,g.z-z)*.64)}
+ for(const p of corners40)if(p.p.root.visible)d=Math.min(d,Math.hypot(g.x-p.x,g.z-p.z)+2.5)
+ return .68*clamp(1-d/13,0,1)
+}
 function setMix(){
- if(mode!=='play'||!sound||document.hidden)muteStreet()
- if(mode!=='play'||!sound||document.hidden)hushRide()
+ const audible=sound&&!document.hidden
+ if(mode!=='play'||!audible){muteStreet();hushRide()}
+ if(!audible){stopVoice40();if(typeof stopArchive==='function')stopArchive()}
  if(!ctx)return
- if(voices)voices.gain.setTargetAtTime(0,ctx.currentTime,.32)
- const level=sound&&!document.hidden?1:0,now=ctx.currentTime
- for(let [out,vol] of [[score,musicVol*(mode==='title'||mode==='create'?.69:['amina','celina','shop','reminder','builderTalk','marketTalk','safina','guide'].includes(mode)?.22:.39)],[water,ambientVol*([3,4,7,8,9,10,14].includes(game.area)?.035:.30)],[effects,effectsVol]])out.gain.setTargetAtTime(level*vol,now,.09)
+ const room=inRoom47(),music=mode==='title'||mode==='create'?.69:room?(shopId!==12&&tuned47?0:.14):mode==='pause'?.09:mode==='play'?.39:.21
+ gain47(score,audible?musicVol*music:0,.1)
+ gain47(effects,audible?effectsVol:0,.05)
+ gain47(ambience47,audible?ambientVol:0,.08)
+ streetMix47()
 }
 function initSound(){
- if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
+ if(ctx){if(sound&&!document.hidden&&ctx.state==='suspended')ctx.resume().catch(()=>{});return}
  if(!sound)return
  try{
   ctx=new AudioContext();loadFootsteps()
-  const gain=()=>{let g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);return g}
-  score=gain();water=gain();effects=gain()
-  const loop=(b,out)=>{let src=ctx.createBufferSource();src.buffer=b;src.loop=true;src.connect(out);src.start()}
-  const sr=24000,len=sr*18,sea=ctx.createBuffer(2,len,sr)
-  for(let side=0;side<2;side++){
-   let a=sea.getChannelData(side),l=0,r=0
-   for(let i=0;i<len;i++){
-    let t=i/len*2*Math.PI,w=Math.pow(.5+.5*Math.sin(t*3+side*.4+.56*Math.sin(t*2)),3)
-    let n=Math.random()*2-1;l+=.075*(n-l);r+=.008*(l-r)
-    a[i]=((l-r)*(.059+.164*w)+r*.36+n*.01*w)*Math.min(1,i/6000,(len-i)/6000)
-   }
-  }
-  loop(sea,water);setMix()
-  setTimeout(()=>{const track=renderMusic(),buf=ctx.createBuffer(2,track.L.length,sr)
-   buf.copyToChannel(track.L,0);buf.copyToChannel(track.R,1);loop(buf,score);setMix();setTimeout(makeCrowd,650)},180)
- }catch{ctx=null}
+  const gain=(parent=ctx.destination)=>{const g=ctx.createGain();g.gain.value=0;g.connect(parent);return g}
+  score=gain();effects=gain();ambience47=gain();radio47=gain()
+  voices=gain(ambience47);water=gain(ambience47);rainGain47=gain(ambience47)
+  rainEQ47=ctx.createBiquadFilter();rainEQ47.type='lowpass';rainEQ47.connect(rainGain47)
+  setMix();prepareAudio47()
+ }catch{ctx?.close?.();ctx=null}
 }
 function noiseHit(dur,level,hz){
  if(!ctx||!effects||!sound)return
@@ -2427,12 +2553,12 @@ function noiseHit(dur,level,hz){
  let s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain()
  f.type='lowpass';f.frequency.value=hz;g.gain.value=level;s.buffer=data;s.connect(f).connect(g).connect(effects);s.start()
 }
-function tone(hz,duration,vol,delay=0,bend=1){
+function tone(hz,duration,vol,delay=0,bend=1,out=effects){
  if(!ctx||!effects||!sound)return
  let osc=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime+delay
  osc.frequency.setValueAtTime(hz,now);osc.frequency.exponentialRampToValueAtTime(hz*bend,now+duration)
  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(vol,now+.006);g.gain.exponentialRampToValueAtTime(.0001,now+duration)
- osc.connect(g).connect(effects);osc.start(now);osc.stop(now+duration+.02)
+ osc.connect(g).connect(out);osc.start(now);osc.stop(now+duration+.02)
 }
 function chime(success=false){
  initSound()
@@ -2495,15 +2621,15 @@ function footClip(floor,take){
 }
 const previousTake=[-1,-1]
 let footSide=0
-function stepSound(x,z,landing=false){
- if(!ctx||!sound||!effects||mode!=='play'||riding)return
- const floor=surface(x,z),side=footSide
+function stepSound(x,z,landing=false,inside=false){
+ if(!ctx||!sound||!effects||document.hidden||!effectsVol||(inside?mode!=='arcade':mode!=='play')||riding)return
+ const floor=inside?(shopId===12?'stone':'wood'):surface(x,z),side=footSide
  const take=(previousTake[side]+1+Math.floor(Math.random()*2))%3
  previousTake[side]=take;footSide=1-side
  const src=ctx.createBufferSource(),gain=ctx.createGain()
  src.buffer=footClip(floor,take+side*3)
  src.playbackRate.value=(floor==='wood'?.79:floor==='stone'?.91:.95)+Math.random()*.048+.055*speedBlend
- gain.gain.value=(landing?.40:.21+.063*speedBlend)*(.93+Math.random()*.12)*(floor==='sand'?1.14:.92)
+ gain.gain.value=(inside?.15:landing?.40:.21+.063*speedBlend)*(.93+Math.random()*.12)*(floor==='sand'?1.14:.92)
  if(ctx.createStereoPanner){
   const pan=ctx.createStereoPanner();pan.pan.value=side?.08:-.08
   src.connect(gain).connect(pan).connect(effects)
@@ -2518,8 +2644,8 @@ addEventListener('keydown',initSound)
 
 // Distant, nonverbal crowd bed. Short overlapping vowel formants, no speech recordings.
 let voices,lastAmbience=0
-function makeCrowd(){
- const rate=16000,len=rate*15,buf=ctx.createBuffer(2,len,rate)
+function crowd47(){
+ const rate=16000,len=rate*15,l=new Float32Array(len),r=new Float32Array(len)
  for(let j=0;j<9;j++){
   const tone=95+Math.random()*132,side=Math.random()*.68+.16
   let start=Math.random()
@@ -2530,28 +2656,37 @@ function makeCrowd(){
    for(let n=1;n<=13;n++){
     let f=base*n,a=.021*(.55/n+Math.exp(-(((f-f1)/115)**2))+.41*Math.exp(-(((f-f2)/210)**2)))/Math.sqrt(n)
     if(a<.0008)continue
-    let l=buf.getChannelData(0),r=buf.getChannelData(1)
     for(let k=0;k<dur*rate;k++){
      const t=k/rate,u=t/dur,i=Math.floor(start*rate)+k
-     const v=a*sin(2*pi*f*t*(1+slope*u))*sin(pi*u)
+     const v=a*Math.sin(2*Math.PI*f*t*(1+slope*u))*Math.sin(Math.PI*u)
      l[i]+=v*side;r[i]+=v*(1-side)
     }
    }
    start+=dur+.01+(Math.random()<.24?Math.random()*1.24:0)
   }
  }
- const src=ctx.createBufferSource()
- voices=ctx.createGain();voices.gain.value=0;src.buffer=buf;src.loop=true
- src.connect(voices).connect(ctx.destination);src.start()
+ return [l,r]
+}
+function streetCue47(){
+ if(!ctx||!ambience47||!sound||document.hidden||!ambientVol||mode!=='play'||submerged||storm38.value>.7)return
+ const a=game.area,night=sky.material.uniforms.night.value>.53
+ const call=(freq,sec,amp,delay,bend)=>tone(freq,sec,amp,delay,bend,ambience47)
+ if(night){
+  for(let i=0;i<4;i++)call(2930+i*43,.073,.008,i*.126,1.04)
+ }else if([8,15,4,23].includes(a)){
+  call(289,.92,.018,0,.975);call(361,.85,.012,.04,.97)
+ }else if([0,2,5,6,16,17,18,19].includes(a)){
+  call(1050,.37,.013,.02,.62);call(960,.27,.008,.43,.73)
+ }else{
+  const n=1130+350*Math.random()
+  for(let i=0;i<3;i++)call(n+i*112,.14,.01,.15*i,1.29)
+ }
 }
 function marketSound(dt){
- if(!voices)return
+ if(!ctx)return
  lastAmbience+=dt
- if(lastAmbience<.21)return
- lastAmbience=0
- let d=game.area===14?Math.hypot(game.x-5.4,game.z-90):town()?Math.hypot(game.x-centre(game.area)[0],game.z-centre(game.area)[1]):Math.min(Math.hypot(game.x-3,game.z-5),Math.hypot(game.x+57,game.z-23))
- if(town()){const [x,z]=districtCentre();d=Math.min(d,Math.hypot(game.x-x,game.z-z)*.64)}
- voices.gain.setTargetAtTime(sound&&!submerged&&!document.hidden&&mode==='play'?ambientVol*.66*clamp(1-d/13,0,1):0,ctx.currentTime,.4)
+ if(lastAmbience<.2)return
+ lastAmbience=0;streetMix47()
 }
 
 // One draw call for the Indian Ocean. Projected ripples stay anchored in world space.
@@ -5649,7 +5784,9 @@ let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
  if(n==='arcade'&&shopId===12)return hallHud()
- if(n==='arcade')return '<div class="cup"><span>'+businessNames()[shopId]+'</span>'+btn('shop-open',L('Rua','Street'))+'</div><div class="shopMove">'+btn('shop-step','▲')+btn('shop-counter',L('Balcão','Counter'),'gold')+btn('play',L('Sair','Exit'))+'</div>'
+ if(n==='arcade')return shopHud47()
+ if(n==='board47')return boardPage47()
+ if(n==='radio47')return radioPage47()
  if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
@@ -5672,7 +5809,7 @@ function shopPage(n){
  else if(id===9)body=line(L('Saúde','Health'),Math.ceil(g.hp)+'/100')+option('rest',L('Consulta e recuperação gratuita','Free check-up and recovery'))+option('med',L('Penso · mochila','Dressing · backpack'),25)
  else if(id===10)body=line(L('Poupança','Savings'),g.savings+' MT')+row(btn('shop-deposit',L('Depositar','Deposit')+' 50'),btn('shop-take',L('Levantar','Withdraw')+' 50'))+(g.phone?btn('l-bank',L('Crédito','Loans'),'full'):'')
  else body=supplyNames().map((t,i)=>option('mat'+i,t+' +2',20)).join('')+btn('w-craft',L('Fabricar','Craft'),'full')
- return panel((closet?L('Guarda-roupa','Wardrobe'):businessNames()[id])+' · '+money(),body+row(closeCard(),btn('shop-open',L('Outras lojas','More shops'))))
+ return panel((closet?L('Guarda-roupa','Wardrobe'):businessNames()[id])+' · '+money(),body+row(closet?closeCard():btn('arcade',L('Voltar à loja','Back to shop')),btn('shop-open',L('Outras lojas','More shops'))))
 }
 function shopAct(a){
  const g=game
@@ -5684,9 +5821,23 @@ function shopAct(a){
  if(a==='mirror'&&(mode==='closet'||mode==='retail'&&!shopId))return enterMirror39()
  if(a==='closet')return show('closet')
  if(mode==='business'&&/^enter([0-9]|1[01])$/.test(a))return openStreet(Number(a.slice(5)))
+ if(mode==='board47'&&a==='guide'&&streetRoom&&shopId!==12){
+  waypoint=hallIndex();lastRadar=-1;show('play')
+  return note(hallName()+' · '+L('Segue a linha amarela.','Follow the yellow line.'))
+ }
+ if(mode==='radio47'&&/^song[012]$/.test(a)){
+  tuned47=Number(a.slice(-1));initSound();return show('radio47')
+ }
  if(mode==='arcade'){
+  if(!streetRoom||shopId===12)return
   if(a==='step')shopZ=Math.max(-1.3,shopZ-1.4)
-  if(a==='counter'){if(shopZ>.15||Math.abs(shopX)>2.9){shopX=0;shopZ=-.66;return note(L('Usa o balcão','Use the counter'))}return show('retail')}
+  if(a==='counter')return target47(1)
+  if(/^spot[012]$/.test(a))return target47(Number(a.slice(-1)))
+  if(a==='use'){
+   if(streetRoom.seek>=0){streetRoom.seek=-1;return}
+   const i=point47()
+   return target47(i<0?1:i)
+  }
   return
  }
  if(!['retail','closet'].includes(mode))return
@@ -5714,14 +5865,52 @@ function shopAct(a){
  if(id===0||id===1||id===2)return keep('play',L('Visual actualizado','Look updated'))
  keep(mode)
 }
+// Keep the hand-built radio, noticeboard, floor and shutters in the shop batch.
+function fittings47(c){
+ const brass=0xf2b94e,ink=0x192e37,ivory=0xffedc5,mahogany=0x733a2a
+ const night=sky.material.uniforms.night.value>.55
+ for(let sign of [-1,1]){
+  for(let j=0;j<3;j++){
+   const z=3.86-j*3.57
+   b(sign*6.36,3.2,z,.15,2.86,2.88,mahogany)
+   b(sign*6.27,3.2,z,.06,2.59,2.55,night?0x214457:0x95d6d6)
+   b(sign*6.19,3.2,z,.08,2.59,.083,ivory)
+   for(let n=-2;n<=2;n++)b(sign*6.18,3.2+n*.49,z,.19,.085,2.69,ivory,0,.27*sign)
+  }
+  b(sign*2.99,.015,.91,.09,.018,5.19,c)
+  for(let j=0;j<12;j++)b(sign*2.78,.019,-1.43+j*.43,.21,.021,.21,j%2?brass:c,.785)
+  b(sign*3.74,4.93,-5.33,1.05,.15,.67,ink)
+  b(sign*3.74,4.81,-5.33,.84,.12,.45,night?0xffbd5e:ivory)
+ }
+ // Table radio with a brass scale, grille, two knobs and a telescopic aerial.
+ b(-4.74,1.77,2.46,.79,1.1,1.62,mahogany)
+ b(-4.32,1.77,2.46,.08,.94,1.45,ink)
+ for(let j=0;j<8;j++)b(-4.25,1.72,2.08+j*.104,.073,.59,.043,0xb78453)
+ b(-4.25,2.12,2.47,.08,.095,1.18,0x9fe7ce)
+ for(let j=0;j<2;j++)b(-4.22,1.58+j*.28,2.87,.15,.17,.17,brass,0,0,.29)
+ b(-4.93,2.79,2.05,.032,1.18,.032,ink,0,0,-.18)
+ // Local guide with coloured pins, a route and postcard illustrations.
+ b(4.76,1.93,2.59,.27,1.46,1.88,mahogany)
+ b(4.58,1.93,2.59,.13,1.27,1.67,ivory)
+ b(4.5,2.39,2.59,.05,.16,1.52,c)
+ for(let i=0;i<3;i++){
+  const z=2.08+i*.48
+  b(4.48,1.91,z,.05,.54,.39,[teal,brass,0xbb5541][i])
+  b(4.44,2.2,z,.06,.08,.08,ink)
+  b(4.44,1.5,z,.05,.045,.33,c)
+ }
+}
 function openStreet(id){
+ if(!Number.isInteger(id)||id<0||id>12)return
+ tuned47=0
+ if(sound&&effectsVol){tone(659,.35,.034);tone(988,.48,.025,.06)}
  if(streetRoom){
   streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
  if(id===12)return enterHall()
  const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
- shopGlow38(root)
+ shopGlow38(root);fittings47(c)
  const tile=0xffe4bd
  for(let j=0;j<13;j++)b(0,-.09,j-6,14,.18,.99,j%2?tile:0xf8d8a4)
  b(0,3,-6,14,6,.32,c);b(0,5.6,-5.72,14,.26,.38,gold)
@@ -5733,7 +5922,7 @@ function openStreet(id){
    for(let i=-1;i<=1;i++)b(j*4.6+i*.79,1.34+n*.88,-5.43,.54,.61,.45,[red,white,gold,teal][(i+n+id+1)%4])
   }
   b(j*5,.57,1,1.5,1.14,6,wood);b(j*5,1.13,1,1.65,.16,6.21,c)
-  for(let i=-1;i<=1;i++){
+  for(let i=-1;i<1;i++){
    const x=j*5,z=1+i*1.8
    if(id===0){b(x,1.91,z,.53,1.39,.55,fabrics[i+1]);b(x,2.3,z,.69,.4,1.07,fabrics[i+1]);b(x,2.72,z,.36,.47,.36,wood)}
    else if(id===1||id===2){b(x,2.34,z,.15,2.4,1.57,c);b(x-j*.11,2.34,z,.1,2.15,1.38,0x90cdd0);b(x-j*.4,1.41,z,.28,.49,.29,gold)}
@@ -5752,26 +5941,108 @@ function openStreet(id){
  const walk=avatar(game),vendor=avatar({skin:id%5,shirt:id%4,hair:(id+2)%4,model:id%2},'visitor')
  for(const p of [walk,vendor]){root.add(p.root);root.add(p.shade);p.shade.visible=false}
  vendor.root.position.set(-.8,0,-3.71)
- streetRoom={root,cam,walk,vendor}
+ walk.root.rotation.y=pi;streetRoom={root,cam,walk,vendor,seek:-1,pan:0}
  show('arcade')
 }
+// Interior positions are local to the shop. The exterior save never moves.
+const stops47=[[-2.94,2.45],[0,-.72],[2.94,2.45]]
+function point47(){
+ if(shopZ<.18&&Math.abs(shopX)<2.92)return 1
+ if(Math.abs(shopZ-2.45)<1.26&&Math.abs(shopX)>2.08)return shopX<0?0:2
+ return -1
+}
+function interiorStick47(){
+ return '<div class="touch walk47" id="stick" aria-label="'+L('Andar','Walk')+'"><i></i></div>'
+}
+function shopHud47(){
+ const names=[L('Rádio','Radio'),L('Balcão','Counter'),L('Roteiro','Local guide')]
+ return '<div class="cup roomTitle47"><span>'+businessNames()[shopId]+'</span>'+btn('play',L('Sair','Exit'))+'</div>'+
+ interiorStick47()+'<div class="shopMove floor47">'+names.map((name,i)=>btn('shop-spot'+i,name,i===1?'gold':'')).join('')+
+ '<button id="use47" data-act="shop-use">'+key('E')+L('Interagir','Interact')+'</button></div>'
+}
+function radioPage47(){
+ const tracks=[L('Desligar','Switch off'),L('Marimba do cais','Pier marimba'),L('Cordas da tarde','Afternoon strings')]
+ const desc=!sound||!musicVol?L('O som ou a música estão desligados nas Definições.','Sound or music is muted in Settings.'):!ctx?L('Áudio indisponível.','Audio unavailable.'):L('Escolhe o que toca na loja.','Choose what plays in the shop.')
+ return panel(L('Rádio da loja','Shop radio'),'<p class="mini">'+desc+'</p><div class="songs47">'+[1,2,0].map(i=>btn('shop-song'+i,(i===tuned47?'✓ ':'')+tracks[i],i===tuned47?'full gold':'full')).join('')+'</div>'+btn('arcade',L('Voltar à loja','Back to shop'),'full'))
+}
+function boardPage47(){
+ const a=game.area,q=quarters[a]
+ const progress=hasPrint()?L('Postal na colecção','Postcard collected'):L('Peças observadas','Objects seen')+' · '+(Number(examined(0))+Number(examined(1)))+'/2'
+ return panel(region()+' · '+L('Roteiro do bairro','Neighbourhood guide'),
+ '<div class="bill47"><small>'+progress+'</small><h2>'+hallName()+'</h2><p>'+
+ L('Procura ','Look for ')+q[2]+L(' e descobre o que a peça e o painel contam sobre este lugar.',' and see how the object and the panel tell the story of this place.')+
+ '</p></div><p class="mini">'+L('Sai da loja e segue a linha amarela. A missão fica no diário.','Leave the shop and follow the yellow line. Your quest stays in the journal.')+'</p>'+
+ btn('shop-guide',L('Sair e marcar percurso','Exit and set route'),'gold full')+btn('arcade',L('Voltar à loja','Back to shop'),'full'))
+}
+function target47(i){
+ if(mode!=='arcade'||!streetRoom||shopId===12||!Number.isInteger(i)||i<0||i>2)return
+ if(point47()!==i){streetRoom.seek=i;return}
+ streetRoom.seek=-1
+ const next=['radio47','retail','board47'][i]
+ if(i===0)initSound()
+ show(next)
+}
+function roomInput47(){
+ const f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+joyY
+ const r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joyX
+ const m=Math.max(1,Math.hypot(f,r))
+ return [f/m,r/m]
+}
+function shopStride47(x,z){
+ const dist=Math.hypot(shopX-x,shopZ-z),old=shopWalk
+ shopWalk+=dist*3.46
+ if(Math.floor(old/pi)!==Math.floor(shopWalk/pi))stepSound(shopX,shopZ,false,true)
+ return dist
+}
 function arcadeKey(e){
- if(e.code==='Escape')return show('play')
- if(e.code==='KeyE'||e.code==='Enter')return e.repeat?undefined:shopId===12?visitAct('look'):shopAct('counter')
- keys.add(e.code)
+ if(['Escape','KeyE','Enter'].includes(e.code)){
+  e.preventDefault()
+  if(e.repeat)return
+  if(e.code==='Escape')return show('play')
+  if(e.code==='Enter'&&document.activeElement?.tagName==='BUTTON')return document.activeElement.click()
+  return shopId===12?visitAct('look'):shopAct('use')
+ }
+ if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+  keys.add(e.code);e.preventDefault()
+ }
 }
 function arcadeFrame(dt){
+ if(!streetRoom)return
  if(shopId===12)return hallFrame(dt)
- const {root,cam,walk,vendor}=streetRoom
- const f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
- shopX=clamp(shopX+dt*r*3.6,-3.46,3.46);shopZ=clamp(shopZ-dt*f*3.6,-1.3,5.4)
+ const room=streetRoom,{root,cam,walk,vendor}=room
+ let [f,r]=roomInput47(),stride=dt*3.6,arrive=-1
+ if(dt&&(f||r))room.seek=-1
+ if(dt&&room.seek>=0){
+  const [x,z]=stops47[room.seek],d=Math.hypot(x-shopX,z-shopZ)
+  if(d<=stride+.001)arrive=room.seek
+  f=(shopZ-z)/Math.max(d,.0001);r=(x-shopX)/Math.max(d,.0001)
+  stride=Math.min(d,stride)
+ }
+ const px=shopX,pz=shopZ
+ shopX=clamp(shopX+stride*r,-3.46,3.46);shopZ=clamp(shopZ-stride*f,-1.3,5.4)
  if(shopZ>5.26)return show('play')
- shopWalk+=dt*Math.hypot(f,r)*10
- walk.root.position.set(shopX,0,shopZ);walk.root.rotation.y=pi-Math.atan2(r,f||.001)
- walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,performance.now()*.001)
- vendor.pose(0,0,0,0,performance.now()*.001,shopZ<2?1:7);vendor.head.rotation.y=shopX*.08
- cam.aspect=camera.aspect;cam.position.set(shopX*.6,3.2,shopZ+5.16);cam.lookAt(shopX*.72,1.31,shopZ-2.3)
+ const dist=shopStride47(px,pz),near=point47(),t=performance.now()*.001
+ const side=near===0?-1:near===2?1:0
+ const face=dist>.00001?Math.atan2(shopX-px,shopZ-pz):side?side*pi/2:pi
+ walk.root.position.set(shopX,0,shopZ)
+ walk.root.rotation.y=faceSmooth(walk.root.rotation.y,face,-Math.expm1(-dt*13))
+ walk.pose(shopWalk,dt?Math.min(1,dist/(dt*3.6)):0,0,0,t)
+ vendor.pose(0,0,0,0,t,shopZ<2?1:7,mode==='retail')
+ vendor.head.rotation.y=clamp((shopX+.8)*.12,-.48,.48)
+ if(shopZ<1.5){vendor.arms[1].rotation.z=.39+.12*sin(t*3.3);vendor.elbows[1].rotation.x=-.92}
+ room.pan+=(side-room.pan)*(-Math.expm1(-dt*7))
+ cam.aspect=camera.aspect
+ cam.position.set(shopX*.54,3.12,shopZ+(cam.aspect<.84?7.12:5.26))
+ cam.lookAt(shopX*.82+room.pan*1.33,1.39,shopZ-1.85+Math.abs(room.pan)*.99)
  cam.updateProjectionMatrix();renderer.render(root,cam)
+ if(!dt)return
+ const hint=by('use47'),action=room.seek>=0?3:near+1
+ if(hint&&hint.dataset.at!==String(action)+'/'+room.seek){
+  hint.dataset.at=String(action)+'/'+room.seek
+  hint.innerHTML=key('E')+(room.seek>=0?L('Parar','Stop'):[L('Ir ao balcão','Go to counter'),L('Sintonizar','Tune'),L('Atendimento','Service'),L('Ler','Read')][action])
+ }
+ marketSound(dt)
+ if(arrive>=0)target47(arrive)
 }
 
 // A local hire expires when crossing a region boundary. Private vehicles can be recalled from the garage.
@@ -6113,9 +6384,7 @@ function surround(dt){
  ambientWait-=dt
  if(ambientWait>0||submerged||motor)return
  ambientWait=7+Math.random()*8
- if([8,15,4].includes(g.area)){tone(289,.92,.018,0,.975);tone(361,.85,.012,.04,.97)}
- else if([0,2,5,6,17,18,19].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
- else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
+ streetCue47()
 }
 
 // Local coordinates: v follows the road away from the terminal, u is its cross street.
@@ -6708,7 +6977,7 @@ let cardRead=0
 const examined=j=>!!(game[j?'exhibitB':'exhibitA']&(1<<game.area))
 function hallHud(){
  const next=!examined(0)?0:!examined(1)?1:2
- return '<div class="cup visit"><span>'+hallName()+' · '+(hasPrint()?'✓':Number(examined(0))+Number(examined(1))+'/2')+'</span>'+btn('play',L('Sair','Exit'))+'</div><div class="shopMove visit">'+[0,1,2].map(i=>btn('hall-walk'+i,(i<2&&examined(i)?'✓ ':'')+panelName(i),next===i?'gold':'')).join('')+btn('hall-look',key('E')+L('Ver','Look'))+'</div>'
+ return interiorStick47()+'<div class="cup visit"><span>'+hallName()+' · '+(hasPrint()?'✓':Number(examined(0))+Number(examined(1))+'/2')+'</span>'+btn('play',L('Sair','Exit'))+'</div><div class="shopMove visit">'+[0,1,2].map(i=>btn('hall-walk'+i,(i<2&&examined(i)?'✓ ':'')+panelName(i),next===i?'gold':'')).join('')+btn('hall-look',key('E')+L('Ver','Look'))+'</div>'
 }
 const gallerySpots=[[-2.54,1.34],[2.54,1.34],[0,-.97]]
 function visitAct(a){
@@ -6818,7 +7087,8 @@ function enterHall(){
 }
 function hallFrame(dt){
  const room=streetRoom,{root,cam,walk,vendor,piece}=room,t=performance.now()*.001
- let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
+ let [f,r]=roomInput47()
+ const oldX=shopX,oldZ=shopZ
  if(f||r)room.seek=-1
  let step=dt*4.1
  if(room.seek>=0){
@@ -6828,11 +7098,11 @@ function hallFrame(dt){
  }
  shopX=clamp(shopX+step*r,-2.99,2.99);shopZ=clamp(shopZ-step*f,-1.46,5.4)
  if(shopZ>5.26)return show('play')
- shopWalk+=dt*Math.hypot(f,r)*11
+ const travel47=shopStride47(oldX,oldZ)
  walk.root.position.set(shopX,0,shopZ)
  const yaw=f||r?Math.atan2(r,-f):Math.abs(shopX)>2?Math.sign(shopX)*pi/2:pi
  walk.root.rotation.y=faceSmooth(walk.root.rotation.y,yaw,1-Math.exp(-dt*10))
- walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,t)
+ walk.pose(shopWalk,dt?Math.min(1,travel47/(dt*4.1)):0,0,0,t)
  vendor.pose(0,0,0,0,t);vendor.head.rotation.y=shopX*.09;vendor.arms[1].rotation.z=.4+.14*sin(t*2)
  piece.rotation.y=sin(t*.49)*.61
  cam.aspect=camera.aspect;cam.position.set(shopX*.32,3.63,shopZ+(cam.aspect<.9?7:5.4))
@@ -6933,11 +7203,11 @@ function roadOccupied(x,z){
  return false
 }
 let roadAudio=null
-function muteStreet(){if(roadAudio)roadAudio.bus.gain.setTargetAtTime(0,ctx.currentTime,.065)}
+function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
- if(!sound||!ctx||!effects||!v||submerged||document.hidden||range>17)return muteStreet()
+ if(!sound||!ambientVol||!ctx||!ambience47||!v||submerged||document.hidden||mode!=='play'||range>17)return muteStreet()
  if(!roadAudio){
-  const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),buf=ctx.createBuffer(1,24000,24000)
+  const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner?.()||ctx.createGain(),buf=ctx.createBuffer(1,24000,24000)
   bus.gain.value=0
   const data=buf.getChannelData(0)
   let hiss=0
@@ -6946,13 +7216,15 @@ function passingSound(v,range){
    hiss=.88*hiss+(Math.random()-.5)*.22
    data[i]=.24*sin(73*t+.19*sin(5*t))+.115*sin(146*t)+.068*sin(219*t)+.72*hiss
   }
-  src.loop=true;src.buffer=buf;src.connect(pan).connect(bus).connect(effects);src.start()
+  src.loop=true;src.buffer=buf;src.connect(pan).connect(bus).connect(ambience47);src.start()
   roadAudio={src,bus,pan}
  }
  const {src,bus,pan}=roadAudio,t=ctx.currentTime
+ if(roadAudio.at47!==undefined&&t-roadAudio.at47<.065&&roadAudio.bus.mix47>0)return
+ roadAudio.at47=t
  src.playbackRate.setTargetAtTime(.71+.145*v.speed,t,.11)
- pan.pan.setTargetAtTime(clamp(((v.x-game.x)*cos(game.yaw)+(v.z-game.z)*sin(game.yaw))/7,-.94,.94),t,.11)
- bus.gain.setTargetAtTime((1-range/17)**2*(.057+.019*v.speed),t,.1)
+ pan.pan?.setTargetAtTime(clamp(((v.x-game.x)*camera.matrixWorld.elements[0]+(v.z-game.z)*camera.matrixWorld.elements[2])/7,-.94,.94),t,.11)
+ gain47(bus,(1-range/17)**2*(.057+.019*v.speed),.1)
 }
 function streetCycle(dt){
  let nearestCar,range=Infinity
@@ -11521,7 +11793,7 @@ function weatherFrame38(t,dt){
  rain38.geometry.setDrawRange(0,[380,1040,1640][quality])
 }
 function shopGlow38(root){
- const night=game.dayMinute<360||game.dayMinute>=1080
+ const night=sky.material.uniforms.night.value>.55
  root.children[0].intensity=night?1.15:1.56
  root.children[1].intensity=night?.69:1.55
  for(const x of [-3.4,3.4]){
@@ -11686,7 +11958,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.46 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.47 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -11757,6 +12029,8 @@ function show(next){
  if(['create','title','sailing'].includes(next))envelope.visible=false
  if(mirror39&&next!=='fitting')closeMirror39()
  cancelMotion();mode=next
+ if(inRoom47()&&mode!=='arcade'){streetRoom.seek=-1;streetRoom.still47=true}
+ if(!inRoom47())tuned47=0
  if(leavingConcert)curtain()
  let html='',s=game
  document.documentElement.lang=en?'en':'pt-MZ'
@@ -11787,7 +12061,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.46 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.47 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -12014,6 +12288,7 @@ function fit(){
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
  coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.needsUpdate=true
+ if(inRoom47())streetRoom.still47=true
  if(hero&&mode==='pause'&&!document.hidden)renderer.render(scene,camera)
 }
 addEventListener('resize',fit)
@@ -12058,7 +12333,7 @@ addEventListener('keydown',e=>{
  if(k==='Escape'){
   if(mode==='previous44')return show('slots')
   if(mode==='fitting'){e.preventDefault();return mirrorAct39('exit')}
-  if(mode==='exhibit'||mode==='postcard')return show('arcade')
+  if(mode==='exhibit'||mode==='postcard'||mode==='retail'||mode==='radio47'||mode==='board47')return show('arcade')
   e.preventDefault()
   if(mode==='sailing')return arrive()
   if(mode==='legacy')return act('stay')
@@ -12389,6 +12664,7 @@ function measure44(ms){
  since44=ms;count44=0
 }
 function suspend44(){
+ if(streetRoom&&mode==='arcade')streetRoom.seek=-1
  cancelMotion();since44=0
  if(mode==='play'&&!building)act('pause')
  else if(mode==='build'||mode==='play')save()
@@ -12437,7 +12713,11 @@ function frame(ms){
  if(mpScene)mpFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
- if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
+ if(inRoom47()){
+  if(mode==='arcade')arcadeFrame(dt)
+  else if(streetRoom.still47){arcadeFrame(0);streetRoom.still47=false}
+  return
+ }
  weatherFrame38(ms*.001,dt);sunShade46()
  sky.position.copy(camera.position)
  coast(ms*.001)

@@ -92,11 +92,11 @@ function roadOccupied(x,z){
  return false
 }
 let roadAudio=null
-function muteStreet(){if(roadAudio)roadAudio.bus.gain.setTargetAtTime(0,ctx.currentTime,.065)}
+function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
- if(!sound||!ctx||!effects||!v||submerged||document.hidden||range>17)return muteStreet()
+ if(!sound||!ambientVol||!ctx||!ambience47||!v||submerged||document.hidden||mode!=='play'||range>17)return muteStreet()
  if(!roadAudio){
-  const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner(),buf=ctx.createBuffer(1,24000,24000)
+  const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner?.()||ctx.createGain(),buf=ctx.createBuffer(1,24000,24000)
   bus.gain.value=0
   const data=buf.getChannelData(0)
   let hiss=0
@@ -105,13 +105,15 @@ function passingSound(v,range){
    hiss=.88*hiss+(Math.random()-.5)*.22
    data[i]=.24*sin(73*t+.19*sin(5*t))+.115*sin(146*t)+.068*sin(219*t)+.72*hiss
   }
-  src.loop=true;src.buffer=buf;src.connect(pan).connect(bus).connect(effects);src.start()
+  src.loop=true;src.buffer=buf;src.connect(pan).connect(bus).connect(ambience47);src.start()
   roadAudio={src,bus,pan}
  }
  const {src,bus,pan}=roadAudio,t=ctx.currentTime
+ if(roadAudio.at47!==undefined&&t-roadAudio.at47<.065&&roadAudio.bus.mix47>0)return
+ roadAudio.at47=t
  src.playbackRate.setTargetAtTime(.71+.145*v.speed,t,.11)
- pan.pan.setTargetAtTime(clamp(((v.x-game.x)*cos(game.yaw)+(v.z-game.z)*sin(game.yaw))/7,-.94,.94),t,.11)
- bus.gain.setTargetAtTime((1-range/17)**2*(.057+.019*v.speed),t,.1)
+ pan.pan?.setTargetAtTime(clamp(((v.x-game.x)*camera.matrixWorld.elements[0]+(v.z-game.z)*camera.matrixWorld.elements[2])/7,-.94,.94),t,.11)
+ gain47(bus,(1-range/17)**2*(.057+.019*v.speed),.1)
 }
 function streetCycle(dt){
  let nearestCar,range=Infinity

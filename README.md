@@ -1,6 +1,16 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.46 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.47 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.47 · Sons do bairro
+
+Entra numa loja com **E** à porta ou escolhe uma em **O**. No interior, usa WASD, as setas ou o comando táctil. Selecciona **Rádio**, **Balcão** ou **Roteiro** para caminhar até ao objecto. Podes interromper a caminhada com uma direcção ou **E**. Junto ao objecto, **E** abre a interacção. **Esc** fecha o painel e volta à loja. A saída mantém a posição no exterior.
+
+À esquerda, o rádio toca dois instrumentais originais. À direita, o roteiro permite marcar o espaço cultural da zona para procurar o postal local. A marcação mantém o progresso da missão. A música da loja termina à saída.
+
+Em Definições, **Ambiente** controla a rua, os vendedores, o mar e a chuva. **Música** inclui o rádio. **Efeitos** inclui os passos e o veículo conduzido. A síntese de música e ambiente usa um Worker local quando disponível e funciona sem descarregar áudio externo.
+
+Depois da compilação, `node tests/soundscape.cjs` verifica a mistura, os controlos e os interiores com áudio e gráficos simulados.
 
 ## 0.46 · Chegadas e vida nas ruas
 

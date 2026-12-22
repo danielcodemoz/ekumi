@@ -137,7 +137,5 @@ function surround(dt){
  ambientWait-=dt
  if(ambientWait>0||submerged||motor)return
  ambientWait=7+Math.random()*8
- if([8,15,4].includes(g.area)){tone(289,.92,.018,0,.975);tone(361,.85,.012,.04,.97)}
- else if([0,2,5,6,17,18,19].includes(g.area)){noiseHit(2.1,.022,670);tone(1074,.45,.009,.18,.61)}
- else {const n=1340+350*Math.random();for(let i=0;i<3;i++)tone(n+i*112,.14,.01,.15*i,1.29)}
+ streetCue47()
 }

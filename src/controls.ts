@@ -12,6 +12,7 @@ function fit(){
  const scale=Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(w*h)))
  coastFinish(quality);seaQuality();renderer.setPixelRatio(scale*renderBudget);renderer.setSize(w,h,false)
  renderer.shadowMap.enabled=quality>0;renderer.shadowMap.needsUpdate=true
+ if(inRoom47())streetRoom.still47=true
  if(hero&&mode==='pause'&&!document.hidden)renderer.render(scene,camera)
 }
 addEventListener('resize',fit)
@@ -56,7 +57,7 @@ addEventListener('keydown',e=>{
  if(k==='Escape'){
   if(mode==='previous44')return show('slots')
   if(mode==='fitting'){e.preventDefault();return mirrorAct39('exit')}
-  if(mode==='exhibit'||mode==='postcard')return show('arcade')
+  if(mode==='exhibit'||mode==='postcard'||mode==='retail'||mode==='radio47'||mode==='board47')return show('arcade')
   e.preventDefault()
   if(mode==='sailing')return arrive()
   if(mode==='legacy')return act('stay')
@@ -387,6 +388,7 @@ function measure44(ms){
  since44=ms;count44=0
 }
 function suspend44(){
+ if(streetRoom&&mode==='arcade')streetRoom.seek=-1
  cancelMotion();since44=0
  if(mode==='play'&&!building)act('pause')
  else if(mode==='build'||mode==='play')save()
@@ -435,7 +437,11 @@ function frame(ms){
  if(mpScene)mpFrame(dt,ms*.001)
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
- if(mode==='arcade'||mode==='exhibit'||mode==='postcard'){arcadeFrame(mode==='arcade'?dt:0);return}
+ if(inRoom47()){
+  if(mode==='arcade')arcadeFrame(dt)
+  else if(streetRoom.still47){arcadeFrame(0);streetRoom.still47=false}
+  return
+ }
  weatherFrame38(ms*.001,dt);sunShade46()
  sky.position.copy(camera.position)
  coast(ms*.001)

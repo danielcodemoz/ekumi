@@ -23,7 +23,7 @@ let cardRead=0
 const examined=j=>!!(game[j?'exhibitB':'exhibitA']&(1<<game.area))
 function hallHud(){
  const next=!examined(0)?0:!examined(1)?1:2
- return '<div class="cup visit"><span>'+hallName()+' · '+(hasPrint()?'✓':Number(examined(0))+Number(examined(1))+'/2')+'</span>'+btn('play',L('Sair','Exit'))+'</div><div class="shopMove visit">'+[0,1,2].map(i=>btn('hall-walk'+i,(i<2&&examined(i)?'✓ ':'')+panelName(i),next===i?'gold':'')).join('')+btn('hall-look',key('E')+L('Ver','Look'))+'</div>'
+ return interiorStick47()+'<div class="cup visit"><span>'+hallName()+' · '+(hasPrint()?'✓':Number(examined(0))+Number(examined(1))+'/2')+'</span>'+btn('play',L('Sair','Exit'))+'</div><div class="shopMove visit">'+[0,1,2].map(i=>btn('hall-walk'+i,(i<2&&examined(i)?'✓ ':'')+panelName(i),next===i?'gold':'')).join('')+btn('hall-look',key('E')+L('Ver','Look'))+'</div>'
 }
 const gallerySpots=[[-2.54,1.34],[2.54,1.34],[0,-.97]]
 function visitAct(a){
@@ -133,7 +133,8 @@ function enterHall(){
 }
 function hallFrame(dt){
  const room=streetRoom,{root,cam,walk,vendor,piece}=room,t=performance.now()*.001
- let f=held('KeyW','ArrowUp')-held('KeyS','ArrowDown'),r=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
+ let [f,r]=roomInput47()
+ const oldX=shopX,oldZ=shopZ
  if(f||r)room.seek=-1
  let step=dt*4.1
  if(room.seek>=0){
@@ -143,11 +144,11 @@ function hallFrame(dt){
  }
  shopX=clamp(shopX+step*r,-2.99,2.99);shopZ=clamp(shopZ-step*f,-1.46,5.4)
  if(shopZ>5.26)return show('play')
- shopWalk+=dt*Math.hypot(f,r)*11
+ const travel47=shopStride47(oldX,oldZ)
  walk.root.position.set(shopX,0,shopZ)
  const yaw=f||r?Math.atan2(r,-f):Math.abs(shopX)>2?Math.sign(shopX)*pi/2:pi
  walk.root.rotation.y=faceSmooth(walk.root.rotation.y,yaw,1-Math.exp(-dt*10))
- walk.pose(shopWalk,Math.min(1,Math.hypot(f,r)),0,0,t)
+ walk.pose(shopWalk,dt?Math.min(1,travel47/(dt*4.1)):0,0,0,t)
  vendor.pose(0,0,0,0,t);vendor.head.rotation.y=shopX*.09;vendor.arms[1].rotation.z=.4+.14*sin(t*2)
  piece.rotation.y=sin(t*.49)*.61
  cam.aspect=camera.aspect;cam.position.set(shopX*.32,3.63,shopZ+(cam.aspect<.9?7:5.4))
