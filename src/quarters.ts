@@ -272,7 +272,7 @@ function footTraffic(dt){
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
-  if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
+  if(queue49(px,pz)||corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   if(routine.met48)returnHello48(p,routine,dist,g.seconds)
   const talking=p===speaker&&mode==='streetChat'

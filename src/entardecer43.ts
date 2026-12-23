@@ -127,7 +127,8 @@ function follow43(v){
 function speed43(v,phase,left){
  if(v.bus40?.boarding||v.pause>0||obstacle43(v))return 0
  const bend=Math.max(0,v.path.len-phase)
- return Math.min(v.cruise,follow43(v),Math.sqrt(1.21*1.21+5.8*bend),Math.sqrt(7.2*left))
+ const wet=storm38.value
+ return Math.min(v.cruise*(1-.18*wet),follow43(v),Math.sqrt(1.21*1.21+(5.8-wet)*bend),Math.sqrt((4.85-1.1*wet)*left))
 }
 // All windows, lanterns, vehicle lenses and their soft ground reflections
 // use two persistent batches. They never add shadow maps or point lights.

@@ -7,7 +7,40 @@ function minibus(i){
  b(0,.66,0,1.49,.86,3.34,white);b(0,1.48,-.16,1.46,1.16,2.91,white)
  b(0,1.45,1.463,1.34,.79,.08,ink,0,0,-.21);b(0,1.52,-1.635,1.27,.62,.06,ink)
  b(0,2.11,-.13,1.54,.15,3.14,paint)
- b(0,1.8,1.47,.93,.18,.045,gold);b(0,.76,1.69,.84,.25,.08,ink)
+ // Visor, split windscreen, recessed grille and pressed metal number plates.
+ b(0,1.95,1.42,1.54,.085,.34,paint)
+ b(0,1.46,1.519,.034,.71,.043,ink,0,0,-.21)
+ b(0,1.81,1.497,1.02,.172,.055,gold)
+ // The destination strip uses the same geometry batch as the roof and grille.
+ const glyphs=['0111010000100001000001110','1000110001111111000110001','0111010001111111000110001','1111010001111101000010000','0111010001111111000110001']
+ for(let k=0;k<5;k++)for(let j=0;j<25;j++)if(glyphs[k][j]==='1')
+  b((k*6+j%5-14)*.024,1.81+(2-Math.floor(j/5))*.023,1.532,.026,.025,.009,ink)
+ for(const j of [-1,1]){
+  b(j*.343,1.479,1.502,.598,.52,.022,0x225569,0,0,-.21)
+  b(j*.34,1.638,1.486,.586,.055,.023,0x41748a,0,0,-.21)
+  b(j*.31,1.211,1.595,.504,.028,.025,ink,0,.12)
+ }
+ b(-.34,1.384,1.553,.26,.27,.034,0x80462e,0,0,-.21)
+ b(-.34,1.525,1.53,.307,.087,.043,ink,0,0,-.21)
+ b(-.34,1.401,1.572,.244,.045,.012,ink)
+ b(-.34,1.238,1.598,.382,.087,.02,paint)
+ b(0,.76,1.69,.84,.25,.08,ink)
+ for(const h of [.69,.76,.83])b(0,h,1.742,.78,.02,.036,0x97adb5)
+ b(0,.76,1.768,.114,.118,.046,white)
+ for(const j of [-1,1]){
+  b(0,.47,j*1.782,.484,.135,.034,j>0?white:gold)
+  b(0,.47,j*1.804,.34,.044,.018,ink)
+  b(j*.331,1.13,1.614,.435,.032,.031,ink,0,.18)
+  b(j*.74,1.8,1.175,.23,.05,.095,ink)
+  b(j*.866,1.57,1.175,.072,.46,.082,ink)
+  b(j*.84,1.42,1.065,.13,.17,.035,0x7eaaba)
+  b(j*.59,1.056,-1.69,.16,.11,.043,0xf89c2b)
+  b(j*.76,.65,0,.024,.048,3.16,paint)
+  b(j*.73,2.081,-.14,.08,.09,3.06,ink)
+ }
+ b(0,1.85,-1.69,.62,.081,.054,red)
+ b(0,1.02,-1.69,1.12,.122,.044,paint)
+ b(0,1.54,-1.69,.055,.64,.056,ink)
  b(0,.4,1.69,1.47,.16,.16,ink);b(0,.4,-1.7,1.47,.16,.16,ink)
  for(let j of [-1,1]){
   b(j*.567,.79,1.69,.29,.22,.09,0xffffbd)
@@ -15,7 +48,10 @@ function minibus(i){
   b(j*.84,1.42,1.18,.18,.23,.18,ink)
   b(j*.55,.79,-1.7,.2,.32,.09,red)
   for(let k=-1;k<=1;k++){
+   if(j===1&&k===0)continue
    b(j*.75,1.51,-.12+k*.96,.05,.73,.84,0x21516a)
+   b(j*.78,1.8,-.12+k*.96,.031,.066,.79,0x528298)
+   b(j*.786,1.22,-.06+k*.96,.054,.143,.54,[0xf6a52a,0x49aa8d,0xc54832][k+1])
    b(j*.785,1.41,-.06+k*.96,.045,.37,.3,0x734331)
    b(j*.795,1.62,-.06+k*.96,.045,.14,.35,ink)
   }
@@ -31,7 +67,10 @@ function roadPose(r,s){
  return [x+u*dx+v*dz,z+u*dz-v*dx,Math.atan2(dx,dz)-angle+(dir<0?pi:0)]
 }
 function planTraffic(a){
- for(const v of cityFleet){v.model.visible=v.compact.visible=false;if(v.passenger)v.passenger.root.visible=v.passenger.shade.visible=false}
+ for(const v of cityFleet){v.model.visible=v.compact.visible=false;if(v.passenger){
+  v.passenger.root.visible=v.passenger.shade.visible=v.exit49.root.visible=v.exit49.shade.visible=false
+  for(const pole of v.signs49)pole.visible=false
+ }}
  traffic.length=0;muteStreet()
  if(mode==='create'||a!==game.area)return
  const [cx,cz]=centre(a)
@@ -64,8 +103,8 @@ function planTraffic(a){
    v.model.visible=v.compact.visible=false
    model.scale.setScalar(small?.58:model===v.compact?.84:.94)
    const s=(.29+i/count)*span%span,[px,pz,yaw]=roadPose(path,s)
-   model.position.set(px,.064,pz);model.rotation.y=yaw
-   traffic.push({model,van43:model===v.model,brake43:false,blink43:0,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
+   model.position.set(px,.064,pz);model.rotation.set(0,yaw,0,'YXZ')
+   traffic.push({model,van43:model===v.model,brake43:false,blink43:0,pitch49:0,roll49:0,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
 
   }
  }
@@ -124,14 +163,26 @@ function streetCycle(dt){
   const left=bus?((bus.next.s-v.s+span)%span||span):Infinity
   const desired=speed43(v,phase,left),previousSpeed=v.speed
   v.pause=Math.max(0,v.pause-dt)
-  v.speed+=clamp(desired-v.speed,-dt*7.8,dt*2.7)
+  const rain=storm38.value
+  v.speed+=clamp(desired-v.speed,-dt*7.8,dt*(2.48-.55*rain))
+  // Bound the step by the real free space, including when a queue forms on a bend.
+  for(const other of traffic){
+   if(other.path!==path||other===v)continue
+   const room=(other.s-v.s+span)%span-(v.small?2.42:3.93)
+   if(dt>0&&v.speed*dt>room)v.speed=Math.max(0,room/dt)
+  }
   const prev=v.s
   if(bus&&!bus.boarding&&dt>0&&left<=dt*v.speed+.002){
    v.s=bus.next.s;v.speed=0;bus.boarding=.001
   }else v.s=(v.s+dt*v.speed)%span
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
-  v.model.position.set(v.x,.07+.011*sin(v.s*6),v.z);v.model.rotation.y=v.yaw
+  const ease=-Math.expm1(-dt*7)
+  const decel=dt>0?(previousSpeed-v.speed)/dt:0
+  v.pitch49+=(clamp(decel*.005,-.014,.029)-v.pitch49)*ease
+  v.roll49+=((bend<.28?-.018*v.speed:0)-v.roll49)*ease
+  v.model.position.set(v.x,.07+.008*sin(v.s*6)*Math.min(1,v.speed),v.z)
+  v.model.rotation.set(v.pitch49,v.yaw,v.roll49,'YXZ')
   v.brake43=desired===0||v.speed<previousSpeed-.003
   const blink=game.seconds%1<.49
   v.blink43=blink?(bus?.boarding||left<2.8?2:bend<2.45?-1:0):0
@@ -163,6 +214,10 @@ function localRoutine(p,i,len,dt){
  const pace=([1.02,1.31,.81,1.12][shift]+.05*(i%4))*(1+.26*Math.max(0,storm38.value-.37))
  if(mode==='play'&&dt){
   if(yield42(w,len,dt))return w
+  const [x,z,dx,dz]=w.lane
+  if(queue49(x+dx*w.d/len,z+dz*w.d/len,w.dir*dx,w.dir*dz)){
+   w.rest=Math.max(w.rest,.28);return w
+  }
   w.rest=Math.max(0,w.rest-dt)
   if(!w.rest){
    w.d=clamp(w.d+dt*w.dir*pace,0,len)

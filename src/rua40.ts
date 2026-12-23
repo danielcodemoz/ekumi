@@ -195,7 +195,14 @@ function streetLife40(dt){
    offer(p,feeling40(kind),9)
   }
  }
- for(const v of traffic)if(v.bus40?.boarding&&v.bus40.p.root.visible)offer(v.bus40.p,L('Dá licença, vou subir!','Excuse me, getting on!'),5)
+ for(const v of traffic){
+  const b=v.bus40
+  if(!b)continue
+  if(b.out.root.visible&&b.depart?.time<1.15)offer(b.out,L('Fico aqui, obrigado!','Here is fine, thanks!'),6)
+  else if(b.p.root.visible&&b.boarding>.8)offer(b.p,L('Dá licença, vou subir!','Excuse me, getting on!'),5)
+  else if(b.p.root.visible&&!b.boarding&&(b.next.s-v.s+v.span)%v.span<6&&v.speed>.25)
+   offer(b.p,L('Chapa! Aqui!','Minibus! Over here!'),4)
+ }
  if(!best||!document.body.appendChild){if(bubble40)bubble40.hidden=true;return}
  if(!bubble40){
   bubble40=document.createElement('div')
@@ -229,61 +236,173 @@ function busKit40(root,paint){
  flush(door,mat,false)
  return {opening,door}
 }
+// The pole and both actors are pooled by fleet slot. The sign faces the road.
+function stop49(){
+ const pole=group(),navy=0x11334b,blue=0x04798b
+ b(0,1.16,0,.066,2.32,.066,navy)
+ b(0,.15,0,.19,.3,.19,0x566764)
+ b(0,1.65,0,.079,.26,.079,gold)
+ b(0,2.45,0,.82,.94,.104,white)
+ b(0,2.45,0,.76,.88,.115,blue)
+ for(const side of [-1,1]){
+  b(0,2.49,side*.062,.51,.5,.026,white)
+  b(0,2.55,side*.081,.42,.21,.022,navy)
+  b(0,2.716,side*.08,.24,.039,.024,gold)
+  for(const j of [-1,1]){
+   b(j*.16,2.335,side*.08,.09,.068,.02,blue)
+   b(j*.164,2.211,side*.074,.09,.088,.021,white)
+  }
+ }
+ soften38(pole,soft38);pole.visible=false
+ return pole
+}
 function busRoute40(v,van,id,a){
- const {path,span}=v
- const {door,opening}=van
+ const {path,span}=v,{door,opening}=van
  door.position.z=-.15;opening.visible=false
  if(!van.passenger){
   van.passenger=avatar({skin:(id+3)%6,hair:id%4,shirt:id%4,model:0,outfit:id%4+1},'visitor')
-  van.passenger.root.scale.setScalar(.8)
+  van.passenger.root.scale.setScalar(.86)
+  van.exit49=avatar({skin:id%5,hair:2,shirt:3,model:1,outfit:3},'visitor')
+  van.exit49.root.scale.setScalar(.89)
+  van.signs49=[stop49(),stop49()]
  }
- const p=van.passenger
- p.shade.visible=p.root.visible=false
+ const p=van.passenger,out=van.exit49
+ p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
  const stops=[]
+ const shared=traffic.find(u=>u!==v&&u.path===path&&u.bus40)?.bus40
  for(const leg of [0,1]){
-  for(const portion of [.64,.5,.3,.8]){
+  let best=null
+  for(const portion of [.64,.5,.3,.8,.42,.22]){
    const s=span*.5*leg+path.len*portion,[x,z,yaw]=roadPose(path,s)
-   const px=x+cos(yaw)*1.83-sin(yaw)*.14,pz=z-sin(yaw)*1.83-cos(yaw)*.14
-   if(!free(px,pz)||seaAt(a,px,pz)||corners40.some(q=>Math.hypot(q.x-px,q.z-pz)<.87))continue
-   stops.push({s,x:px,z:pz,yaw});break
+   const ax=cos(yaw),az=-sin(yaw),fx=-az,fz=ax
+   const px=x+ax*1.88-fx*.14,pz=z+az*1.88-fz*.14
+   const clear=(u,w)=>free(u,w)&&!seaAt(a,u,w)&&!corners40.some(q=>Math.hypot(q.x-u,q.z-w)<.93)&&!people.some(p=>Math.hypot(p.root.position.x-u,p.root.position.z-w)<.9)
+   if(!clear(px,pz))continue
+   const side=clear(px-fx*.92,pz-fz*.92)?1:clear(px+fx*.92,pz+fz*.92)?-1:0
+   let run=0
+   if(side)for(let j=1;j<=12;j++){
+    if(!clear(px+fx*side*j*.35,pz+fz*side*j*.35))break
+    run=j*.35
+   }
+   const length=run>=1.4?run:0
+   const space=length+(clear(px+ax*.37-fx*1.37*(side||1),pz+az*.37-fz*1.37*(side||1))?1:0)
+   if(best&&best.space>=space)continue
+   best={s,x:px,z:pz,yaw,ax,az,fx,fz,side,run:length,leg,space}
+   if(space>4.8)break
   }
+  if(!best)continue
+  const q=best
+  if(!shared){
+   const pole=van.signs49[leg],k=q.side||1
+   const dx=q.ax*.37-q.fx*1.37*k,dz=q.az*.37-q.fz*1.37*k
+   pole.position.set(q.x+dx,0,q.z+dz);pole.rotation.y=q.yaw-pi/2
+   if(free(q.x+dx,q.z+dz)&&!seaAt(a,q.x+dx,q.z+dz))q.pole=pole
+  }
+  stops.push(q)
  }
  if(!stops.length)return
- v.bus40={door,opening,p,stops,boarding:0,next:stops.find(q=>q.s>v.s)||stops[0],count:0}
+ v.bus40={door,opening,p,out,stops,boarding:0,next:stops.find(q=>q.s>v.s)||stops[0],count:0,
+  depart:null,signalled:false,release:0}
+}
+// A walker pauses before the step. If already on the kerb, let them walk away.
+function queue49(x,z,dx=0,dz=0){
+ for(const v of traffic){
+  const bus=v.bus40
+  if(!bus)continue
+  for(let i=0;i<2;i++){
+   const p=i?bus.out:bus.p
+   if(!p.root.visible)continue
+   const rx=p.root.position.x-x,rz=p.root.position.z-z
+   if(dx||dz){
+    if(rx*dx+rz*dz>0&&rx*rx+rz*rz<1.12)return true
+   }else if(rx*rx+rz*rz<.49)return true
+  }
+ }
+ return false
+}
+function person49(p,x,y,z,yaw,step,mix,pose){
+ if(submerged||coversPlayer(x,z))return false
+ const dx=game.x-x,dz=game.z-z,d=dx*dx+dz*dz
+ if(d<.63||d>(quality?361:144))return false
+ for(const walker of cityPeople){
+  if(!walker.root.visible)continue
+  const a=walker.root.position.x-x,b=walker.root.position.z-z
+  if(a*a+b*b<.49)walker.root.visible=walker.shade.visible=false
+ }
+ p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.root.visible=true
+ p.pose(step,mix,0,0,game.seconds,pose)
+ groundShadow(p)
+ if(y>.19)p.shade.visible=false
+ p.spot.visible=y<=.19
+ return true
+}
+function leave49(b,dt){
+ const r=b.depart
+ if(!r)return
+ const q=r.q,t=r.time
+ r.time+=dt
+ const u=clamp(t/.78,0,1),lateral=(1-u)*1.18
+ const along=Math.max(0,t-.67)*1.43
+ if(along>=q.run){b.depart=null;return}
+ const x=q.x-q.ax*lateral+q.fx*q.side*along,z=q.z-q.az*lateral+q.fz*q.side*along
+ const y=.46*(1-T.MathUtils.smoothstep(t,.06,.62))
+ const turn=T.MathUtils.smoothstep(t,.48,.96)
+ const p=b.out
+ if(person49(p,x,y,z,q.yaw+pi/2-turn*q.side*pi/2,(u*1.18+along)*3.9,1,1)){
+  p.body.rotation.x+=.18*(1-u)
+  p.arms[0].rotation.x-=.85*(1-u)
+ }
 }
 function service40(v,dt){
  const b=v.bus40
  if(!b)return
- const {p,door,opening,next}=b
- p.shade.visible=p.root.visible=false
- const dist=(next.s-v.s+v.span)%v.span
- const d=Math.hypot(game.x-next.x,game.z-next.z)
- let x=next.x,z=next.z,y=0,walk=0
- if(b.boarding){
-  const t=b.boarding
-  const progress=clamp((t-.51)/1.54,0,1)
-  const slide=clamp(Math.min(t,2.96-t)/.47,0,1)
+ const {p,out,door,opening,next:q}=b
+ p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ for(const stop of b.stops)if(stop.pole){
+  const pos=stop.pole.position
+  stop.pole.visible=!submerged&&(game.x-pos.x)**2+(game.z-pos.z)**2<(quality?1225:441)&&!coversPlayer(pos.x,pos.z)
+ }
+ const dist=(q.s-v.s+v.span)%v.span
+ const t=b.boarding,unload=q.run>0&&quality!==0
+ if(t&&t<.42){b.unload=unload;b.signalled=false}
+ if(t>=.42&&!b.signalled){
+  b.signalled=true
+  if(b.unload)b.depart={q,time:t-.42}
+ }
+ if(b.depart)leave49(b,dt)
+ // Wait behind the doorway until the alighting passenger is clear.
+ let progress=0
+ if(t){
+  const slide=T.MathUtils.smoothstep(Math.min(t,2.96-t),0,.45)
   door.position.z=-.15-slide*1.01;opening.visible=slide>0
-  x-=cos(next.yaw)*1.19*progress;z+=sin(next.yaw)*1.19*progress
-  y=.44*clamp((t-1.19)/.63,0,1)
-  walk=sin(progress*pi)
+  progress=T.MathUtils.smoothstep(t,b.unload?1.09:.54,2.46)
   b.boarding+=dt
   if(b.boarding>=2.96){
    door.position.z=-.15;opening.visible=false;b.boarding=0;b.count++
-   b.next=b.stops[(b.stops.indexOf(next)+1)%b.stops.length]
+   b.release=1.2
+   b.next=b.stops[(b.stops.indexOf(q)+1)%b.stops.length]
    return
   }
   if(progress>=1)return
- }else if(dist>11.5||dist<.03)return
- if(d>(quality?17:11)||d<.82||coversPlayer(x,z)||submerged)return
- p.root.position.set(x,y,z);p.root.rotation.y=next.yaw-pi/2
- p.root.visible=true
- p.pose(game.seconds*8,walk,0,0,game.seconds,b.boarding?7:0)
- if(b.boarding){p.body.rotation.x+=walk*.25;p.arms[1].rotation.x=-1.04*walk}
- else if(dist<6){p.arms[1].rotation.x=-1.2;p.elbows[1].rotation.x=-1.22;p.arms[1].rotation.z=.68+.18*sin(game.seconds*6)}
- groundShadow(p)
- if(y>.22)p.shade.visible=p.spot.visible=false
- else p.spot.visible=true
+ }else{
+  b.release=Math.max(0,b.release-dt)
+  if(b.release>0||dist>Math.min(v.span*.78,quality?25:14)||dist<.03)return
+  // When two buses use the same stop only the leading bus owns the queue.
+  for(const u of traffic){
+   if(u===v||u.path!==v.path||!u.bus40||u.bus40.next.s!==q.s)continue
+   if(u.bus40.boarding||(q.s-u.s+v.span)%v.span<dist)return
+  }
+ }
+ const offset=.89*q.side*(1-T.MathUtils.smoothstep(progress,0,.55))
+ const slideIn=1.22*T.MathUtils.smoothstep(progress,.19,1)
+ const x=q.x-q.fx*offset-q.ax*slideIn,z=q.z-q.fz*offset-q.az*slideIn
+ const y=.45*T.MathUtils.smoothstep(progress,.38,.85)
+ const walk=Math.min(1,sin(progress*pi)*2)
+ const yaw=q.yaw-pi/2+(q.side>0?.7:q.side<0?-.7:0)*(1-progress)
+ if(!person49(p,x,y,z,yaw,progress*7,walk,t?7:0))return
+ if(t){p.body.rotation.x+=walk*.21;p.arms[1].rotation.x=-1.04*walk}
+ else if(dist<8){p.arms[1].rotation.x=-1.2;p.elbows[1].rotation.x=-1.22;p.arms[1].rotation.z=.68+.18*sin(game.seconds*6)}
+ else{p.head.rotation.y=.27*sin(game.seconds*1.2);p.elbows[0].rotation.x=-.62}
 }
 // Street actors share the same bevelled limb profile. Pack the animated
 // joints into one draw per actor while leaving the face and fabric intact.
