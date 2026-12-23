@@ -839,7 +839,8 @@ function follow43(v){
 function speed43(v,phase,left){
  if(v.bus40?.boarding||v.pause>0||obstacle43(v))return 0
  const bend=Math.max(0,v.path.len-phase)
- return Math.min(v.cruise,follow43(v),Math.sqrt(1.21*1.21+5.8*bend),Math.sqrt(7.2*left))
+ const wet=storm38.value
+ return Math.min(v.cruise*(1-.18*wet),follow43(v),Math.sqrt(1.21*1.21+(5.8-wet)*bend),Math.sqrt((4.85-1.1*wet)*left))
 }
 // All windows, lanterns, vehicle lenses and their soft ground reflections
 // use two persistent batches. They never add shadow maps or point lights.
@@ -1136,7 +1137,14 @@ function streetLife40(dt){
    offer(p,feeling40(kind),9)
   }
  }
- for(const v of traffic)if(v.bus40?.boarding&&v.bus40.p.root.visible)offer(v.bus40.p,L('Dá licença, vou subir!','Excuse me, getting on!'),5)
+ for(const v of traffic){
+  const b=v.bus40
+  if(!b)continue
+  if(b.out.root.visible&&b.depart?.time<1.15)offer(b.out,L('Fico aqui, obrigado!','Here is fine, thanks!'),6)
+  else if(b.p.root.visible&&b.boarding>.8)offer(b.p,L('Dá licença, vou subir!','Excuse me, getting on!'),5)
+  else if(b.p.root.visible&&!b.boarding&&(b.next.s-v.s+v.span)%v.span<6&&v.speed>.25)
+   offer(b.p,L('Chapa! Aqui!','Minibus! Over here!'),4)
+ }
  if(!best||!document.body.appendChild){if(bubble40)bubble40.hidden=true;return}
  if(!bubble40){
   bubble40=document.createElement('div')
@@ -1170,61 +1178,173 @@ function busKit40(root,paint){
  flush(door,mat,false)
  return {opening,door}
 }
+// The pole and both actors are pooled by fleet slot. The sign faces the road.
+function stop49(){
+ const pole=group(),navy=0x11334b,blue=0x04798b
+ b(0,1.16,0,.066,2.32,.066,navy)
+ b(0,.15,0,.19,.3,.19,0x566764)
+ b(0,1.65,0,.079,.26,.079,gold)
+ b(0,2.45,0,.82,.94,.104,white)
+ b(0,2.45,0,.76,.88,.115,blue)
+ for(const side of [-1,1]){
+  b(0,2.49,side*.062,.51,.5,.026,white)
+  b(0,2.55,side*.081,.42,.21,.022,navy)
+  b(0,2.716,side*.08,.24,.039,.024,gold)
+  for(const j of [-1,1]){
+   b(j*.16,2.335,side*.08,.09,.068,.02,blue)
+   b(j*.164,2.211,side*.074,.09,.088,.021,white)
+  }
+ }
+ soften38(pole,soft38);pole.visible=false
+ return pole
+}
 function busRoute40(v,van,id,a){
- const {path,span}=v
- const {door,opening}=van
+ const {path,span}=v,{door,opening}=van
  door.position.z=-.15;opening.visible=false
  if(!van.passenger){
   van.passenger=avatar({skin:(id+3)%6,hair:id%4,shirt:id%4,model:0,outfit:id%4+1},'visitor')
-  van.passenger.root.scale.setScalar(.8)
+  van.passenger.root.scale.setScalar(.86)
+  van.exit49=avatar({skin:id%5,hair:2,shirt:3,model:1,outfit:3},'visitor')
+  van.exit49.root.scale.setScalar(.89)
+  van.signs49=[stop49(),stop49()]
  }
- const p=van.passenger
- p.shade.visible=p.root.visible=false
+ const p=van.passenger,out=van.exit49
+ p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
  const stops=[]
+ const shared=traffic.find(u=>u!==v&&u.path===path&&u.bus40)?.bus40
  for(const leg of [0,1]){
-  for(const portion of [.64,.5,.3,.8]){
+  let best=null
+  for(const portion of [.64,.5,.3,.8,.42,.22]){
    const s=span*.5*leg+path.len*portion,[x,z,yaw]=roadPose(path,s)
-   const px=x+cos(yaw)*1.83-sin(yaw)*.14,pz=z-sin(yaw)*1.83-cos(yaw)*.14
-   if(!free(px,pz)||seaAt(a,px,pz)||corners40.some(q=>Math.hypot(q.x-px,q.z-pz)<.87))continue
-   stops.push({s,x:px,z:pz,yaw});break
+   const ax=cos(yaw),az=-sin(yaw),fx=-az,fz=ax
+   const px=x+ax*1.88-fx*.14,pz=z+az*1.88-fz*.14
+   const clear=(u,w)=>free(u,w)&&!seaAt(a,u,w)&&!corners40.some(q=>Math.hypot(q.x-u,q.z-w)<.93)&&!people.some(p=>Math.hypot(p.root.position.x-u,p.root.position.z-w)<.9)
+   if(!clear(px,pz))continue
+   const side=clear(px-fx*.92,pz-fz*.92)?1:clear(px+fx*.92,pz+fz*.92)?-1:0
+   let run=0
+   if(side)for(let j=1;j<=12;j++){
+    if(!clear(px+fx*side*j*.35,pz+fz*side*j*.35))break
+    run=j*.35
+   }
+   const length=run>=1.4?run:0
+   const space=length+(clear(px+ax*.37-fx*1.37*(side||1),pz+az*.37-fz*1.37*(side||1))?1:0)
+   if(best&&best.space>=space)continue
+   best={s,x:px,z:pz,yaw,ax,az,fx,fz,side,run:length,leg,space}
+   if(space>4.8)break
   }
+  if(!best)continue
+  const q=best
+  if(!shared){
+   const pole=van.signs49[leg],k=q.side||1
+   const dx=q.ax*.37-q.fx*1.37*k,dz=q.az*.37-q.fz*1.37*k
+   pole.position.set(q.x+dx,0,q.z+dz);pole.rotation.y=q.yaw-pi/2
+   if(free(q.x+dx,q.z+dz)&&!seaAt(a,q.x+dx,q.z+dz))q.pole=pole
+  }
+  stops.push(q)
  }
  if(!stops.length)return
- v.bus40={door,opening,p,stops,boarding:0,next:stops.find(q=>q.s>v.s)||stops[0],count:0}
+ v.bus40={door,opening,p,out,stops,boarding:0,next:stops.find(q=>q.s>v.s)||stops[0],count:0,
+  depart:null,signalled:false,release:0}
+}
+// A walker pauses before the step. If already on the kerb, let them walk away.
+function queue49(x,z,dx=0,dz=0){
+ for(const v of traffic){
+  const bus=v.bus40
+  if(!bus)continue
+  for(let i=0;i<2;i++){
+   const p=i?bus.out:bus.p
+   if(!p.root.visible)continue
+   const rx=p.root.position.x-x,rz=p.root.position.z-z
+   if(dx||dz){
+    if(rx*dx+rz*dz>0&&rx*rx+rz*rz<1.12)return true
+   }else if(rx*rx+rz*rz<.49)return true
+  }
+ }
+ return false
+}
+function person49(p,x,y,z,yaw,step,mix,pose){
+ if(submerged||coversPlayer(x,z))return false
+ const dx=game.x-x,dz=game.z-z,d=dx*dx+dz*dz
+ if(d<.63||d>(quality?361:144))return false
+ for(const walker of cityPeople){
+  if(!walker.root.visible)continue
+  const a=walker.root.position.x-x,b=walker.root.position.z-z
+  if(a*a+b*b<.49)walker.root.visible=walker.shade.visible=false
+ }
+ p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.root.visible=true
+ p.pose(step,mix,0,0,game.seconds,pose)
+ groundShadow(p)
+ if(y>.19)p.shade.visible=false
+ p.spot.visible=y<=.19
+ return true
+}
+function leave49(b,dt){
+ const r=b.depart
+ if(!r)return
+ const q=r.q,t=r.time
+ r.time+=dt
+ const u=clamp(t/.78,0,1),lateral=(1-u)*1.18
+ const along=Math.max(0,t-.67)*1.43
+ if(along>=q.run){b.depart=null;return}
+ const x=q.x-q.ax*lateral+q.fx*q.side*along,z=q.z-q.az*lateral+q.fz*q.side*along
+ const y=.46*(1-T.MathUtils.smoothstep(t,.06,.62))
+ const turn=T.MathUtils.smoothstep(t,.48,.96)
+ const p=b.out
+ if(person49(p,x,y,z,q.yaw+pi/2-turn*q.side*pi/2,(u*1.18+along)*3.9,1,1)){
+  p.body.rotation.x+=.18*(1-u)
+  p.arms[0].rotation.x-=.85*(1-u)
+ }
 }
 function service40(v,dt){
  const b=v.bus40
  if(!b)return
- const {p,door,opening,next}=b
- p.shade.visible=p.root.visible=false
- const dist=(next.s-v.s+v.span)%v.span
- const d=Math.hypot(game.x-next.x,game.z-next.z)
- let x=next.x,z=next.z,y=0,walk=0
- if(b.boarding){
-  const t=b.boarding
-  const progress=clamp((t-.51)/1.54,0,1)
-  const slide=clamp(Math.min(t,2.96-t)/.47,0,1)
+ const {p,out,door,opening,next:q}=b
+ p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ for(const stop of b.stops)if(stop.pole){
+  const pos=stop.pole.position
+  stop.pole.visible=!submerged&&(game.x-pos.x)**2+(game.z-pos.z)**2<(quality?1225:441)&&!coversPlayer(pos.x,pos.z)
+ }
+ const dist=(q.s-v.s+v.span)%v.span
+ const t=b.boarding,unload=q.run>0&&quality!==0
+ if(t&&t<.42){b.unload=unload;b.signalled=false}
+ if(t>=.42&&!b.signalled){
+  b.signalled=true
+  if(b.unload)b.depart={q,time:t-.42}
+ }
+ if(b.depart)leave49(b,dt)
+ // Wait behind the doorway until the alighting passenger is clear.
+ let progress=0
+ if(t){
+  const slide=T.MathUtils.smoothstep(Math.min(t,2.96-t),0,.45)
   door.position.z=-.15-slide*1.01;opening.visible=slide>0
-  x-=cos(next.yaw)*1.19*progress;z+=sin(next.yaw)*1.19*progress
-  y=.44*clamp((t-1.19)/.63,0,1)
-  walk=sin(progress*pi)
+  progress=T.MathUtils.smoothstep(t,b.unload?1.09:.54,2.46)
   b.boarding+=dt
   if(b.boarding>=2.96){
    door.position.z=-.15;opening.visible=false;b.boarding=0;b.count++
-   b.next=b.stops[(b.stops.indexOf(next)+1)%b.stops.length]
+   b.release=1.2
+   b.next=b.stops[(b.stops.indexOf(q)+1)%b.stops.length]
    return
   }
   if(progress>=1)return
- }else if(dist>11.5||dist<.03)return
- if(d>(quality?17:11)||d<.82||coversPlayer(x,z)||submerged)return
- p.root.position.set(x,y,z);p.root.rotation.y=next.yaw-pi/2
- p.root.visible=true
- p.pose(game.seconds*8,walk,0,0,game.seconds,b.boarding?7:0)
- if(b.boarding){p.body.rotation.x+=walk*.25;p.arms[1].rotation.x=-1.04*walk}
- else if(dist<6){p.arms[1].rotation.x=-1.2;p.elbows[1].rotation.x=-1.22;p.arms[1].rotation.z=.68+.18*sin(game.seconds*6)}
- groundShadow(p)
- if(y>.22)p.shade.visible=p.spot.visible=false
- else p.spot.visible=true
+ }else{
+  b.release=Math.max(0,b.release-dt)
+  if(b.release>0||dist>Math.min(v.span*.78,quality?25:14)||dist<.03)return
+  // When two buses use the same stop only the leading bus owns the queue.
+  for(const u of traffic){
+   if(u===v||u.path!==v.path||!u.bus40||u.bus40.next.s!==q.s)continue
+   if(u.bus40.boarding||(q.s-u.s+v.span)%v.span<dist)return
+  }
+ }
+ const offset=.89*q.side*(1-T.MathUtils.smoothstep(progress,0,.55))
+ const slideIn=1.22*T.MathUtils.smoothstep(progress,.19,1)
+ const x=q.x-q.fx*offset-q.ax*slideIn,z=q.z-q.fz*offset-q.az*slideIn
+ const y=.45*T.MathUtils.smoothstep(progress,.38,.85)
+ const walk=Math.min(1,sin(progress*pi)*2)
+ const yaw=q.yaw-pi/2+(q.side>0?.7:q.side<0?-.7:0)*(1-progress)
+ if(!person49(p,x,y,z,yaw,progress*7,walk,t?7:0))return
+ if(t){p.body.rotation.x+=walk*.21;p.arms[1].rotation.x=-1.04*walk}
+ else if(dist<8){p.arms[1].rotation.x=-1.2;p.elbows[1].rotation.x=-1.22;p.arms[1].rotation.z=.68+.18*sin(game.seconds*6)}
+ else{p.head.rotation.y=.27*sin(game.seconds*1.2);p.elbows[0].rotation.x=-.62}
 }
 // Street actors share the same bevelled limb profile. Pack the animated
 // joints into one draw per actor while leaving the face and fabric intact.
@@ -2216,7 +2336,7 @@ const native=window.__TAURI__?.core?.invoke
 let en=false,quality=1,sound=true,peace44=false,meter44=false,steady45=false,read45=false,lookRate45=1
 try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;steady45=!!prefs.steady45;read45=!!prefs.read45;lookRate45=[.6,1,1.45].includes(prefs.lookRate45)?prefs.lookRate45:1;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
 const L=(pt       ,english       )=>en?english:pt
-function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44,steady45,read45,lookRate45}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
+function prefs(){if(album49)return;try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44,steady45,read45,lookRate45}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
 function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=()=>res(request.result);request.onerror=()=>rej(request.error)})}
 // One recovery copy per browser slot. A read error is not an empty save.
 // IndexedDB commits both versions together and detects stale tabs.
@@ -2260,7 +2380,9 @@ async function readRecord44(i){
   if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
  }catch{}
 }
+const album49=typeof location!=='undefined'&&location.pathname?.endsWith('/fotos.html')&&document.getElementById('status49')?.id==='status49'
 async function load(){
+ if(album49)return
  if(!native)try{
   const req=indexedDB.open('ekumi',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('saves')
@@ -2316,6 +2438,7 @@ function failed44(i,e){
  note(r.reason==='conflict'?L('Outra janela alterou esta partida. Exporta o teu progresso antes de recarregar.','Another tab changed this slot. Export your progress before reloading.'):L('Não foi possível guardar. Exporta a partida antes de sair.','Save failed. Export before leaving.'))
 }
 function save(manual=false){
+ if(album49){slots[slot]=structuredClone(game);return saveQueue}
  const i=slot,r=records44[i]
  if(!r||r.locked||importing44)return saveQueue
  const s=structuredClone(game)
@@ -6793,7 +6916,7 @@ function footTraffic(dt){
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
   if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
-  if(corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
+  if(queue49(px,pz)||corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   if(routine.met48)returnHello48(p,routine,dist,g.seconds)
   const talking=p===speaker&&mode==='streetChat'
@@ -7256,7 +7379,40 @@ function minibus(i){
  b(0,.66,0,1.49,.86,3.34,white);b(0,1.48,-.16,1.46,1.16,2.91,white)
  b(0,1.45,1.463,1.34,.79,.08,ink,0,0,-.21);b(0,1.52,-1.635,1.27,.62,.06,ink)
  b(0,2.11,-.13,1.54,.15,3.14,paint)
- b(0,1.8,1.47,.93,.18,.045,gold);b(0,.76,1.69,.84,.25,.08,ink)
+ // Visor, split windscreen, recessed grille and pressed metal number plates.
+ b(0,1.95,1.42,1.54,.085,.34,paint)
+ b(0,1.46,1.519,.034,.71,.043,ink,0,0,-.21)
+ b(0,1.81,1.497,1.02,.172,.055,gold)
+ // The destination strip uses the same geometry batch as the roof and grille.
+ const glyphs=['0111010000100001000001110','1000110001111111000110001','0111010001111111000110001','1111010001111101000010000','0111010001111111000110001']
+ for(let k=0;k<5;k++)for(let j=0;j<25;j++)if(glyphs[k][j]==='1')
+  b((k*6+j%5-14)*.024,1.81+(2-Math.floor(j/5))*.023,1.532,.026,.025,.009,ink)
+ for(const j of [-1,1]){
+  b(j*.343,1.479,1.502,.598,.52,.022,0x225569,0,0,-.21)
+  b(j*.34,1.638,1.486,.586,.055,.023,0x41748a,0,0,-.21)
+  b(j*.31,1.211,1.595,.504,.028,.025,ink,0,.12)
+ }
+ b(-.34,1.384,1.553,.26,.27,.034,0x80462e,0,0,-.21)
+ b(-.34,1.525,1.53,.307,.087,.043,ink,0,0,-.21)
+ b(-.34,1.401,1.572,.244,.045,.012,ink)
+ b(-.34,1.238,1.598,.382,.087,.02,paint)
+ b(0,.76,1.69,.84,.25,.08,ink)
+ for(const h of [.69,.76,.83])b(0,h,1.742,.78,.02,.036,0x97adb5)
+ b(0,.76,1.768,.114,.118,.046,white)
+ for(const j of [-1,1]){
+  b(0,.47,j*1.782,.484,.135,.034,j>0?white:gold)
+  b(0,.47,j*1.804,.34,.044,.018,ink)
+  b(j*.331,1.13,1.614,.435,.032,.031,ink,0,.18)
+  b(j*.74,1.8,1.175,.23,.05,.095,ink)
+  b(j*.866,1.57,1.175,.072,.46,.082,ink)
+  b(j*.84,1.42,1.065,.13,.17,.035,0x7eaaba)
+  b(j*.59,1.056,-1.69,.16,.11,.043,0xf89c2b)
+  b(j*.76,.65,0,.024,.048,3.16,paint)
+  b(j*.73,2.081,-.14,.08,.09,3.06,ink)
+ }
+ b(0,1.85,-1.69,.62,.081,.054,red)
+ b(0,1.02,-1.69,1.12,.122,.044,paint)
+ b(0,1.54,-1.69,.055,.64,.056,ink)
  b(0,.4,1.69,1.47,.16,.16,ink);b(0,.4,-1.7,1.47,.16,.16,ink)
  for(let j of [-1,1]){
   b(j*.567,.79,1.69,.29,.22,.09,0xffffbd)
@@ -7264,7 +7420,10 @@ function minibus(i){
   b(j*.84,1.42,1.18,.18,.23,.18,ink)
   b(j*.55,.79,-1.7,.2,.32,.09,red)
   for(let k=-1;k<=1;k++){
+   if(j===1&&k===0)continue
    b(j*.75,1.51,-.12+k*.96,.05,.73,.84,0x21516a)
+   b(j*.78,1.8,-.12+k*.96,.031,.066,.79,0x528298)
+   b(j*.786,1.22,-.06+k*.96,.054,.143,.54,[0xf6a52a,0x49aa8d,0xc54832][k+1])
    b(j*.785,1.41,-.06+k*.96,.045,.37,.3,0x734331)
    b(j*.795,1.62,-.06+k*.96,.045,.14,.35,ink)
   }
@@ -7280,7 +7439,10 @@ function roadPose(r,s){
  return [x+u*dx+v*dz,z+u*dz-v*dx,Math.atan2(dx,dz)-angle+(dir<0?pi:0)]
 }
 function planTraffic(a){
- for(const v of cityFleet){v.model.visible=v.compact.visible=false;if(v.passenger)v.passenger.root.visible=v.passenger.shade.visible=false}
+ for(const v of cityFleet){v.model.visible=v.compact.visible=false;if(v.passenger){
+  v.passenger.root.visible=v.passenger.shade.visible=v.exit49.root.visible=v.exit49.shade.visible=false
+  for(const pole of v.signs49)pole.visible=false
+ }}
  traffic.length=0;muteStreet()
  if(mode==='create'||a!==game.area)return
  const [cx,cz]=centre(a)
@@ -7313,8 +7475,8 @@ function planTraffic(a){
    v.model.visible=v.compact.visible=false
    model.scale.setScalar(small?.58:model===v.compact?.84:.94)
    const s=(.29+i/count)*span%span,[px,pz,yaw]=roadPose(path,s)
-   model.position.set(px,.064,pz);model.rotation.y=yaw
-   traffic.push({model,van43:model===v.model,brake43:false,blink43:0,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
+   model.position.set(px,.064,pz);model.rotation.set(0,yaw,0,'YXZ')
+   traffic.push({model,van43:model===v.model,brake43:false,blink43:0,pitch49:0,roll49:0,path,span,s,speed:0,cruise:small?2.14:3.1+.23*(k%3),x:px,z:pz,yaw,pause:0,stops:0,small})
 
   }
  }
@@ -7373,14 +7535,26 @@ function streetCycle(dt){
   const left=bus?((bus.next.s-v.s+span)%span||span):Infinity
   const desired=speed43(v,phase,left),previousSpeed=v.speed
   v.pause=Math.max(0,v.pause-dt)
-  v.speed+=clamp(desired-v.speed,-dt*7.8,dt*2.7)
+  const rain=storm38.value
+  v.speed+=clamp(desired-v.speed,-dt*7.8,dt*(2.48-.55*rain))
+  // Bound the step by the real free space, including when a queue forms on a bend.
+  for(const other of traffic){
+   if(other.path!==path||other===v)continue
+   const room=(other.s-v.s+span)%span-(v.small?2.42:3.93)
+   if(dt>0&&v.speed*dt>room)v.speed=Math.max(0,room/dt)
+  }
   const prev=v.s
   if(bus&&!bus.boarding&&dt>0&&left<=dt*v.speed+.002){
    v.s=bus.next.s;v.speed=0;bus.boarding=.001
   }else v.s=(v.s+dt*v.speed)%span
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
-  v.model.position.set(v.x,.07+.011*sin(v.s*6),v.z);v.model.rotation.y=v.yaw
+  const ease=-Math.expm1(-dt*7)
+  const decel=dt>0?(previousSpeed-v.speed)/dt:0
+  v.pitch49+=(clamp(decel*.005,-.014,.029)-v.pitch49)*ease
+  v.roll49+=((bend<.28?-.018*v.speed:0)-v.roll49)*ease
+  v.model.position.set(v.x,.07+.008*sin(v.s*6)*Math.min(1,v.speed),v.z)
+  v.model.rotation.set(v.pitch49,v.yaw,v.roll49,'YXZ')
   v.brake43=desired===0||v.speed<previousSpeed-.003
   const blink=game.seconds%1<.49
   v.blink43=blink?(bus?.boarding||left<2.8?2:bend<2.45?-1:0):0
@@ -7412,6 +7586,10 @@ function localRoutine(p,i,len,dt){
  const pace=([1.02,1.31,.81,1.12][shift]+.05*(i%4))*(1+.26*Math.max(0,storm38.value-.37))
  if(mode==='play'&&dt){
   if(yield42(w,len,dt))return w
+  const [x,z,dx,dz]=w.lane
+  if(queue49(x+dx*w.d/len,z+dz*w.d/len,w.dir*dx,w.dir*dz)){
+   w.rest=Math.max(w.rest,.28);return w
+  }
   w.rest=Math.max(0,w.rest-dt)
   if(!w.rest){
    w.d=clamp(w.d+dt*w.dir*pace,0,len)
@@ -12097,7 +12275,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.48 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.49 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -12200,7 +12378,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.48 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.49 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -12432,6 +12610,7 @@ function fit(){
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
+ if(album49)return
  if(importing44)return
  if(e.code==='Escape'&&e.repeat){e.preventDefault();return}
  if(building&&mode==='play'&&(e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
@@ -12533,6 +12712,7 @@ addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'
  zoomGoal45=clamp(zoomGoal45+e.deltaY*unit*.004,2.6,7.8)
 }})
 addEventListener('pointerdown',e=>{
+ if(album49)return
  const pedal=e.target.closest('#brake')
  if(pedal){if(pedalId!==null)return;pedalId=e.pointerId;pedal.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(e.target.closest('button,section'))return
@@ -12909,9 +13089,64 @@ function frame(ms){
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera);measure44(ms)
 }
+// Render one full-resolution view at a time without starting a game loop.
+function photograph49(shot){
+ const [a,leg,time,side,front,high,aim,skyTime,wet]=shot
+ look43=0;game.dayMinute=skyTime;climate38=wet?2:1
+ travel(a);layoutFleet();show('play');setDistrictLight()
+ const van=traffic.find(v=>v.bus40)
+ const b=van.bus40,q=b.stops[leg]||b.stops[0]
+ b.next=q
+ const [x,z]=roadPose(van.path,q.s)
+ game.x=x+q.ax*side+q.fx*front;game.z=z+q.az*side+q.fz*front
+ game.first=true;hero.root.visible=false;hero.shade.visible=false
+ game.seconds=10.2
+ camera.position.set(game.x,high,game.z)
+ camera.aspect=16/9;camera.fov=aim;camera.near=.07
+ camera.lookAt(x+q.ax*.58,1.22,z+q.az*.58)
+ camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
+ renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
+ const lane=traffic.filter(o=>o.path===van.path)
+ lane.forEach((other,i)=>{if(other!==van)other.s=(q.s+i*van.span/lane.length)%van.span})
+ van.s=q.s+Math.min(time,0);van.speed=0;van.pause=0;b.boarding=Math.max(0,time)
+ b.unload=!!q.run;b.signalled=false;b.depart=null;b.release=0
+ streetCycle(0)
+ for(let n=0;n<5;n++)footTraffic(.016)
+ streetLife40(.016);streetFrame(10.2,.016);weatherFrame38(10.2,3);sunShade46()
+ sky.position.copy(camera.position);coast(10.2);lights43()
+ renderer.render(scene,camera)
+ mode='boot'
+ return renderer.domElement.toDataURL('image/png')
+}
+function gallery49(){
+ const status=by('status49')
+ const shots=[
+  [16,1,1.19,3.24,5.93,1.63,48,1045,0],
+  [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
+  [4,1,1.14,5.87,3.69,2.14,38,600,0],
+  [6,1,1.07,2.97,4.61,1.37,46,1066,0]
+ ]
+ const first=Math.max(0,['beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ function render(i){
+  if(i===shots.length){status.textContent='4 imagens · 1920 × 1080';return}
+  const j=(first+i)%shots.length
+  const link=by(['beira','maputo','nampula','pemba'][j])
+  try{
+   const src=photograph49(shots[j])
+   if(!src.startsWith('data:image/png'))throw Error('canvas')
+   link.querySelector('img').src=src;link.href=src
+   link.querySelector('span').textContent='Guardar PNG ↓'
+   status.textContent=(i+1)+' / 4'
+   setTimeout(()=>render(i+1),90)
+  }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
+ }
+ localFallback=true;en=false;sound=false;quality=2;act('new');act('begin');act('play')
+ render(0)
+}
 fit()
-load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
-if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+load().then(()=>{if(album49)return gallery49();show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
+if(!album49&&!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
  const worker=navigator.serviceWorker
  const previous=worker.controller
  let updateReady=false

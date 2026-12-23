@@ -17,6 +17,7 @@ function fit(){
 }
 addEventListener('resize',fit)
 addEventListener('keydown',e=>{
+ if(album49)return
  if(importing44)return
  if(e.code==='Escape'&&e.repeat){e.preventDefault();return}
  if(building&&mode==='play'&&(e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){
@@ -118,6 +119,7 @@ addEventListener('wheel',e=>{if(building&&mode==='play'){if(e.deltaY)act('paint'
  zoomGoal45=clamp(zoomGoal45+e.deltaY*unit*.004,2.6,7.8)
 }})
 addEventListener('pointerdown',e=>{
+ if(album49)return
  const pedal=e.target.closest('#brake')
  if(pedal){if(pedalId!==null)return;pedalId=e.pointerId;pedal.setPointerCapture(e.pointerId);e.preventDefault();return}
  if(e.target.closest('button,section'))return
@@ -494,9 +496,64 @@ function frame(ms){
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
  renderer.render(scene,camera);measure44(ms)
 }
+// Render one full-resolution view at a time without starting a game loop.
+function photograph49(shot){
+ const [a,leg,time,side,front,high,aim,skyTime,wet]=shot
+ look43=0;game.dayMinute=skyTime;climate38=wet?2:1
+ travel(a);layoutFleet();show('play');setDistrictLight()
+ const van=traffic.find(v=>v.bus40)
+ const b=van.bus40,q=b.stops[leg]||b.stops[0]
+ b.next=q
+ const [x,z]=roadPose(van.path,q.s)
+ game.x=x+q.ax*side+q.fx*front;game.z=z+q.az*side+q.fz*front
+ game.first=true;hero.root.visible=false;hero.shade.visible=false
+ game.seconds=10.2
+ camera.position.set(game.x,high,game.z)
+ camera.aspect=16/9;camera.fov=aim;camera.near=.07
+ camera.lookAt(x+q.ax*.58,1.22,z+q.az*.58)
+ camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
+ renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
+ const lane=traffic.filter(o=>o.path===van.path)
+ lane.forEach((other,i)=>{if(other!==van)other.s=(q.s+i*van.span/lane.length)%van.span})
+ van.s=q.s+Math.min(time,0);van.speed=0;van.pause=0;b.boarding=Math.max(0,time)
+ b.unload=!!q.run;b.signalled=false;b.depart=null;b.release=0
+ streetCycle(0)
+ for(let n=0;n<5;n++)footTraffic(.016)
+ streetLife40(.016);streetFrame(10.2,.016);weatherFrame38(10.2,3);sunShade46()
+ sky.position.copy(camera.position);coast(10.2);lights43()
+ renderer.render(scene,camera)
+ mode='boot'
+ return renderer.domElement.toDataURL('image/png')
+}
+function gallery49(){
+ const status=by('status49')
+ const shots=[
+  [16,1,1.19,3.24,5.93,1.63,48,1045,0],
+  [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
+  [4,1,1.14,5.87,3.69,2.14,38,600,0],
+  [6,1,1.07,2.97,4.61,1.37,46,1066,0]
+ ]
+ const first=Math.max(0,['beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ function render(i){
+  if(i===shots.length){status.textContent='4 imagens · 1920 × 1080';return}
+  const j=(first+i)%shots.length
+  const link=by(['beira','maputo','nampula','pemba'][j])
+  try{
+   const src=photograph49(shots[j])
+   if(!src.startsWith('data:image/png'))throw Error('canvas')
+   link.querySelector('img').src=src;link.href=src
+   link.querySelector('span').textContent='Guardar PNG ↓'
+   status.textContent=(i+1)+' / 4'
+   setTimeout(()=>render(i+1),90)
+  }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
+ }
+ localFallback=true;en=false;sound=false;quality=2;act('new');act('begin');act('play')
+ render(0)
+}
 fit()
-load().then(()=>{show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
-if(!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
+load().then(()=>{if(album49)return gallery49();show('title');if(errorSave)note(L('Verifica o acesso às gravações.','Check save storage.'));requestAnimationFrame(frame)})
+if(!album49&&!native&&location.protocol.startsWith('http')&&'serviceWorker' in navigator){
  const worker=navigator.serviceWorker
  const previous=worker.controller
  let updateReady=false

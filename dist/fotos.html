@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-MZ"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKUMI · À espera do chapa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#082d30;color:#fffae5;font:16px system-ui,sans-serif}main{width:min(1300px,92%);margin:auto;padding:32px 0 56px}
+canvas,#ui,#importer,#note,body>div{display:none!important}
+header,footer,section,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #527372;padding-bottom:20px}strong{letter-spacing:4px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(34px,5vw,68px);letter-spacing:-.055em;margin:35px 0 10px}nav{margin:0 0 25px;color:#b9d9d0}
+article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}article a{display:block;scroll-margin:10px}img{width:100%;aspect-ratio:16/9;background:#113b3c;display:block;border-radius:4px}section{padding-top:10px}b{font-size:20px}span,header a{color:#ffcc62;font-weight:650}article a:target{grid-column:1/-1;order:-1}footer{margin-top:40px;border-top:1px solid #527372;padding-top:20px;color:#add7cc}button{font:inherit;color:#102f32;font-weight:650;border:0;border-radius:5px;padding:12px 18px;background:#ffcc62;cursor:pointer}
+@media(max-width:810px){article{grid-template-columns:1fr}body{font-size:14px}}
+</style></head><body>
+<main><header><strong>EKUMI · 0.49</strong><a href="./jogar.html">Jogar ↗</a></header>
+<h1>À espera do chapa</h1>
+<nav>Quatro vistas do jogo <small id="status49">A preparar as imagens em 3D…</small></nav>
+<article>
+<a id="beira" download="EKUMI-049-Beira.png"><img alt="Beira · O farol ao entardecer"><section><b>Beira</b><span>A preparar…</span></section></a>
+<a id="maputo" download="EKUMI-049-Maputo.png"><img alt="Maputo · O chapa numa rua molhada"><section><b>Maputo</b><span>A preparar…</span></section></a>
+<a id="nampula" download="EKUMI-049-Nampula.png"><img alt="Nampula · Desembarque na paragem"><section><b>Nampula</b><span>A preparar…</span></section></a>
+<a id="pemba" download="EKUMI-049-Pemba.png"><img alt="Pemba · Ao fim da tarde"><section><b>Pemba</b><span>A preparar…</span></section></a>
+</article>
+<footer>Daniel Marcos · DanielPro<button type="button" id="offline49">Guardar o jogo offline</button></footer></main>
+<div id="ui"></div><div id="note"></div><input id="importer" type="file" hidden>
+<script>
+window.addEventListener('error',()=>{document.getElementById('status49').textContent='Verifica se o navegador suporta WebGL e volta a abrir a galeria.'})
+document.getElementById('offline49').onclick=async function(){
+ const label=this.textContent
+ this.disabled=true;this.textContent='A preparar o ficheiro…'
+ try{
+  async function asset(path,binary=false){
+   const r=await fetch('./'+path)
+   if(!r.ok)throw Error(path)
+   if(!binary)return r.text()
+   const blob=await r.blob()
+   return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)})
+  }
+  const [page,css,icon,bg,three,steps,gameCode]=await Promise.all([asset('index.html'),asset('style.css'),asset('icon.png',true),asset('ilha.webp',true),asset('three.min.js'),asset('steps.js'),asset('game.js')])
+  if(!gameCode.includes('v0.49')||!page.includes('src="game.js"'))throw Error('version')
+  let html=page.replace(/<link rel="manifest"[^>]*>/,'').replace('href="icon.png"',()=> 'href="'+icon+'"').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.replace('url(ilha.webp)',()=> 'url('+bg+')')+'</style>')
+  for(const [file,source] of [['three.min.js',three],['steps.js',steps],['game.js',gameCode]]){
+   html=html.replace('<script src="'+file+'"><'+'/script>',()=>'<script>'+source+'<'+'/script>')
+  }
+  if(html.includes('<script src='))throw Error('bundle')
+  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+  link.download='EKUMI-0.49.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);this.textContent=label
+ }catch{this.textContent='Tentar novamente'}
+ finally{this.disabled=false}
+}
+</script>
+<script src="three.min.js"></script><script src="game.js"></script>
+<script>
+if(typeof gallery49!=='function'&&navigator.serviceWorker?.controller){
+ document.getElementById('status49').textContent='A actualizar o jogo. Se a galeria não abrir, selecciona Jogar e volta aqui.'
+ navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
+ navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{})
+}
+</script>
+</body></html>
