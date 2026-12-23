@@ -36,7 +36,7 @@ const native=window.__TAURI__?.core?.invoke
 let en=false,quality=1,sound=true,peace44=false,meter44=false,steady45=false,read45=false,lookRate45=1
 try{let prefs=JSON.parse(localStorage.getItem('ekumi.options')||'{}');en=!!prefs.en;steady45=!!prefs.steady45;read45=!!prefs.read45;lookRate45=[.6,1,1.45].includes(prefs.lookRate45)?prefs.lookRate45:1;peace44=!!prefs.peace44;meter44=!!prefs.meter44;sound=prefs.sound!==false;quality=[0,1,2].includes(prefs.quality)?prefs.quality:1}catch{}
 const L=(pt:string,english:string)=>en?english:pt
-function prefs(){try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44,steady45,read45,lookRate45}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
+function prefs(){if(album49)return;try{localStorage.setItem('ekumi.options',JSON.stringify({en,quality,sound,peace44,meter44,steady45,read45,lookRate45}))}catch{}document.documentElement.lang=en?'en':'pt-MZ'}
 function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=()=>res(request.result);request.onerror=()=>rej(request.error)})}
 // One recovery copy per browser slot. A read error is not an empty save.
 // IndexedDB commits both versions together and detects stale tabs.
@@ -80,7 +80,9 @@ async function readRecord44(i){
   if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
  }catch{}
 }
+const album49=typeof location!=='undefined'&&location.pathname?.endsWith('/fotos.html')&&document.getElementById('status49')?.id==='status49'
 async function load(){
+ if(album49)return
  if(!native)try{
   const req=indexedDB.open('ekumi',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('saves')
@@ -136,6 +138,7 @@ function failed44(i,e){
  note(r.reason==='conflict'?L('Outra janela alterou esta partida. Exporta o teu progresso antes de recarregar.','Another tab changed this slot. Export your progress before reloading.'):L('Não foi possível guardar. Exporta a partida antes de sair.','Save failed. Export before leaving.'))
 }
 function save(manual=false){
+ if(album49){slots[slot]=structuredClone(game);return saveQueue}
  const i=slot,r=records44[i]
  if(!r||r.locked||importing44)return saveQueue
  const s=structuredClone(game)

@@ -4,6 +4,8 @@ Edição 0.49 · Actos I a V para navegador e Windows. Um jogador, em português
 
 ## 0.49 · À espera do chapa
 
+A [galeria](https://ekumi.danielpro.dev/fotos.html) gera quatro vistas em Full HD no próprio navegador. Selecciona uma para a guardar em PNG. A galeria não abre nem grava partidas. **Guardar o jogo offline** reúne o jogo num único HTML.
+
 Nas cidades, procura o sinal azul com o desenho do chapa. Os passageiros acenam ao motorista à aproximação da viatura. Quando o passeio tem espaço, quem vai descer sai primeiro e segue a pé. A pessoa que espera aproxima-se do degrau quando a porta fica livre. No modo leve, a paragem mostra só o embarque.
 
 As viaturas abrandam mais cedo nas paragens, moderam a velocidade com chuva e guardam espaço nas filas. A carroçaria inclina-se com a travagem e nas curvas. A viseira, os retrovisores e os pormenores da frente e da traseira usam a mesma malha de instâncias da carroçaria.
