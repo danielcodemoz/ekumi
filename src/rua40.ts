@@ -29,14 +29,16 @@ function placeCorners40(a){
    // Keep the whole conversation clear of parked cars, including the second speaker.
    if(fleetArea===a&&roadside.some(v=>v?.visible&&Math.hypot(q.x-v.position.x,q.z-v.position.z)<(seller?2.06:2.88)))continue
    for(const side of seller?[0]:[-1,1]){
-    const px=q.x+side*.81*q.dx/q.length,pz=q.z+side*.81*q.dz/q.length
+    // Keep the fruit stand on the pavement, clear of the boarding lane.
+    const macuti=a===16&&seller&&q.x>2&&q.x<3&&q.z>87&&q.z<89
+    const px=macuti?3.53:q.x+side*.81*q.dx/q.length,pz=macuti?90.14:q.z+side*.81*q.dz/q.length
     const index=corners40.length,p=townActor40(index)
     if(seller&&!p.tray40)p.tray40=tray42(p.body)
     if(p.tray40)p.tray40.visible=seller
     p.day={name:streetNames18[(a*5+index+13)%24]}
     p.corner40=seller?'stall':'talk'
     const yaw=seller?Math.atan2(x-px,z-pz):Math.atan2(-side*q.dx,-side*q.dz)
-    p.root.position.set(px,0,pz);p.root.rotation.y=yaw
+    p.root.position.set(px,0,pz);p.root.rotation.y=macuti?.08:yaw
     corners40.push({x:px,z:pz,p,side,yaw,seller,offset:index-index%3})
    }
    used.push(q)
@@ -428,7 +430,7 @@ function batchLimbs40(body,arms,legs){
  const update=body.updateMatrixWorld
  body.updateMatrixWorld=function(force){
   update.call(this,force)
-  if(!this.parent?.visible||!this.visible||this.userData.hold46)return
+  if(this.userData.styled50||!this.parent?.visible||!this.visible||this.userData.hold46)return
   inverse.copy(this.matrixWorld).invert()
   let index=0
   for(const o of sources){

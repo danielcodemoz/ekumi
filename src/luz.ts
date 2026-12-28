@@ -79,7 +79,7 @@ function coastFinish(level){
  mat.onBeforeCompile=shader=>{
   if(!on)return
   shader.uniforms.roughTile=coastalTile;shader.uniforms.puddle=wet38
-  shader.uniforms.duskLevel=eveningLight
+  shader.uniforms.duskLevel=eveningLight;shader.uniforms.morning50=sunriseLight
   shader.vertexShader='varying vec4 surf;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    surf=vec4(0.);
@@ -94,9 +94,9 @@ function coastFinish(level){
     if(panel)surf.xy*=vec2(8.,.83);
     if(rail)surf.xy*=vec2(.75,9.);
     surf.z=(1.-face.y)*smoothstep(.2,2.5,lengths.y)*(.5-position.y);
-    if(face.y>.9&&normal.y>0.&&abs(local.y)<.13&&lengths.x>1.6&&lengths.z>1.)surf.w=-1.;else surf.w=step(abs(lengths.y-1.44),.006)*step(abs(max(lengths.x,lengths.z)-1.25),.04)*step(min(lengths.x,lengths.z),.21);
+    if(face.y>.9&&normal.y>0.&&abs(local.y)<.13&&lengths.x>1.6&&lengths.z>1.)surf.w=(abs(lengths.x-5.6)<.01&&abs(lengths.z-38.)<.01)?-2.:-1.;else surf.w=step(abs(lengths.y-1.44),.006)*step(abs(max(lengths.x,lengths.z)-1.25),.04)*step(min(lengths.x,lengths.z),.21);
    #endif`)
-  shader.fragmentShader='uniform float puddle;uniform sampler2D roughTile;uniform float duskLevel;varying vec4 surf;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+  shader.fragmentShader='uniform float morning50;uniform float puddle;uniform sampler2D roughTile;uniform float duskLevel;varying vec4 surf;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
    vec3 grain=texture2D(roughTile,surf.xy*.28).rgb-.5;
    diffuseColor.rgb*=1.+dot(grain,vec3(.27,.19,.12));
@@ -110,6 +110,16 @@ function coastFinish(level){
    }
    if(surf.w<-.5&&puddle>.01){
     float pool=smoothstep(.085,.145,grain.r+grain.b*.18)*puddle;
+    if(surf.w< -1.5){
+     float ripple=texture2D(roughTile,surf.xy*vec2(.63,2.11)).r-.5;
+     vec3 ray50=normalize(vec3(surf.x-cameraPosition.x, .04-cameraPosition.y, surf.y-cameraPosition.z));
+     float streak=pow(max(0.,dot(normalize(ray50.xz),vec2(-.464,-.886))+.009*ripple),58.);
+     pool=smoothstep(-.051,.05,grain.r+.29*grain.b+ripple*.57)*puddle;
+     diffuseColor.rgb*=.68-pool*.37;
+     vec3 sunset=mix(vec3(.066,.064,.083),vec3(.98,.346,.076),streak*(1.-morning50));
+     totalEmissiveRadiance+=sunset*pool*(.53+.89*ripple)*(1.-duskLevel);
+     pool*=.22;
+    }
     float glint=pow(1.-abs(normalize(vViewPosition).y),3.);
     diffuseColor.rgb*=1.-puddle*.18-pool*.52;
     totalEmissiveRadiance+=mix(vec3(.32,.47,.57),vec3(.055,.085,.135),duskLevel)*pool*(.48+glint);
@@ -126,8 +136,12 @@ function paceLight(ms){
  budgetTime+=ms;frameCount++
  if(budgetTime<1800)return
  const average=budgetTime/frameCount
- slowWindows=average>34?slowWindows+1:0
- fastWindows=average<21?fastWindows+1:0
+ // Allow one earlier resolution step for a sustained slowdown near Macúti.
+ // Below 92% retain the regular 30 fps safety threshold.
+ const district=game?.area===16&&quality===2
+ const limit=district&&renderBudget>.92?22:34
+ slowWindows=average>limit?slowWindows+1:0
+ fastWindows=average<(district?18:21)?fastWindows+1:0
  frameCount=budgetTime=0
  const next=slowWindows>=2?Math.max(.76,renderBudget-.08):fastWindows>=4?Math.min(1,renderBudget+.04):renderBudget
  if(next!==renderBudget){

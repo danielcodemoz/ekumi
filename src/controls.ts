@@ -520,7 +520,8 @@ function photograph49(shot){
  b.unload=!!q.run;b.signalled=false;b.depart=null;b.release=0
  streetCycle(0)
  for(let n=0;n<5;n++)footTraffic(.016)
- streetLife40(.016);streetFrame(10.2,.016);weatherFrame38(10.2,3);sunShade46()
+ if(wet===2){weatherFrame38(10.2,4);climate38=1}
+ streetLife40(.016);beiraFrame();streetFrame(10.2,.016);weatherFrame38(10.2,3);sunShade46()
  sky.position.copy(camera.position);coast(10.2);lights43()
  renderer.render(scene,camera)
  mode='boot'
@@ -529,7 +530,7 @@ function photograph49(shot){
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [16,1,1.19,3.24,5.93,1.63,48,1045,0],
+  [16,1,-1.48,2.28,5.67,1.31,58,1045,2],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]

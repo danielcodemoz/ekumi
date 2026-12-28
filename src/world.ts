@@ -70,7 +70,7 @@ function flush(parent=scene,material=mat,shadow=true){
  m.receiveShadow=true;m.castShadow=shadow;parent.add(m);batch=[];return m
 }
 function group(p=scene,x=0,y=0,z=0){let a=new T.Group();a.position.set(x,y,z);p.add(a);return a}
-function clearGroup(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==contact38&&o.material!==print39)o.material.dispose()}});g.clear()}
+function clearGroup(g){g.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose()}else if(o.isMesh){o.geometry.dispose();if(o.material!==contact38&&o.material!==print39)o.material.dispose()}});g.clear()}
 const wood=0x935330,dark=0x552c29,teal=0x008b87,ochre=0xe59840,white=0xffefd0,red=0xc84229,gold=0xffb811
 const blockers=[]
 function wall(x,z,w,d,h=3){blockers.push({x,z,w,d,h})}
@@ -386,7 +386,7 @@ function avatar(style,role=''){
  const spot=contactPatch38(root,1.24,1.04)
  const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)
  shade.rotation.x=-pi/2;shade.position.y=.021;scene.add(shade)
- return {root,body,pose,express,arms,elbows,head,legs,spot,shade,role,base:0}
+ return {style50:{model,hair,skin,shirt},knees,feet,pack50:pack,root,body,pose,express,arms,elbows,head,legs,spot,shade,role,base:0}
 }
 let people=[]
 function resident(x,z,skin,hair,shirt,model,role,yaw=0){

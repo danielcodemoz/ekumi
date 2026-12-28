@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.49 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.50 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.50 · Luz do Macúti
+
+A Beira é a primeira zona com a nova direcção visual. Experimenta os gráficos Médios ou Altos à volta da paragem perto da rádio. As figuras próximas usam articulações, padrões de capulana e cabelos modelados. O chapa mantém a mesma trajectória, porta deslizante e ordem de saída e embarque. O farol, as árvores da margem, os toldos e o piso molhado também mudaram.
+
+A opção Leve conserva as personagens e viaturas da versão anterior. Nos outros níveis, os modelos de proximidade partilham materiais e usam as animações existentes. A cidade omite grupos de objectos de regiões distantes e simplifica a grelha do mar. A resolução adaptativa continua activa. As outras 23 zonas e o formato das gravações mantêm-se.
+
+A [vista da Beira](https://ekumi.danielpro.dev/fotos.html#beira) usa a câmara de fotografia do jogo. Para testar a troca de zona, os três níveis gráficos e o embarque, executa `node build.mjs` e `node tests/macuti.cjs`.
 
 ## 0.49 · À espera do chapa
 
