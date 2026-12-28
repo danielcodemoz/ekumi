@@ -103,15 +103,19 @@ function showHands(){
  sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
  const heldTool=building?3:riding||swimming()?0:game.tool
- const code=(building?(1+brush+glaze*6)*4096:0)+game.skin*4+game.shirt+(game.mtShirt?16:game.jersey?32:0)+heldTool*64+game.outfit*256
+ const detail=game.area===16&&quality>0
+ const code=(detail?1000000:0)+(building?(1+brush+glaze*6)*4096:0)+game.skin*4+game.shirt+(game.mtShirt?16:game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
    const arm=group(sleeves)
+   if(detail)hands51(arm,i)
+   else{
    b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
    b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)
+   }
    if(i===1&&heldTool){
     b(0,.065,-.205,.027,.29,.03,wood,0,0,-.23)
     const metal=0xa7c3bf

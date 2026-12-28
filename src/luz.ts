@@ -113,12 +113,18 @@ function coastFinish(level){
     if(surf.w< -1.5){
      float ripple=texture2D(roughTile,surf.xy*vec2(.63,2.11)).r-.5;
      vec3 ray50=normalize(vec3(surf.x-cameraPosition.x, .04-cameraPosition.y, surf.y-cameraPosition.z));
-     float streak=pow(max(0.,dot(normalize(ray50.xz),vec2(-.464,-.886))+.009*ripple),58.);
-     pool=smoothstep(-.051,.05,grain.r+.29*grain.b+ripple*.57)*puddle;
-     diffuseColor.rgb*=.68-pool*.37;
-     vec3 sunset=mix(vec3(.066,.064,.083),vec3(.98,.346,.076),streak*(1.-morning50));
+     vec2 sight=ray50.xz/max(.001,length(ray50.xz));
+     float streak=pow(max(0.,dot(sight,vec2(-.464,-.886))+.018*ripple),38.);
+     pool=smoothstep(-.064,.068,grain.r+.29*grain.b+ripple*.55)*puddle;
+     diffuseColor.rgb*=.71-pool*.4;
+     float curb=smoothstep(2.1,2.78,abs(surf.x));
+     diffuseColor.rgb*=1.-.27*curb;
+     float micro=grain.g;
+     float sparkle=smoothstep(.47,.86,micro+.63*ripple);
+     totalEmissiveRadiance+=vec3(.61,.27,.084)*sparkle*puddle*(.12+.55*streak)*(1.-duskLevel)*(1.-morning50);
+     vec3 sunset=mix(vec3(.066,.064,.083),vec3(1.22,.456,.096),streak*(1.-morning50));
      totalEmissiveRadiance+=sunset*pool*(.53+.89*ripple)*(1.-duskLevel);
-     pool*=.22;
+     pool*=.30;
     }
     float glint=pow(1.-abs(normalize(vViewPosition).y),3.);
     diffuseColor.rgb*=1.-puddle*.18-pool*.52;

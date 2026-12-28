@@ -350,6 +350,7 @@ function avatar(style,role=''){
  function pose(phase,mix,run=0,air=0,clock=0,mood=0,talk=false,land=0,turn=0){
   const idle=1-mix,breath=sin(clock*2.7)*idle,torque=turn*mix
   express(clock,mood,talk)
+  head.userData.speak51?.(clock,talk)
   if(outfitMesh.morphTargetInfluences)outfitMesh.morphTargetInfluences[0]=mix*(.79+.21*cos(2*phase))
   if(pack){
    pack.position.y=.023*mix*sin(phase*2-1.3)+.012*breath+.031*air-.028*land

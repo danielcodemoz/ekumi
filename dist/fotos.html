@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-MZ"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EKUMI · Luz do Macúti</title>
+<title>EKUMI · Cores do Chiveve</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#082d30;color:#fffae5;font:16px system-ui,sans-serif}main{width:min(1300px,92%);margin:auto;padding:32px 0 56px}
 canvas,#ui,#importer,#note,body>div{display:none!important}
@@ -9,14 +9,14 @@ header{border-bottom:1px solid #527372;padding-bottom:20px}strong{letter-spacing
 article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}article a{display:block;scroll-margin:10px}img{width:100%;aspect-ratio:16/9;background:#113b3c;display:block;border-radius:4px}section{padding-top:10px}b{font-size:20px}span,header a{color:#ffcc62;font-weight:650}article a:target{grid-column:1/-1;order:-1}footer{margin-top:40px;border-top:1px solid #527372;padding-top:20px;color:#add7cc}button{font:inherit;color:#102f32;font-weight:650;border:0;border-radius:5px;padding:12px 18px;background:#ffcc62;cursor:pointer}
 @media(max-width:810px){article{grid-template-columns:1fr}body{font-size:14px}}
 </style></head><body>
-<main><header><strong>EKUMI · 0.50</strong><a href="./jogar.html">Jogar ↗</a></header>
-<h1>Luz do Macúti</h1>
+<main><header><strong>EKUMI · 0.51</strong><a href="./jogar.html">Jogar ↗</a></header>
+<h1>Cores do Chiveve</h1>
 <nav>Quatro vistas do jogo <small id="status49">A preparar as imagens em 3D…</small></nav>
 <article>
-<a id="beira" download="EKUMI-050-Beira.png"><img alt="Beira · O farol ao entardecer"><section><b>Beira</b><span>A preparar…</span></section></a>
-<a id="maputo" download="EKUMI-050-Maputo.png"><img alt="Maputo · O chapa numa rua molhada"><section><b>Maputo</b><span>A preparar…</span></section></a>
-<a id="nampula" download="EKUMI-050-Nampula.png"><img alt="Nampula · Desembarque na paragem"><section><b>Nampula</b><span>A preparar…</span></section></a>
-<a id="pemba" download="EKUMI-050-Pemba.png"><img alt="Pemba · Ao fim da tarde"><section><b>Pemba</b><span>A preparar…</span></section></a>
+<a id="beira" download="EKUMI-051-Beira.png"><img alt="Beira · O farol ao entardecer"><section><b>Beira</b><span>A preparar…</span></section></a>
+<a id="maputo" download="EKUMI-051-Maputo.png"><img alt="Maputo · O chapa numa rua molhada"><section><b>Maputo</b><span>A preparar…</span></section></a>
+<a id="nampula" download="EKUMI-051-Nampula.png"><img alt="Nampula · Desembarque na paragem"><section><b>Nampula</b><span>A preparar…</span></section></a>
+<a id="pemba" download="EKUMI-051-Pemba.png"><img alt="Pemba · Ao fim da tarde"><section><b>Pemba</b><span>A preparar…</span></section></a>
 </article>
 <footer>Daniel Marcos · DanielPro<button type="button" id="offline49">Guardar o jogo offline</button></footer></main>
 <div id="ui"></div><div id="note"></div><input id="importer" type="file" hidden>
@@ -34,14 +34,14 @@ document.getElementById('offline49').onclick=async function(){
    return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)})
   }
   const [page,css,icon,bg,three,steps,gameCode]=await Promise.all([asset('index.html'),asset('style.css'),asset('icon.png',true),asset('ilha.webp',true),asset('three.min.js'),asset('steps.js'),asset('game.js')])
-  if(!gameCode.includes('v0.50')||!page.includes('src="game.js"'))throw Error('version')
+  if(!gameCode.includes('v0.51')||!page.includes('src="game.js"'))throw Error('version')
   let html=page.replace(/<link rel="manifest"[^>]*>/,'').replace('href="icon.png"',()=> 'href="'+icon+'"').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.replace('url(ilha.webp)',()=> 'url('+bg+')')+'</style>')
   for(const [file,source] of [['three.min.js',three],['steps.js',steps],['game.js',gameCode]]){
    html=html.replace('<script src="'+file+'"><'+'/script>',()=>'<script>'+source+'<'+'/script>')
   }
   if(html.includes('<script src='))throw Error('bundle')
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
-  link.download='EKUMI-0.50.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);this.textContent=label
+  link.download='EKUMI-0.51.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);this.textContent=label
  }catch{this.textContent='Tentar novamente'}
  finally{this.disabled=false}
 }
