@@ -8324,13 +8324,17 @@ let beiraWeather=null
 function beiraStreet(){
  const lime=0xfff1d8,blue=0x287182,ink=0x1b3944,coral=0xd53b26,steel=0x557780
  b(9,-.89,82,49,1.78,58,0xe6bc84)
+ const base53=batch.length
  b(0,.015,83,5.6,.04,38,0x625a5a)
+ const flat53=batch.splice(base53)
  for(let k=-1;k<2;k+=2){
   b(k*3,.044,83,.42,.09,38,lime)
   for(let i=0;i<19;i++)b(k*3,.099,66+i*2,.43,.04,1,ink)
  }
+ const roadStart53=batch.length
  for(let i=0;i<16;i++)b(0,.045,67+i*2.1,.13,.025,.97,lime)
  for(const z of [72,92])for(let j=-4;j<=4;j++)b(j*.55,.06,z,.3,.035,1.62,lime)
+ flat53.push(...batch.splice(roadStart53))
  // Offices: pilotis, eight storeys and a varied screen of pivoting fins.
  for(let j=-5;j<=5;j++)b(8+2.1*j,2,57,.45,4,.63,lime)
  b(8,9,57,22,11.4,4,blue)
@@ -8361,6 +8365,7 @@ function beiraStreet(){
  for(let k=0;k<2;k++)b(-10.98,1.36,71.12+k*1.73,.09,1.24,1.12,blue)
  wall(X,Z,2.98,2.94,11)
  const trees50=[]
+ const seaStart53=batch.length
  b(-38,-.43,82,45,.38,70,0x23898e)
  for(let i=0;i<95;i++)b(-16-rnd()*22,-.22,62+rnd()*44,.12,.06,.5+rnd()*2,0x89d7c9)
  for(let j=-6;j<=6;j++){
@@ -8369,6 +8374,7 @@ function beiraStreet(){
   if(j%3)b(x,.95+j*.085,z,.09,1.34,.09,ink)
  }
  b(-25,1.46,80.5,2.7,1.5,2.15,0xd4864d,-.54,-.13);b(-25,2.46,80.5,.14,3.7,.14,ink,0,-.13)
+ flat53.push(...batch.splice(seaStart53))
  // Boardwalk, mangrove roots and water on either side of the bridge.
  for(const s of [-1,1]){
   const w=s===1?7.65:13,x=s*(2.5+w/2)
@@ -8419,7 +8425,9 @@ function beiraStreet(){
   for(let j=-1;j<=1;j++){b(x+j*.56,1.38,z,.44,.36,.45,steel);b(x+j*.56,1.41,z+.24,.25,.13,.04,gold)}
  }
  for(const [x,z] of [[-6,72],[13,74],[-13,87],[-12,96],[11,99],[-6,100]])palm(x,z,4.5+rnd()*2)
+ const marks53=batch.length
  for(let j=0;j<56;j++)b(rnd()*24-12,.06,68+rnd()*32,.36+rnd(),.016,.23,0x97aa9d)
+ flat53.push(...batch.splice(marks53))
  const stage=bayStage()
  shore50(trees50)
  refreshStreetSigns();flush()
@@ -8428,7 +8436,9 @@ function beiraStreet(){
  const rain=group();rain.visible=false
  for(let j=0;j<390;j++)b(rnd()*31-15,rnd()*11,69+rnd()*32,.017,.36,.017,0xc4e0e6,0,.16)
  flush(rain,mat,false)
- beiraWeather={rain,lamp,...stage}
+ batch.push(...flat53)
+ const legacy=flush(scene,mat,false),street=pavement53(),hull=wreck53()
+ beiraWeather={rain,lamp,legacy,street,hull,...stage}
  resident(6,91,2,3,1,1,'visitor',-.6)
  if(game.invite===1)resident(7.52,89.87,3,1,3,0,'visitor',-.6)
  resident(-9,75,3,2,3,0,'visitor',.41)
@@ -8444,6 +8454,202 @@ function beiraFrame(){
  rain.position.x=-rain.position.y*.16
 }
 
+// Marés do Macúti · shared switches follow the existing region lifecycle.
+// Keep collision, weather and all random draws identical across tiers.
+const bay53={value:0}
+function tideLight53(active){
+ bay53.value=active?1:0
+ if(!beiraWeather)return
+ const {legacy,street,hull}=beiraWeather
+ legacy.visible=!active;street.visible=hull.visible=active
+ if(!active)return
+ const rain=storm38.value,night=eveningLight.value,day=sunriseLight.value
+ const dusk=(1-day)*(1-night)
+ sun.intensity=(2.79-.27*day-2.24*night)*(1-.52*rain)
+ rim.intensity=.83+.41*dusk-.44*night-.23*rain
+ skylight.intensity=1.46+.27*day-.48*night+.24*rain
+ scene.fog.density=.017+.003*day+.010*rain
+ scene.fog.color.setHex(dryTint).lerp(haze53,.46*rain*(1-.68*night))
+ shadeMat.opacity=.43*(1-.62*night)*(1-.6*rain)
+ // A single contact silhouette in the street shader, independent of wheels
+ // and door motion. Choose the closest active minibus to the current view.
+ let best=900,chosen=null
+ for(const v of traffic){
+  if(!v.bus40||!v.model.visible)continue
+  const d=(camera.position.x-v.x)**2+(camera.position.z-v.z)**2
+  if(d<best){chosen=v;best=d}
+ }
+ if(chosen){
+  const v=chosen
+  street.userData.coach.value.set(v.x,v.z,cos(v.yaw),sin(v.yaw))
+ }else street.userData.coach.value.set(0,-300,1,0)
+}
+const haze53=new T.Color(0x8797b1)
+
+// Paint the fixed markings at load, including worn paths through the stripes.
+// No canvas work is done on movement or changes in the weather.
+function pavement53(){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=2048
+ const c=canvas.getContext('2d')
+ let state=854
+ const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
+ c.scale(512/5.6,2048/38);c.translate(2.8,-64)
+ function rect(x,z,w,d,col){c.fillStyle=col;c.fillRect(x-w*.5,z-d*.5,w,d)}
+ function circle(x,z,r,col){c.beginPath();c.arc(x,z,r,0,pi*2);c.fillStyle=col;c.fill()}
+ rect(0,83,5.6,38,'#51515b')
+ for(let i=0;i<450;i++){
+  const x=rand()*5.6-2.8,z=64+rand()*38
+  rect(x,z,rand()*1.03,rand()*1.2,rand()>.5?'#b49c8009':'#2520320d')
+ }
+ for(let j=0;j<64;j++){
+  let x=rand()*5.6-2.8,z=64+rand()*38
+  const a=rand()*pi*2
+  c.beginPath();c.moveTo(x,z)
+  for(let k=0;k<9;k++){
+   x+=.099*cos(a)+.155*(rand()-.5);z+=.099*sin(a)+.155*(rand()-.5)
+   c.lineTo(x,z)
+  }
+  c.lineWidth=.024;c.strokeStyle='#201f2a45';c.stroke()
+  c.lineWidth=.009;c.strokeStyle='#aca18b63';c.stroke()
+ }
+ for(let j=0;j<16;j++){
+  const z=67+j*2.1
+  if(Math.abs(z-72)>1.38&&Math.abs(z-92)>1.38)rect(0,z,.108,.951,'#d6cbbb')
+ }
+ for(const z of [72,92])for(let j=-4;j<=4;j++)rect(j*.55,z,.318,1.56,'#eddfc5')
+ for(const side of [-1,1]){
+  rect(side*2.62,83,.054,38,'#d8b372')
+  for(let i=0;i<5;i++)rect(side*(2.8-.027*i),83,.067,38,'#17152a37')
+  for(let k=0;k<7;k++){
+   const z=67.7+5.32*k
+   rect(side*2.585,z,.34,.554,'#242430')
+   rect(side*2.585,z,.295,.502,'#5a5050')
+   for(let j=-4;j<=4;j++)rect(side*2.585,z+j*.052,.245,.03,'#171822')
+  }
+  for(const wheel of [-1,1])for(let i=0;i<118;i++){
+   rect(side*1.24+wheel*.65+.19*(rand()-.5),64+rand()*38,.054+rand()*.147,rand()*4,'#2721300a')
+  }
+ }
+ for(const z of [69.1,78.9,89.8,96.1]){
+  const x=z<89?-1.04:1.37
+  circle(x,z,.327,'#222433');circle(x,z,.304,'#8d7f74')
+  circle(x,z,.288,'#332e37');circle(x,z,.262,'#514a4a')
+  for(let k=-4;k<=4;k++)rect(x,z+k*.049,.4-.012*k*k,.018,'#292631')
+ }
+ for(let j=0;j<15600;j++){
+  const x=rand()*5.6-2.8,z=64+rand()*38
+  rect(x,z,.009+rand()*.029,.015+rand()*.034,rand()>.39?'#1b24333d':'#ffebba28')
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2
+ const material=new T.MeshLambertMaterial({map})
+ const coach={value:new T.Vector4(0,-300,1,0)}
+ material.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{noise53:coastalTile,dark53:eveningLight,bright53:sunriseLight,rain53:storm38,wet53:wet38,clock53:wind38,coach53:coach})
+  s.fragmentShader='uniform sampler2D noise53; uniform float dark53,bright53,rain53,wet53,clock53; uniform vec4 coach53;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 p53=vec2((vMapUv.x-.5)*5.6,102.-38.*vMapUv.y);
+   vec3 stone=texture2D(noise53,p53*vec2(.67,.97)).rgb-.5;
+   vec3 wear=texture2D(noise53,p53*vec2(.158,.122)).rgb-.5;
+   float stripe=smoothstep(.27,.54,diffuseColor.r);
+   float grit=dot(stone,vec3(.64,.52,.47))+wear.r*.5;
+   diffuseColor.rgb*=max(.22,1.+grit*.83);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.093,.088,.104),stripe*smoothstep(.245,.56,grit));
+   vec2 rel=p53-coach53.xy;
+   vec2 local=vec2(dot(rel,vec2(coach53.z,-coach53.w)),dot(rel,coach53.wz));
+   vec2 gap=max(abs(local)-vec2(.72,1.53),vec2(0.));
+   float under=1.-smoothstep(.0,.67,length(gap));
+   vec2 dir=vec2(.8-1.61*bright53,1.6);
+   vec2 offset53=abs(local-vec2(dot(dir,vec2(coach53.z,-coach53.w)),dot(dir,coach53.wz))*.5);
+   float bodyShadow=(1.-smoothstep(.87,1.2,offset53.x))*(1.-smoothstep(2.26,2.68,offset53.y));
+   float shadow53=(1.-.67*under)*(1.-.43*bodyShadow*(1.-rain53)*(1.-dark53));
+   if(wet53>.005){
+    float tyre=1.-smoothstep(.0,.18,abs(abs(abs(p53.x)-1.24)-.65));
+    float pool=smoothstep(-.095,.127,wear.r+.17*wear.b+.15*stone.b-.075*tyre+.053)*wet53;
+    float ripple=texture2D(noise53,p53*vec2(.62,2.71)+vec2(0.,rain53*clock53*.29)).r-.5;
+    vec3 eye=normalize(vec3(p53.x-cameraPosition.x,.035-cameraPosition.y,p53.y-cameraPosition.z));
+    vec2 sight=eye.xz/max(.001,length(eye.xz));
+    float grazing=1.-abs(eye.y);
+    float amber=(1.-bright53)*(1.-dark53);
+    float gleam=smoothstep(.921,1.,dot(sight,vec2(mix(-.464,.464,bright53),-.886))+.06*ripple);
+    vec3 tint=mix(vec3(.38,.168,.113),vec3(.19,.36,.49),bright53);
+    tint=mix(tint,vec3(.057,.088,.183),dark53);
+    float fresnel=grazing*grazing;
+    diffuseColor.rgb*=1.-wet53*.36-pool*.32;
+    vec3 reflected=tint*(.28+.59*fresnel+.55*ripple);
+    reflected+=vec3(1.,.46,.13)*gleam*amber*(.56+1.48*ripple);
+    reflected+=vec3(.85,.69,.58)*smoothstep(.26,.47,stone.g+.21*ripple)*fresnel*.15;
+    totalEmissiveRadiance+=max(reflected,vec3(0.))*pool;
+   }
+  `).replace('#include <opaque_fragment>',`
+    outgoingLight*=shadow53;
+    #include <opaque_fragment>`)
+ }
+ const road=new T.Mesh(new T.PlaneGeometry(5.6,38),material)
+ road.rotation.x=-pi/2;road.position.set(0,.035,83)
+ road.renderOrder=-.5;road.userData.coach=coach;road.receiveShadow=true;road.visible=false;road.name='Calçada e asfalto'
+ scene.add(road)
+ return road
+}
+
+// A beached hull in a single local frame. The water shader uses the same
+// heading and centre for the line of foam and the broken reflection.
+function wreck53(){
+ const {profile,block,oval,finish}=surface50()
+ const rust=0xa04123,deep=0x46232b,iron=0x373c46,salt=0xf0c188,deck=0x69372c
+ profile(0,0,0,[[-1.62,0,0],[-1.54,3.68,.79,0,deep],[-.22,4.73,1.24,0,0x613031],[.024,4.93,1.32,0,rust],[.93,5.51,1.49,0,0xc05c32],[.986,5.53,1.502,0,salt],[1.059,5.57,1.51,0,deep],[1.064,5.43,1.4,0,deck],[.87,5.26,1.33,0,deck],[.87,0,0,0,deck]],rust,40,.654)
+ for(const sign of [-1,1]){
+  for(let j=-7;j<=7;j++){
+   const x=j*.63,z=sign*1.501*Math.pow(1-Math.pow(Math.abs(x)/5.52,3.06),.327)
+   if(j<4||sign<0){
+    block(x,1.302,z,.041,.549,.043,iron,.003,sin(j*4)*.094)
+    if(j<7)block(x+.315,1.527,z-sign*.028*j/5,.638,.042,.046,iron,0,0,sign*j*j*j*.0016)
+   }
+   if(Math.abs(j)<7){
+    block(x,.481,z*.925,.092,.96,.148,j%3?0x823726:0xbf5930,0,.056*sin(j*22))
+    if(j%2){
+     oval(x+.23,.64,z*.956,.149,.148,.073,0x713023,0,12)
+     oval(x+.23,.64,z*.956+.045*sign,.113,.116,.062,iron,0,12)
+    }
+   }
+  }
+ }
+ // Wheelhouse, sun visor, vents and a corroded funnel.
+ block(-2.36,1.39,0,2.79,1.07,2.042,0xb96539,.086)
+ block(-2.46,2.361,0,2.35,1.034,1.894,0xd5a16b,.103)
+ for(const s of [-1,1]){
+  for(let i=-1;i<=1;i++){
+   block(-2.46+i*.694,2.411,s*.956,.578,.529,.076,0x814132)
+   block(-2.46+i*.694,2.411,s*.998,.49,.45,.024,0x213447)
+   block(-2.46+i*.694,2.528,s*1.015,.48,.119,.017,0x416065)
+  }
+  for(let k of [-1,1])block(-2.46+s*1.181,2.409,.412*k,.046,.475,.736,0x263947)
+  block(-1.706,1.446,1.018*s,.596,.911,.104,deep)
+  block(-1.706,1.446,1.075*s,.486,.839,.042,0x80513c)
+ }
+ block(-2.46,2.934,0,2.785,.18,2.264,rust,.039)
+ block(-2.46,2.842,0,2.75,.067,2.261,salt)
+ profile(-3.986,0,0,[[.89,.33],[2.36,.305],[2.4,.313, .313,0,0xf7b258],[2.68,.313,.313,0,0xf7b258],[2.7,.346,.346,0,iron],[2.93,.342,.342,0,iron],[2.94,0,0,0,deep]],rust,14)
+ for(let i=0;i<3;i++){
+  block(.11+i*1.073,1.005,.05,.981,.207,1.622,iron,.04)
+  for(let j=-2;j<=2;j++)block(.11+i*1.073,1.116,.05+.288*j,.916,.035,.239,deck)
+ }
+ for(const [x,height,lean] of [[-2.35,4.18,.059],[3.33,3.46,-.155]]){
+  block(x,(height+.94)/2,0,.082,height-.91,.078,iron,.01,lean)
+  block(x-.83*lean,height-.453,0,1.46,.061,.084,iron,.004,lean)
+ }
+ for(const [x,y,u,v] of [[-2.45,4.18,3.54,3.45],[-2.45,4.18,-4.94,1.09],[3.54,3.45,5.34,1.08]]){
+  for(let j=0;j<6;j++){
+   const f=j/6,g=(j+1)/6
+   const z=y+(v-y)*f-.34*sin(f*pi),next=y+(v-y)*g-.34*sin(g*pi)
+   block(x+(u-x)*(f+g)/2,(z+next)/2,0,Math.hypot((u-x)/6,next-z),.023,.024,deep,0,Math.atan2(next-z,(u-x)/6))
+  }
+ }
+ const hull=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
+ hull.rotation.set(.091,-.585,.083,'YXZ');hull.position.set(-23,-.19,82)
+ hull.name='Casco do Macúti';hull.visible=false;hull.receiveShadow=hull.castShadow=true
+ scene.add(hull)
+ return hull
+}
 
 // Second Beira report and two optional neighbourhood projects.
 // Receipt, reel and register are independent. Asking Sara about the date sets bit 3.
@@ -12222,14 +12428,90 @@ const highWater=bareWater
   gl_FragColor=vec4(mix(col,nocturne,twilight),1.);`)
 Object.assign(sky.material.uniforms,{coastTile:coastalTile,shower:storm38})
 Object.assign(oceanMat.uniforms,{twilight:eveningLight,daylight:sunriseLight})
+
+// The same ocean grid handles the surf. Short waves use two moving samples
+// of the coastal noise field, with no mirrored scene or reflection buffer.
+const sky53=highSky.replace('varying vec3 ray;', 'uniform float district53; varying vec3 ray;')
+ .replace('vec2 p=vec2',`
+   if(district53>.5){
+    float rim=smoothstep(.54,.82,density)*(1.-smoothstep(.82,1.04,density));
+    vec3 sunward=normalize(vec3(mix(-.464,.464,dawn),.14+.085*dawn,-.886));
+    float halo=max(0.,dot(n,sunward));
+    float belt=exp(-6.*abs(h-.085));
+    float peak=pow(halo,11.);
+    vec3 warmLight=mix(vec3(1.,.41,.105),vec3(1.,.79,.47),dawn);
+    vec3 tint=mix(vec3(.31,.225,.54),vec3(.023,.33,.66),dawn);
+    col=mix(col,tint,.36*smoothstep(.18,.67,h)*(1.-.72*shade));
+    col+=warmLight*peak*(.34*rim+.167*belt)*(1.-.83*shower);
+    col=mix(col,vec3(.95,.71,.61),.34*belt*(1.-dawn)*(1.-peak));
+    col=mix(col,vec3(.155,.229,.351),shower*.47*shade);
+   }
+   vec2 p=vec2`)
+ .replace('gl_FragColor=vec4(col,1.);',`
+   if(district53>.5){
+    float glow=exp(-9.*abs(h));
+    col+=vec3(.163,.087,.052)*glow*night;
+    col=mix(col,vec3(.085,.115,.205)+noise.x*.115,night*shower*.48);
+   }
+   gl_FragColor=vec4(col,1.);`)
+const water53=highWater.replace('varying vec3 pos;', 'uniform float district53,storm53;uniform sampler2D surface53;varying vec3 pos;')
+ .replace('float edge=min',`
+  if(district53>.5){
+   vec2 diff=p-cameraPosition.xz;
+   vec2 look=diff/max(.001,length(diff));
+   vec2 wind=vec2(.026,-.011)*clock;
+   vec3 a=texture2D(surface53,p*vec2(.094,.247)+wind).rgb-.5;
+   vec3 b=texture2D(surface53,p*vec2(.163,.473)-wind*.83).rgb-.5;
+   float chop=a.r+.49*b.r+.26*a.b;
+   float coast=-15.5-p.x;
+   vec2 h=p-vec2(-23.,82.);
+   vec2 ship=vec2(dot(h,vec2(.834,.552)),dot(h,vec2(-.552,.834)));
+   float hull=length(vec2(ship.x*.262,ship.y))-1.33;
+   float surf=min(coast,hull);
+   float depth=smoothstep(.0,14.,coast+3.1*chop);
+   float fade=smoothstep(14.,70.,d);
+   float glancing=1.-clamp(abs(cameraPosition.y-pos.y)/max(d,.01),0.,1.);
+   vec3 water=mix(vec3(.064,.644,.611),vec3(.027,.24,.408),depth);
+   float evening=(1.-daylight)*(1.-twilight);
+   vec3 haze=mix(vec3(1.,.573,.432),vec3(.59,.794,.916),daylight);
+   float lobe=max(0.,dot(look,normalize(vec2(mix(-.464,.464,daylight),-.886))));
+   float moon=max(0.,dot(look,vec2(.346,-.938)));
+   float warm=pow(lobe,8.);
+   float horizon=glancing*glancing;
+   float stripe=sin(4.6*p.x-1.7*p.y+clock*1.86+9.*chop);
+   float sparks=smoothstep(.155,.42,chop+.135*stripe+.24*b.b);
+   water+=vec3(.15,.248,.23)*(chop+.34*stripe)*(1.-fade);
+   water=mix(water,haze,(.195+.22*warm+.31*fade)*horizon);
+   water=mix(water,vec3(.121,.161,.285)+vec3(.08,.168,.166)*chop,twilight);
+   water=mix(water,vec3(.16,.276,.367)+chop*.22,storm53*.48);
+   water+=vec3(.949,.469,.155)*evening*warm*(.205+.33*chop);
+   float path=pow(lobe,36.)*(.096+.76*sparks)*(1.-twilight);
+   water+=mix(vec3(1.,.69,.255),vec3(.89,.976,1.),daylight)*path;
+   water+=vec3(.47,.64,.89)*pow(moon,37.)*(.21+.82*sparks)*twilight;
+   water+=vec3(.67,.91,.91)*sparks*(.143+.17*a.g)*(1.-twilight);
+   float reflection=(1.-smoothstep(.32,1.64,abs(ship.y-.32+chop*1.2)))*(1.-smoothstep(4.,6.2,abs(ship.x)));
+   water=mix(water,vec3(.136,.143,.195)+vec3(.18,.07,.02)*a.r,reflection*.81);
+   float wave=surf*4.1-clock*2.34+chop*3.;
+   float lace=1.-smoothstep(.035,.34,abs(surf-.43-.22*sin(clock*1.72+p.y*.82)-.61*chop));
+   float foam=smoothstep(.75,1.17,sin(wave)+.34*b.b+.61*a.b)*(1.-smoothstep(.0,3.5,surf));
+   vec3 ivory=mix(vec3(.89,.998,.933),vec3(.377,.518,.686),twilight);
+   water=mix(water,ivory,clamp(lace*.84+foam*.65+.14*b.b,0.,1.));
+   water=mix(water,mix(haze,vec3(.23,.225,.35),twilight),smoothstep(30.,104.,d)*.92);
+   gl_FragColor=vec4(water,1.);
+   return;
+  }
+  float edge=min`)
+Object.assign(sky.material.uniforms,{district53:bay53})
+Object.assign(oceanMat.uniforms,{district53:bay53,storm53:storm38,surface53:coastalTile})
+
 let coastLevel=-1
 function coastFinish(level){
  if(level===coastLevel)return
  coastLevel=level;renderBudget=1;frameCount=budgetTime=fastWindows=slowWindows=0
  const on=level>0
  sky.renderOrder=1000;ocean.renderOrder=900
- sky.material.fragmentShader=on?highSky:bareSky
- oceanMat.fragmentShader=on?highWater:bareWater
+ sky.material.fragmentShader=on?sky53:bareSky
+ oceanMat.fragmentShader=on?water53:bareWater
  sky.material.needsUpdate=oceanMat.needsUpdate=true
  if(coralClouds)coralClouds.visible=!on
  mat.customProgramCacheKey=()=> 'luz-'+level
@@ -12803,7 +13085,7 @@ function horizon50(on){
   return
  }
  for(const m of scene.children){
-  if(!m.isInstancedMesh||m.material!==mat||m.userData.north||m.count<100||m.layers.mask!==1||m.instanceMatrix.usage!==T.StaticDrawUsage)continue
+  if(!m.isInstancedMesh||m.userData.north||(m.material!==leaf38&&(m.material!==mat||m.count<100))||m.layers.mask!==1||m.instanceMatrix.usage!==T.StaticDrawUsage)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const {min,max}=m.boundingBox
   if(max.z<30||max.x< -35||min.x>40){m.layers.disable(0);remote50.push(m)}
@@ -12812,6 +13094,8 @@ function horizon50(on){
 let active50=false,foliage51=null
 function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
+ if(active50&&!on&&game?.area===16&&beiraWeather)setDistrictLight()
+ tideLight53(on)
  if(foliage51)foliage51.visible=on
  if(!on&&!active50)return
  if(active50!==on)horizon50(on)
@@ -13367,7 +13651,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.52 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.53 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -13470,7 +13754,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.52 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.53 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -14183,8 +14467,8 @@ function frame(ms){
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){
- const [a,leg,time,side,front,high,aim,skyTime,wet,target=.58,eye=1.22]=shot
- look43=0;game.dayMinute=skyTime;climate38=wet?2:1
+ const [a,leg,time,side,front,high,aim,skyTime,wet,target=.58,eye=1.22,focusZ]=shot
+ storm38.value=wet38.value=0;look43=0;game.dayMinute=skyTime;climate38=wet?2:1
  travel(a);layoutFleet();show('play');setDistrictLight()
  const van=traffic.find(v=>v.bus40)
  const b=van.bus40,q=b.stops[leg]||b.stops[0]
@@ -14195,7 +14479,7 @@ function photograph49(shot){
  game.seconds=10.2
  camera.position.set(game.x,high,game.z)
  camera.aspect=16/9;camera.fov=aim;camera.near=.07
- camera.lookAt(x+q.ax*target,eye,z+q.az*target)
+ camera.lookAt(x+q.ax*target,eye,focusZ??(z+q.az*target))
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
@@ -14215,22 +14499,23 @@ function photograph49(shot){
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [16,1,-1.25,-2.1,7.45,1.78,61,1046,2,3.48,3.23],
+  [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
+  [16,1,-1.55,2.14,5.89,1.6,60,1025,2,1,1.46],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
  ]
- const first=Math.max(0,['beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
-  if(i===shots.length){status.textContent='4 imagens · 1920 × 1080';return}
+  if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['beira','maputo','nampula','pemba'][j])
+  const link=by(['macuti','beira','maputo','nampula','pemba'][j])
   try{
    const src=photograph49(shots[j])
    if(!src.startsWith('data:image/png'))throw Error('canvas')
    link.querySelector('img').src=src;link.href=src
    link.querySelector('span').textContent='Guardar PNG ↓'
-   status.textContent=(i+1)+' / 4'
+   status.textContent=(i+1)+' / '+shots.length
    setTimeout(()=>render(i+1),90)
   }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
  }

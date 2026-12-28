@@ -20,7 +20,7 @@ let lastScene,activeCount=0
 for(const city of route){
  travel(city);layoutFleet();show('play');game.first=true
  if(city!==16){
-  lights43();assert(!active50);assert.equal(remote50.length,0)
+  lights43();assert(!active50);assert.equal(bay53.value,0);assert.equal(remote50.length,0)
   for(const p of [...cast40,...cityPeople])assert(!p.skin50?.visible)
   continue
  }
@@ -37,6 +37,24 @@ for(const city of route){
   quality=level;fit();streetCycle(.016);footTraffic(.016);streetLife40(.016);lights43()
   scene.updateMatrixWorld(true)
   assert.equal(!!active50,level>0);assert.equal(foliage51.visible,level>0)
+  assert.equal(bay53.value,Number(level>0))
+  assert.equal(beiraWeather.street.visible,level>0)
+  assert.equal(beiraWeather.legacy.visible,!level)
+  assert.equal(beiraWeather.hull.visible,level>0)
+  assert.equal(sky.material.uniforms.district53,bay53)
+  assert.equal(oceanMat.uniforms.district53,bay53)
+  assert.equal(oceanMat.fragmentShader.includes('float surf=min(coast,hull)'),level>0)
+  assert(beiraWeather.hull.geometry.attributes.position.array.every(Number.isFinite))
+  if(level){
+   const centre53=beiraWeather.street.userData.coach.value
+   assert(centre53.toArray().every(Number.isFinite))
+   assert(centre53.y>0)
+   const {material}=beiraWeather.street
+   const shader={uniforms:{},fragmentShader:'#include <color_fragment>\n#include <opaque_fragment>'}
+   material.onBeforeCompile(shader)
+   assert(shader.fragmentShader.includes('outgoingLight*=shadow53'))
+   assert.equal(shader.uniforms.wet53,wet38)
+  }
   const street=foliage51.getObjectByName('Varandas da Beira')
   assert(street&&street.material.map)
   const attrs=street.geometry.attributes

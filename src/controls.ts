@@ -498,8 +498,8 @@ function frame(ms){
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){
- const [a,leg,time,side,front,high,aim,skyTime,wet,target=.58,eye=1.22]=shot
- look43=0;game.dayMinute=skyTime;climate38=wet?2:1
+ const [a,leg,time,side,front,high,aim,skyTime,wet,target=.58,eye=1.22,focusZ]=shot
+ storm38.value=wet38.value=0;look43=0;game.dayMinute=skyTime;climate38=wet?2:1
  travel(a);layoutFleet();show('play');setDistrictLight()
  const van=traffic.find(v=>v.bus40)
  const b=van.bus40,q=b.stops[leg]||b.stops[0]
@@ -510,7 +510,7 @@ function photograph49(shot){
  game.seconds=10.2
  camera.position.set(game.x,high,game.z)
  camera.aspect=16/9;camera.fov=aim;camera.near=.07
- camera.lookAt(x+q.ax*target,eye,z+q.az*target)
+ camera.lookAt(x+q.ax*target,eye,focusZ??(z+q.az*target))
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
@@ -530,22 +530,23 @@ function photograph49(shot){
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [16,1,-1.25,-2.1,7.45,1.78,61,1046,2,3.48,3.23],
+  [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
+  [16,1,-1.55,2.14,5.89,1.6,60,1025,2,1,1.46],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
  ]
- const first=Math.max(0,['beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
-  if(i===shots.length){status.textContent='4 imagens · 1920 × 1080';return}
+  if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['beira','maputo','nampula','pemba'][j])
+  const link=by(['macuti','beira','maputo','nampula','pemba'][j])
   try{
    const src=photograph49(shots[j])
    if(!src.startsWith('data:image/png'))throw Error('canvas')
    link.querySelector('img').src=src;link.href=src
    link.querySelector('span').textContent='Guardar PNG ↓'
-   status.textContent=(i+1)+' / 4'
+   status.textContent=(i+1)+' / '+shots.length
    setTimeout(()=>render(i+1),90)
   }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
  }

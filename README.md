@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.52 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.53 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.53 · Marés do Macúti
+
+Na Beira, os modos Médio e Alto mostram a ondulação até à margem e a espuma em redor do navio encalhado. O casco, a cabine e o convés foram remodelados. A luz muda com o tempo e a hora do dia. O asfalto inclui agora a pintura da passadeira, marcas de pneus, remendos e grelhas de drenagem. Depois da chuva vêem-se os reflexos dos faróis do chapa.
+
+A pintura da estrada é preparada uma vez. O modo Leve mantém a geometria simplificada. A [galeria](https://ekumi.danielpro.dev/fotos.html#macuti) gera cinco vistas em Full HD, incluindo o farol ao pôr do sol e a paragem depois da chuva.
 
 ## 0.52 · Varandas da Beira
 
