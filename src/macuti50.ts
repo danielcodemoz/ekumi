@@ -1,7 +1,7 @@
 // Macúti · a single indexed surface per actor or landmark. Rigid skinning
 // uses the original walking, talking and boarding joints without extra draws.
-function surface50(actor=false){
- const positions=[],colors=[],uv=[],joints=[],weights=[],indices=[],seams=[]
+function surface50(actor=false,tone55=-1){
+ const positions=[],colors=[],uv=[],finishes=[],joints=[],weights=[],indices=[],seams=[]
  let bone=0,portrait=null
  const rgb=new T.Color()
  function profile(x,y,z,rings,tint,n=12,power=1,print=0,roll=0,yaw=0){
@@ -23,10 +23,23 @@ function surface50(actor=false){
     const lx=curve(sin(a))*w*fold,lz=curve(cos(a))*d*fold+offset
     const u=lx*cr-dy*sr
     positions.push(x+cy*u+sy*lz,y+sr*lx+cr*dy,z+cy*lz-sy*u)
-    const ao=.79+.21*v
+    let ao=.79+.21*v
+    const skin=actor&&c===tone55
+    const gold=actor&&(c===0xffc453||c===0xffd762||c===0xf99830||c===0xffb544)
+    const textile=actor&&!skin&&!gold&&(print>0||bone!==1&&y+dy>.8||bone!==1&&bone!==0&&dy>-.2)
+    if(actor){
+     finishes.push(skin?255:0,gold?255:0,textile?255:0)
+     // Chin, temples, collar seams, turned cuffs and shoe contact.
+     if(print===-1)ao*=.79+.24*Math.max(0,cos(a))*Math.min(1,dy*10,(.455-dy)*9)
+     else if(bone===0&&skin)ao*=.64+.2*(1-v)
+     else if(bone===0&&y===0&&textile)ao*=.93+.07*cos(a*6+v*.31)
+     else if(!skin&&y===0&&dy<-.065&&bone>1)ao*=.84+.16*v
+     if(skin&&bone>1)ao*=1.-.16*v*v
+    }
     colors.push(rgb.r*ao,rgb.g*ao,rgb.b*ao)
     if(print===-2)uv.push(.1875+clamp(a*.0525,-.059,.059),.1+clamp(dy*.327,.005,.095))
     else if(print===-1)uv.push(.125+clamp(a*.105,-.118,.118),clamp(dy*.431,.009,.192))
+    else if(!print&&textile)uv.push(.015+.97*i/n,.21+.035*v)
     else uv.push(print?.012+.976*i/n:.5,print?.2+(print+.012+.976*v)/5:.248)
     joints.push(bone,0,0,0);weights.push(1,0,0,0)
     if(i<n&&k){
@@ -61,6 +74,7 @@ function surface50(actor=false){
      axes[i]=sign;axes[(i+1)%3]=u*sign;axes[(i+2)%3]=v
      const dx=axes[0]*a,dy=axes[1]*b,dz=axes[2]*l,rx=dx*cr-dy*sr
      positions.push(x+cy*rx+sy*dz,y+sr*dx+cr*dy,z-sy*rx+cy*dz)
+     if(actor)finishes.push(0,c===0xffc453?255:0,0)
      colors.push(rgb.r,rgb.g,rgb.b);uv.push(.5,.248)
      joints.push(bone,0,0,0);weights.push(1,0,0,0)
     }
@@ -77,6 +91,7 @@ function surface50(actor=false){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   if(skin){
    g.userData.portrait=portrait
+   g.setAttribute('finish55',new T.Uint8BufferAttribute(finishes,3,true))
    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
   }
@@ -179,9 +194,26 @@ function cloth50(){
   }
   c.restore()
  }
+ // A narrow neutral weave sits between the portrait strip and the signs.
+ // Keep the old white swatch at v=.248 clear for metal and wooden trim.
+ c.save()
+ for(const [start,height] of [[260,245],[517,246],[962,52]]){
+  c.beginPath();c.rect(0,start,512,height);c.clip()
+  for(let i=-60;i<=570;i+=2){
+   c.fillStyle=i%8?'rgba(39,14,29,.057)':'rgba(104,46,23,.115)'
+   c.fillRect(i,start,.65,height)
+  }
+  for(let j=0;j<height;j+=2){
+   c.fillStyle=j%6?'rgba(255,235,170,.064)':'rgba(91,45,33,.074)'
+   c.fillRect(0,start+j,512,.71)
+  }
+  c.restore();c.save()
+ }
+ c.restore()
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2
  fabric50=new T.MeshLambertMaterial({map:tex,vertexColors:true})
  fabric50.onBeforeCompile=shader=>{
+  shadowFilter55(shader)
   // Every vertex has exactly one joint. Skip the other three texture
   // lookups and the weighted blend in the stock four-joint shader.
   shader.vertexShader=shader.vertexShader
@@ -195,14 +227,74 @@ function cloth50(){
     }else diffuseColor.rgb*=vColor.rgb;
    `)
   shader.uniforms.evening50=eveningLight
-  shader.fragmentShader='uniform float evening50;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.uniforms.dawn55=sunriseLight
+  shader.uniforms.rain55=storm38
+  // The seams, loom and occlusion gradients are prepared at build time for
+  // each mesh. A single light response per pixel keeps all the moving parts
+  // of the character together in the same draw.
+  shader.vertexShader=`
+   #ifdef PEOPLE55
+    attribute vec3 finish55;
+    varying vec3 surface55;
+   #endif
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   #ifdef PEOPLE55
+    surface55=finish55;
+   #endif
+  `)
+  shader.fragmentShader=`
+   uniform float evening50,dawn55,rain55;
+   #ifdef PEOPLE55
+    varying vec3 surface55;
+   #endif
+  `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 eye50=normalize(vViewPosition);
-   float rim50=pow(1.-max(0.,dot(eye50,normal)),3.)*smoothstep(-.3,.85,normal.y-.33*normal.x);
-   outgoingLight=outgoingLight*1.17+vec3(.62,.264,.081)*rim50*(1.-evening50);
-   if(vMapUv.y<.196)outgoingLight+=diffuseColor.rgb*vec3(.17,.13,.12)*(1.-.54*evening50);
+   float edge55=1.-clamp(dot(eye50,normal),0.,1.);
+   float rim50=edge55*edge55*edge55*smoothstep(-.3,.85,normal.y-.33*normal.x);
+   #ifdef PEOPLE55
+    float skin55=surface55.r;
+    float metal55=surface55.g;
+    float fabric55=surface55.b;
+    float dusk55=(1.-evening50)*(1.-dawn55);
+    // A warm bounce from the pavement and cooler skylight on the shadow side.
+    vec3 key55=normalize(vec3(-.61+.94*dawn55,.66,.47));
+    float facing55=dot(normal,key55);
+    float wrap55=smoothstep(-.61,.93,facing55);
+    float lift55=.56+.44*wrap55;
+    vec3 fill55=mix(vec3(.17,.235,.35),vec3(.39,.247,.16),dusk55);
+    vec3 keyColor55=mix(vec3(1.,.79,.58),vec3(1.,.5,.185),dusk55);
+    keyColor55=mix(keyColor55,vec3(.54,.69,.96),max(evening50,rain55*.63));
+    float light55=1.-.63*evening50-.20*rain55;
+    float gloss55=max(dot(normal,normalize(eye50+key55)),0.);
+    float g2=gloss55*gloss55;
+    float g8=g2*g2*g2*g2;
+    float g16=g8*g8;
+    float sheen55=g16*(.052+rain55*.038)*skin55+g16*g16*metal55*.66;
+    float fibres55=fabric55*edge55*edge55*wrap55*.066;
+    outgoingLight*=.89+.35*wrap55;
+    outgoingLight+=diffuseColor.rgb*fill55*(.49+.48*skin55)*lift55;
+    outgoingLight+=keyColor55*((.31+.19*dusk55)*rim50+sheen55+fibres55)*light55;
+    outgoingLight+=vec3(.078,.024,.011)*skin55*edge55*wrap55*light55;
+    // Pool of amber light beneath the arcade after sundown.
+    outgoingLight+=evening50*diffuseColor.rgb*vec3(.37,.19,.08)*wrap55;
+   #else
+    outgoingLight=outgoingLight*1.17+vec3(.62,.264,.081)*rim50*(1.-evening50);
+    if(vMapUv.y<.196)outgoingLight+=diffuseColor.rgb*vec3(.17,.13,.12)*(1.-.54*evening50);
+   #endif
    #include <opaque_fragment>`)
  }
  return fabric50
+}
+let garment55
+function tailoring55(){
+ if(!garment55){
+  const material=cloth50()
+  garment55=material.clone()
+  garment55.defines={...material.defines,PEOPLE55:1}
+  garment55.onBeforeCompile=material.onBeforeCompile
+ }
+ return garment55
 }
 function figure50(p){
  const {model,hair,skin,shirt}=p.style50
@@ -212,7 +304,7 @@ function figure50(p){
  const fabric=seller?0xffffff:top,pants=[0x213853,0x14485a,0x844937,0x28364c][shirt%4]
  const hairColor=0x231922,trim=0xffc453
  const accent=[0x108b87,0xffbb32,0xc33632,0xffb93c][shirt%4]
- const {profile,oval,block,finish,joint}=surface50(true)
+ const {profile,oval,block,finish,joint}=surface50(true,skinTone)
  // Tailored shoulders, a separate neckline, a curved belt and wrap.
  const waist=dress?.178:.206
  profile(0,0,0,[[.804,.204,.147],[.847,.243,.17],[.942,waist+.021,.145],[1.033,waist,.134],[1.157,waist+.024,.145,.006],[1.262,.242,.166,.012],[1.358,.273,.143],[1.411,.259,.123],[1.447,.181,.105],[1.468,.103,.085]],fabric,16,1,seller?1:0)
@@ -390,7 +482,7 @@ function figure50(p){
    profile(.203*s,0,-.282,[[.932,.035,.071],[.974,.056,.082],[1.119,.058,.083],[1.138,.048,.08]],0x983223,9,.57)
   }
  }
- const m=new T.SkinnedMesh(finish(true),cloth50())
+ const m=new T.SkinnedMesh(finish(true),tailoring55())
  const uv=m.geometry.attributes.uv,{start,count}=m.geometry.userData.portrait
  for(let i=start;i<start+count;i++)uv.setXY(i,uv.getX(i)*.5+(face%2)*.125,uv.getY(i)*.5+(face<2?.1:0))
  m.geometry.userData.face54=face
@@ -562,6 +654,13 @@ function pedestrian50(p,on){
  const distance=(pos.x-game.x)**2+(pos.z-game.z)**2
  const range=quality===2?10:8
  const close=!!(on&&p.root.visible&&distance<(range+(p.body.userData.styled50?1:0))**2)
+ contacts55(p,on)
+ const far=!!(on&&!close&&p.root.visible&&p!==hero&&!p.corner40)
+ if(far&&!p.far55)p.far55=walker55(p)
+ if(p.far55&&far!==!!p.body.userData.far55){
+  p.body.userData.far55=far
+  p.far55.visible=far;p.body.visible=!far
+ }
  if(close&&!p.skin50){
   p.skin50=figure50(p)
   p.old50=[]
@@ -617,13 +716,18 @@ function macuti50(reset=false){
  tideLight53(on)
  if(foliage51)foliage51.visible=on
  if(!on&&!active50)return
+ for(const p of grounded55){
+  p.spot.layers.enable(0);p.shade.layers.enable(0)
+ }
+ grounded55.length=0
+ if(!on&&contactBatch55)contactBatch55.visible=false
  if(active50!==on)horizon50(on)
  active50=on
- if(on)ocean.geometry=quality===2?seaMedium:seaLow
+ if(on)ocean.geometry=shelfMesh55??(shelfMesh55=shelf55())
  for(const p of cast40)pedestrian50(p,on)
  for(const p of cityPeople)pedestrian50(p,on)
  pedestrian50(hero,on)
- for(const p of people)if(p.skin50||p.root.position.z>60)pedestrian50(p,on)
+ for(const p of people)if(p.skin50||p.far55||p.root.position.z>60)pedestrian50(p,on)
  for(const v of cityFleet){
   pedestrian50(v.passenger,on);pedestrian50(v.exit49,on)
   const high=on&&v.model.visible&&v.model.position.distanceToSquared(camera.position)<324
@@ -1169,5 +1273,145 @@ function relay52(block,profile,panel){
     profile(u,.52,89.5+side*d,[[-.062,0],[-.062,r],[.02,r],[.02,0]],col,16,1,0,side*pi/2,pi/2)
    }
   }
+ }
+}
+
+// The long-distance model uses the same walking joints and the same
+// portrait atlas. Parcels stay on the root and keep their own visibility.
+function walker55(p){
+ const {shirt,skin,hair,model}=p.style50
+ const tone=[0x653427,0x81402a,0x9d4b2d,0xae5b38,0xc5784b,0xd98d62][skin]
+ const top=[0xffb330,0x04969a,0xffecc4,0xce375c][shirt%4]
+ const pants=[0x213853,0x14485a,0x844937,0x28364c][shirt%4]
+ const {joint,profile,oval,finish}=surface50(true,tone)
+ const bones=[p.body,p.head]
+ profile(0,0,0,[[.8,.23,.17],[1,.2,.14],[1.35,.283,.163],[1.454,.14,.097],[1.558,.085,.082,0,tone]],top,9)
+ profile(0,0,0,[[.829,.245,.178],[.914,.241,.174]],0xffba42,9)
+ joint(1)
+ profile(0,0,0,[[0,.092,.135,.04],[.12,.22,.226],[.32,.247,.242],[.466,.166,.17]],tone,10,1,-1)
+ oval(0,.38,-.066,.284,.219,.274,0x291822,0,7)
+ if(hair===2)profile(0,0,-.185,[[-.113,.21,.116],[.32,.251,.133]],0x291822,6)
+ if(hair===1||hair===3)for(const x of hair===1?[0]:[-.21,.21])oval(x,.604,-.1,.175,.179,.174,0x301d22,0,5)
+ for(const i of [0,1]){
+  joint(bones.push(p.arms[i])-1)
+  profile(0,0,0,[[-.38,.068],[-.163,.088,.09,0,tone],[-.156,.105,.11,0,top],[.015,.101,.114,0,top],[.066,.03,.03,0,top]],tone,5)
+  joint(bones.push(p.elbows[i])-1)
+  profile(0,0,0,[[-.401,0],[-.314,.06],[0,.068]],tone,5)
+  joint(bones.push(p.legs[i])-1)
+  profile(0,0,0,[[-.417,.09],[.035,.12]],pants,5)
+  joint(bones.push(p.knees[i])-1)
+  profile(0,0,0,[[-.376,.062],[.035,.099]],pants,5)
+  joint(bones.push(p.feet[i])-1)
+  profile(0,0,0,[[-.098,.104,.165,.052],[-.055,.103,.167,.052],[.042,.077,.103,0,0x7f3426]],0xffe5bc,6)
+ }
+ const m=new T.SkinnedMesh(finish(true),tailoring55())
+ const {uv}=m.geometry.attributes,{start,count}=m.geometry.userData.portrait
+ const face=model?(hair%2?2:3):(skin%2?1:3)
+ for(let i=start;i<start+count;i++)uv.setXY(i,uv.getX(i)*.5+(face%2)*.125,uv.getY(i)*.5+(face<2?.1:0))
+ m.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
+ m.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.58)
+ m.receiveShadow=true;m.renderOrder=-1.5
+ p.root.add(m)
+ return m
+}
+
+// Re-distribute the grid around the actual shoreline. The outer limits
+// and the wave function stay identical, including at the seaward horizon.
+function shelf55(){
+ const nx=58,nz=52,g=new T.PlaneGeometry(270,270,nx,nz),a=g.attributes.position
+ function offset(t,centre,min,max){
+  const u=Math.abs(t)
+  return centre+(t<0?min-centre:max-centre)*u*(.25+.75*u*u)
+ }
+ for(let i=0;i<a.count;i++){
+  const x=i%(nx+1),z=Math.floor(i/(nx+1))
+  a.setXYZ(i,offset((x-31)/(x<31?31:27),-19,-135,135),-.34,offset((z-34)/(z<34?34:18),82,-145,125))
+ }
+ return g
+}
+let shelfMesh55
+// One transparent pass for the street cast. Read the animated joints
+// after matrixWorld is current, before the renderer builds its draw list.
+const grounded55=[]
+let contactBatch55
+function footlights55(){
+ const plane=new T.PlaneGeometry(1,1)
+ const surface=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  vertexShader:`
+   varying vec2 local55;
+   varying float density55;
+   void main(){
+    local55=uv*2.-1.;
+    density55=instanceMatrix[2].y;
+    vec3 p=instanceMatrix[3].xyz+position.x*instanceMatrix[0].xyz+position.y*instanceMatrix[1].xyz;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,
+  fragmentShader:`
+   varying vec2 local55;
+   varying float density55;
+   void main(){
+    float falloff=max(0.,1.-dot(local55,local55));
+    gl_FragColor=vec4(.113,.066,.103,density55*falloff*falloff);
+   }`
+ })
+ const batch=new T.InstancedMesh(plane,surface,512)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ batch.frustumCulled=false;batch.visible=false;batch.count=0
+ batch.name='Sombras de contacto';batch.renderOrder=-1
+ scene.add(batch)
+ const data=batch.instanceMatrix.array
+ function patch(x,y,z,w,d,s,c,alpha){
+  if(alpha<.008||batch.count>=512)return
+  const k=batch.count++*16
+  data[k]=c*w;data[k+2]=-s*w
+  data[k+4]=-s*d;data[k+5]=0;data[k+6]=-c*d
+  data[k+9]=alpha;data[k+12]=x;data[k+13]=y;data[k+14]=z
+ }
+ function update(){
+  batch.count=0
+  if(!active50){batch.visible=false;return}
+  const len=Math.hypot(castX46,castZ46)||1,dx=castX46/len,dz=castZ46/len
+  for(const p of grounded55){
+   if(!p.root.visible)continue
+   const {x,z}=p.root.position,scale=p.root.scale.y
+   const base=p.skin50?.visible?p.skin50.userData.raise||0:0
+   const y=base?base+.006:.042
+   const near=(camera.position.x-x)**2+(camera.position.z-z)**2<144
+   const reach=scale*len
+   if(p.shade.visible){
+    // Soft cast shadow aligned with the sun, tight at the heel.
+    patch(x+dx*reach*.83,y,z+dz*reach*.83,.83*scale,2.78*reach,dx,dz,shadeMat.opacity*.92)
+    if(near)patch(x+dx*reach*1.68,y,z+dz*reach*1.68,.51*scale,.77*reach,dx,dz,shadeMat.opacity*.55)
+   }
+   if(!p.spot.visible)continue
+   const size=scale*p.spot.scale.x
+   patch(x,y,z,1.19*size,.87*size,0,1,near?.29:.5)
+   if(!near)continue
+   for(const foot of p.feet){
+    const m=foot.matrixWorld.elements
+    const height=Math.max(0,m[13]-.109*scale)
+    const f=Math.max(0,1-height*5.3)
+    const l=Math.hypot(m[8],m[10])||1
+    patch(m[12]+m[8]*.052,y,m[14]+m[10]*.052,(.38+height)*size,(.61+height)*size,m[8]/l,m[10]/l,.77*f)
+   }
+  }
+  batch.visible=batch.count>0
+  if(batch.visible){
+   batch.instanceMatrix.clearUpdateRanges()
+   batch.instanceMatrix.addUpdateRange(0,batch.count*16)
+   batch.instanceMatrix.needsUpdate=true
+  }
+ }
+ batch.userData.refresh=update
+ const prev=scene.onBeforeRender
+ scene.onBeforeRender=function(...args){prev.apply(this,args);update()}
+ return batch
+}
+function contacts55(p,on){
+ if(!on)return
+ if(!contactBatch55)contactBatch55=footlights55()
+ if(p.root.visible&&p.root.position.y<.1&&p.root.position.y>-.09&&grounded55.length<100){
+  p.spot.layers.disable(0);p.shade.layers.disable(0);grounded55.push(p)
  }
 }

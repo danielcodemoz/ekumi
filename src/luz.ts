@@ -1,3 +1,24 @@
+// Four depth samples, continuously blended as the sun moves across a texel.
+// Keep the engine's frustum, bias and fallback paths intact.
+function shadowFilter55(shader){
+ const tag='#include <shadowmap_pars_fragment>'
+ if(!shader.fragmentShader.includes(tag))return
+ const chunk=T.ShaderChunk.shadowmap_pars_fragment
+ const a=chunk.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )')
+ const b=chunk.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )',a)
+ if(a<0||b<a)return
+ shader.fragmentShader=shader.fragmentShader.replace(tag,chunk.slice(0,a)+`#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  vec2 inv55=1.0/shadowMapSize;
+  vec2 pixel55=shadowCoord.xy*shadowMapSize-.5;
+  vec2 uv55=(floor(pixel55)+.5)*inv55;
+  vec2 f55=fract(pixel55);
+  float z55=shadowCoord.z;
+  shadow=mix(
+    mix(texture2DCompare(shadowMap,uv55,z55),texture2DCompare(shadowMap,uv55+vec2(inv55.x,0.),z55),f55.x),
+    mix(texture2DCompare(shadowMap,uv55+vec2(0.,inv55.y),z55),texture2DCompare(shadowMap,uv55+inv55,z55),f55.x),f55.y);
+ `+chunk.slice(b))
+}
+
 // Optional visual study. Share a single tile between plaster, ground and cloud layers.
 
 function coastalNoise(){
@@ -154,6 +175,7 @@ function coastFinish(level){
  mat.customProgramCacheKey=()=> 'luz-'+level
  mat.onBeforeCompile=shader=>{
   if(!on)return
+  shadowFilter55(shader)
   shader.uniforms.roughTile=coastalTile;shader.uniforms.puddle=wet38
   shader.uniforms.duskLevel=eveningLight;shader.uniforms.morning50=sunriseLight
   shader.vertexShader='varying vec4 surf;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
