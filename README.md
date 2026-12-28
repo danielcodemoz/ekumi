@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.53 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.54 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.54 · Rostos da Beira
+
+Na Beira, em Médio e Alto, as personagens próximas têm quatro variantes de rosto, novos penteados e roupa com pormenores de capulana. A vendedora usa um lenço atado, tem um pulso articulado para acenar e segura a cesta com a outra mão. O motorista ganhou uma expressão própria. O protagonista usa a cor de roupa e o calçado escolhidos e leva uma mochila com um bolso bordado.
+
+O movimento da anca acompanha a passada e o pé de apoio compensa a inclinação do tronco. As expressões de fala e o piscar dos olhos partilham a textura existente. A mochila usa a articulação original e integra a mesma malha da personagem. O modo Leve mantém os modelos simplificados.
+
+[Ver a paragem da Beira em Full HD](https://ekumi.danielpro.dev/fotos.html#beira)
 
 ## 0.53 · Marés do Macúti
 
