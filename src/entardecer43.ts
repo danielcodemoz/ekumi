@@ -212,6 +212,7 @@ function vehicleLights43(x,z,yaw,scale,van,bike,brake,blink,night,body=true){
   lit43(pools43,x+az*(front+.4),.129,z-ax*(front+.4),yaw,1.84,1,1.93,0xff2816,night*wet38.value*.82)
 }
 function lights43(){
+ macuti50()
  glass43.count=pools43.count=0
  glass43.visible=pools43.visible=false
  if(!['play','phone','map','quick','settings','pause','streetChat','conduct','book'].includes(mode)||submerged||building)return

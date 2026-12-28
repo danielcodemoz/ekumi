@@ -91,7 +91,7 @@ let beiraWeather=null
 function beiraStreet(){
  const lime=0xfff1d8,blue=0x287182,ink=0x1b3944,coral=0xd53b26,steel=0x557780
  b(9,-.89,82,49,1.78,58,0xe6bc84)
- b(0,.015,83,5.6,.04,38,0x807f76)
+ b(0,.015,83,5.6,.04,38,0x625a5a)
  for(let k=-1;k<2;k+=2){
   b(k*3,.044,83,.42,.09,38,lime)
   for(let i=0;i<19;i++)b(k*3,.099,66+i*2,.43,.04,1,ink)
@@ -127,21 +127,7 @@ function beiraStreet(){
  b(-14,1.3,72,6,2.6,4,lime);b(-14,2.7,72,6.6,.31,4.6,coral);wall(-14,72,6,4)
  for(let k=0;k<2;k++)b(-10.98,1.36,71.12+k*1.73,.09,1.24,1.12,blue)
  wall(X,Z,2.98,2.94,11)
- for(let j=0;j<6;j++){
-  const w=3-j*.18
-  b(X,1+j*1.75,Z,w,1.76,w,j%2?coral:lime)
-  b(X,1+j*1.75,Z+w/2,.44,.72,.09,ink)
- }
- b(X,10.64,Z,3.4,.37,3.4,lime);b(X,11.46,Z,1.8,1.54,1.8,ink)
- for(let s of [-1,1]){
-  b(X,11.78,Z+s*.91,1.55,.63,.06,gold);b(X+s*.91,11.78,Z,.06,.63,1.55,gold)
-  for(let i=-3;i<=3;i++){
-   b(X+i*.5,11.15,Z+s*1.53,.065,.76,.07,coral);b(X+s*1.53,11.15,Z+i*.5,.07,.76,.065,coral)
-  }
-  b(X,11.53,Z+s*1.53,3.16,.08,.09,coral);b(X+s*1.53,11.53,Z,.09,.08,3.16,coral)
- }
- for(let j=0;j<4;j++)b(X,12.34+j*.2,Z,2.28-j*.5,.23,2.28-j*.5,coral)
- b(X,13.44,Z,.08,1.47,.08,ink)
+ const trees50=[]
  b(-38,-.43,82,45,.38,70,0x23898e)
  for(let i=0;i<95;i++)b(-16-rnd()*22,-.22,62+rnd()*44,.12,.06,.5+rnd()*2,0x89d7c9)
  for(let j=-6;j<=6;j++){
@@ -160,7 +146,7 @@ function beiraStreet(){
    if(j%4)continue
    for(const k of [-1,1])b(u+.22*k,.58,z,.1,1,.14,wood,0,k*.51)
    b(u,1.21,z,.18,1.23,.16,wood)
-   for(let t=0;t<5;t++)b(u+sin(t)*.54,1.72+rnd()*.67,z+cos(t)*.58,1.06,.95,1.09,pick([0x1e7953,0x6b9f44,0x3f8039]))
+   for(let t=0;t<5;t++)trees50.push([u+sin(t)*.54,1.72+rnd()*.67,z+cos(t)*.58,pick([0x1e7953,0x6b9f44,0x3f8039])])
   }
   for(let j=-2;j<=2;j++)b(s*2.6,.59,83+j*.77,.12,1.12,.13,lime)
   b(s*2.6,1.1,83,.18,.16,3.5,teal)
@@ -202,10 +188,11 @@ function beiraStreet(){
  for(const [x,z] of [[-6,72],[13,74],[-13,87],[-12,96],[11,99],[-6,100]])palm(x,z,4.5+rnd()*2)
  for(let j=0;j<56;j++)b(rnd()*24-12,.06,68+rnd()*32,.36+rnd(),.016,.23,0x97aa9d)
  const stage=bayStage()
+ shore50(trees50)
  refreshStreetSigns();flush()
  const lamp=group(scene,X,11.83,Z)
  b(0,0,1.02,.5,.51,.41,0xfff3ba);flush(lamp,mat,false)
- const rain=group()
+ const rain=group();rain.visible=false
  for(let j=0;j<390;j++)b(rnd()*31-15,rnd()*11,69+rnd()*32,.017,.36,.017,0xc4e0e6,0,.16)
  flush(rain,mat,false)
  beiraWeather={rain,lamp,...stage}

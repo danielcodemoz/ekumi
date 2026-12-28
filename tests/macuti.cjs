@@ -1,0 +1,73 @@
+const assert=require('node:assert/strict'),fs=require('fs'),path=require('path')
+const THREE=require('../dist/three.min.js')
+const noop=()=>{}
+const canvas=new Proxy({measureText:x=>({width:x.length*11})},{get:(o,k)=>o[k]||noop})
+const element=()=>({getContext:()=>canvas,classList:{remove:noop,toggle:noop},style:{},dataset:{},addEventListener:noop})
+const elements={ui:element(),importer:element(),note:element()}
+const document={createElement:element,body:{prepend:noop},getElementById:id=>elements[id],documentElement:{},querySelector:()=>null,addEventListener:noop}
+const memory=new Map()
+const window={},innerWidth=1140,innerHeight=680,matchMedia=()=>({matches:true}),addEventListener=noop,location={protocol:'file:'},localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}
+THREE.WebGLRenderer=class{constructor(){this.shadowMap={};this.domElement=element();this.render=this.setPixelRatio=this.setSize=noop}}
+const code=fs.readFileSync(path.join(__dirname,'../dist/game.js'),'utf8').split("load().then(")[0]
+const setInterval=(fn,ms,...args)=>globalThis.setInterval(fn,ms,...args).unref()
+const scenarios=async()=>{
+sound=false;localFallback=true;act('new');act('begin');click('play')
+function click(name){assert(ui.innerHTML.includes('data-act="'+name+'"'),mode+' lacks '+name);act(name);assert(valid(game),JSON.stringify(game))}
+
+game=fresh();show('play');park()
+const route=[16,23,16,0,16,4]
+let lastScene,activeCount=0
+for(const city of route){
+ travel(city);layoutFleet();show('play');game.first=true
+ if(city!==16){
+  lights43();assert(!active50);assert.equal(remote50.length,0)
+  for(const p of [...cast40,...cityPeople])assert(!p.skin50?.visible)
+  continue
+ }
+ const v=traffic.find(v=>v.bus40),bus=v.bus40,stop=bus.stops[1]
+ const seller=corners40.find(c=>c.seller&&c.x>3)
+ assert(seller&&free(seller.x,seller.z));assert(stop)
+ const [x,z]=roadPose(v.path,stop.s)
+ game.x=x+3.06;game.z=z+5.48;game.seconds=10.2
+ camera.position.set(game.x,1.48,game.z);camera.lookAt(x+.58,1.21,z)
+ camera.updateMatrixWorld()
+ v.s=stop.s;v.speed=0;bus.next=stop
+ bus.boarding=.8;bus.unload=true;bus.signalled=false
+ for(const level of [2,1,0,2]){
+  quality=level;fit();streetCycle(.016);footTraffic(.016);streetLife40(.016);lights43()
+  scene.updateMatrixWorld(true)
+  assert.equal(!!active50,level>0)
+  const p=seller.p,m=p.skin50
+  assert.equal(m.visible,level>0);assert.equal(p.tray40.visible,true)
+  assert.equal(cityFleet[0].skin50.visible,level>0)
+  assert(p.old50.every(o=>o.visible===(level===0)))
+  for(const a of m.geometry.attributes.position.array)assert(Number.isFinite(a))
+  m.skeleton.update()
+  assert(m.skeleton.boneMatrices.every(Number.isFinite))
+  assert(m.skeleton.bones.includes(p.elbows[0]))
+  assert(bus.door.parent===v.model&&bus.opening.visible)
+  if(!level)assert.equal(remote50.length,0)
+ }
+ for(const mesh of remote50)assert.equal(mesh.layers.mask,0)
+ renderBudget=1;slowWindows=fastWindows=budgetTime=frameCount=0
+ for(let i=0;i<150;i++)paceLight(24)
+ assert.equal(renderBudget,.92)
+ for(let i=0;i<150;i++)paceLight(24)
+ assert.equal(renderBudget,.92)
+ for(let i=0;i<960;i++)paceLight(15)
+ assert.equal(renderBudget,1)
+ const states=remote50.slice()
+ assert(states.length>0)
+ assert(valid(game))
+ let count=0;scene.traverse(o=>{if(o.isSkinnedMesh)count++})
+ if(lastScene!==undefined)assert.equal(count,lastScene)
+ lastScene=count;activeCount++
+ macuti50(true)
+ assert(states.every(o=>o.layers.mask===1))
+ assert.equal(ocean.geometry,seaFine)
+ lights43()
+}
+assert.equal(activeCount,3)
+console.log('PASS Macuti rig, seller and boarding, quality fallback, scene reuse and layer restoration')
+}
+eval(code+'\n;('+scenarios.toString()+')()').catch(e=>{console.error(e.stack);process.exitCode=1})

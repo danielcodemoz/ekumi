@@ -52,11 +52,13 @@ function loadRegion(){
    if(!obj.userData.north)continue
    obj.traverse(m=>{
     if(m.isInstancedMesh)m.dispose()
+    else if(m.isSkinnedMesh){m.skeleton.dispose();m.geometry.dispose()}
     else if(m.isMesh){m.geometry.dispose();if(m.material!==shadeMat&&m.material!==print39){m.material.map?.dispose();m.material.dispose()}}
    })
    scene.remove(obj)
   }
  }
+ if(loadedCity===16)macuti50(true)
  loadedCity=id;loadedChapter=nextChapter
  if(id<5)return
  northBase=blockers.length;northCast=people.length;castStart=scene.children.length
