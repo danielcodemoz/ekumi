@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.51 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.52 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.52 · Varandas da Beira
+
+Em Médio ou Alto, a Rádio Chiveve ganhou portadas, colunas, azulejos e uma varanda lateral que prolonga o espaço dos músicos. A calçada acompanha a marginal com um desenho de ondas. Na estação, as janelas apanham a luz ao entardecer. O chapa da Baixa tem bagagem no tejadilho, novos vidros, aros e faróis. A carrinha da rádio também foi remodelada.
+
+A nova fachada, a calçada, os vidros da estação e os pormenores da carrinha usam uma textura e uma só malha. Desenhar as personagens próximas e o chapa antes do cenário reduz o trabalho nas superfícies ocultas. A opção Leve dispensa esta malha e mantém os veículos simples. O formato das gravações e as outras 23 zonas não mudaram.
+
+A [galeria](https://ekumi.danielpro.dev/fotos.html#beira) mostra a rua a partir da passadeira. Os testes `node tests/macuti.cjs` e `node tests/galeria.cjs` verificam a geometria, as mudanças de qualidade e de zona e a exportação das quatro vistas.
 
 ## 0.51 · Cores do Chiveve
 

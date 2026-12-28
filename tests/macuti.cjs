@@ -37,6 +37,11 @@ for(const city of route){
   quality=level;fit();streetCycle(.016);footTraffic(.016);streetLife40(.016);lights43()
   scene.updateMatrixWorld(true)
   assert.equal(!!active50,level>0);assert.equal(foliage51.visible,level>0)
+  const street=foliage51.getObjectByName('Varandas da Beira')
+  assert(street&&street.material.map)
+  const attrs=street.geometry.attributes
+  assert.equal(attrs.uv.count,attrs.position.count)
+  for(const name of ['position','normal','uv'])assert(attrs[name].array.every(Number.isFinite))
   const p=seller.p,m=p.skin50
   assert.equal(m.visible,level>0);assert.equal(p.tray40.visible,true)
   assert.equal(cityFleet[0].skin50.visible,level>0)

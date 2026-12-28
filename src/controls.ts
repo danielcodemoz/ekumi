@@ -498,7 +498,7 @@ function frame(ms){
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){
- const [a,leg,time,side,front,high,aim,skyTime,wet]=shot
+ const [a,leg,time,side,front,high,aim,skyTime,wet,target=.58,eye=1.22]=shot
  look43=0;game.dayMinute=skyTime;climate38=wet?2:1
  travel(a);layoutFleet();show('play');setDistrictLight()
  const van=traffic.find(v=>v.bus40)
@@ -510,7 +510,7 @@ function photograph49(shot){
  game.seconds=10.2
  camera.position.set(game.x,high,game.z)
  camera.aspect=16/9;camera.fov=aim;camera.near=.07
- camera.lookAt(x+q.ax*.58,1.22,z+q.az*.58)
+ camera.lookAt(x+q.ax*target,eye,z+q.az*target)
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
  renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  renderer.shadowMap.enabled=true;renderer.shadowMap.needsUpdate=true
@@ -530,7 +530,7 @@ function photograph49(shot){
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [16,1,-1.48,2.28,5.67,1.31,58,1045,2],
+  [16,1,-1.25,-2.1,7.45,1.78,61,1046,2,3.48,3.23],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
