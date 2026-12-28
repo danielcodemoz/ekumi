@@ -357,6 +357,8 @@ function avatar(style,role=''){
    pack.position.z=-.01-.017*mix*(1+cos(phase*2))-.033*air
    pack.rotation.z=.025*sin(phase-.68)*mix
   }
+  const close=body.userData.styled50
+  const sway=close?idle*(1-air)*sin(clock*1.17+shirt*2+skin):0
   let rise=sin(phase)**2
   body.position.y=(rise-.68)*(.064+.055*run)*mix+.006*cos(clock*2.8)*(1-mix)
   body.position.x=.029*sin(phase)*mix
@@ -364,18 +366,45 @@ function avatar(style,role=''){
   body.rotation.y=.095*cos(phase)*mix
   body.rotation.x=(.055+.093*run)*mix+.08*air+.135*land
   body.rotation.z-=.105*torque
+  if(close){
+   body.position.x+=.024*sway
+   body.rotation.z+=.019*sway
+   body.rotation.y+=.036*sway+.028*sin(phase-.4)*mix
+  }
   head.rotation.z=-.46*body.rotation.z+.018*breath
   head.position.y=1.525+.005*breath
   head.rotation.y=-body.rotation.y*.81+.21*torque+.07*sin(clock*1.6)*(1-mix)
   head.rotation.x=-body.rotation.x*.8+.016*cos(clock*2.8)-.026*rise*mix-.04*land
+  if(close){
+   head.rotation.y+=.092*sin(clock*.81+hair*1.7)*idle
+   head.rotation.x+=(talk?.033*sin(clock*6.1):.012*sway)-.012*mix*cos(phase*2-.7)
+  }
   for(let i=0;i<2;i++){
    let side=i?1:-1,cycle=phase+i*pi,swing=Math.max(0,-sin(cycle)),drive=cos(cycle)
    const bend=(.09+.13*Math.max(0,sin(cycle))+swing*(.77+.63*run))*mix+air*(i?.38:.86)+land*.73
-   const hip=-(.54+.23*run)*drive*mix-bend*.52+side*.46*air
+   // Match the stance to the distance covered by the step clock. Ease
+   // the ends of the arc at heel strike and toe off.
+   const support=close?Math.asin(.95*drive)/1.25324:drive
+   const stride=close?(.68+.22*run)*support:(.54+.23*run)*drive
+   const hip=-stride*mix-bend*.52+side*.46*air
    legs[i].rotation.z=side*.034-.026*sin(phase)*mix;feet[i].rotation.y=side*.075;legs[i].rotation.x=hip;knees[i].rotation.x=bend
    feet[i].rotation.x=-(hip+bend)*(.92-.49*swing)+.23*swing*mix
    const extension=.37*(cos(hip)+cos(hip+bend))
    legs[i].position.y=.1+extension-body.position.y+(swing*(.103+.126*run)*mix+air*.18)
+   if(close){
+    // Counter the body's tilt so the planted sole stays flat.
+    const lean=body.rotation.x,roll=body.rotation.z
+    legs[i].rotation.z-=roll
+    legs[i].rotation.x-=lean
+    legs[i].position.y-=side*.119*roll
+    legs[i].position.z=-legs[i].position.y*sin(lean)
+    legs[i].position.x=side*.119-.012*sway
+    feet[i].rotation.z=-side*.034+.026*sin(phase)*mix
+   }else{
+    legs[i].position.z=0
+    legs[i].position.x=side*.119
+    feet[i].rotation.z=0
+   }
    arms[i].position.y=1.36+.008*breath+.012*side*mix*cos(phase)
    arms[i].rotation.x=-.34*land+cos(cycle-.18)*mix*(.39+.34*run)+.13*mix+.08*side*sin(clock*2.1)*(1-mix)
    arms[i].rotation.z=side*(.08+.035*mix+.44*air+.21*land+.025*breath)
@@ -387,7 +416,7 @@ function avatar(style,role=''){
  const spot=contactPatch38(root,1.24,1.04)
  const shade=new T.Mesh(new T.PlaneGeometry(2.4,2.4),shadeMat)
  shade.rotation.x=-pi/2;shade.position.y=.021;scene.add(shade)
- return {style50:{model,hair,skin,shirt},knees,feet,pack50:pack,root,body,pose,express,arms,elbows,head,legs,spot,shade,role,base:0}
+ return {style50:{model,hair,skin,shirt,fabric,shoe:style.shoes?laces[style.shoes]:white},knees,feet,pack50:pack,root,body,pose,express,arms,elbows,head,legs,spot,shade,role,base:0}
 }
 let people=[]
 function resident(x,z,skin,hair,shirt,model,role,yaw=0){

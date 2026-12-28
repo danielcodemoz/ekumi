@@ -72,6 +72,10 @@ for(const city of route){
   if(!level)assert.equal(remote50.length,0)
   else{
    const {start,count}=m.geometry.userData.portrait,uv=m.geometry.attributes.uv
+   assert(m.skeleton.bones.includes(p.wave54))
+   assert.equal(p.wave54.parent,p.elbows[1])
+   assert.equal(m.geometry.userData.face54,0)
+   assert(m.geometry.attributes.skinIndex.array.every(i=>i<m.skeleton.bones.length))
    const expr=p.head.userData.speak51
    assert(count>0&&start+count<=uv.count)
    expr(.07,false);const u=uv.getX(start)
@@ -99,6 +103,39 @@ for(const city of route){
  assert.equal(renderBudget,.92)
  for(let i=0;i<960;i++)paceLight(15)
  assert.equal(renderBudget,1)
+ // Exercise the follow camera rig through a full stride and a quality switch.
+ hero.root.visible=true;hero.root.position.copy(camera.position);hero.root.position.y=0
+ pedestrian50(hero,true)
+ const mesh54=hero.skin50
+ assert(mesh54.visible&&mesh54.skeleton.bones.includes(hero.pack50))
+ const cuts=new Set()
+ for(let h=0;h<4;h++){
+  const probe=avatar({skin:h,shirt:h,hair:h,model:h%2},'visitor')
+  const rig=figure50(probe)
+  cuts.add(rig.geometry.userData.face54)
+  const uv=rig.geometry.attributes.uv,{start,count}=rig.geometry.userData.portrait
+  for(const t of [0,.07,.31,1.4,3.7]){
+   probe.head.userData.speak51(t,true)
+   for(let j=start;j<start+count;j++){
+    assert(uv.getX(j)>=0&&uv.getX(j)<=1)
+    assert(uv.getY(j)>0&&uv.getY(j)<.197)
+   }
+  }
+  scene.remove(probe.root,probe.shade)
+ }
+ assert(cuts.size>=2)
+ for(let k=0;k<48;k++){
+  const phase=k*Math.PI/24
+  hero.pose(phase,1,0,0,phase)
+  hero.root.updateMatrixWorld(true);mesh54.skeleton.update()
+  assert(mesh54.skeleton.boneMatrices.every(Number.isFinite))
+  const planted=hero.feet[k<24?0:1].getWorldPosition(new THREE.Vector3())
+  assert(Math.abs(planted.y-.1055)<.025,'stance '+planted.y)
+ }
+ pedestrian50(hero,false);hero.pose(0,0)
+ assert(!mesh54.visible&&hero.old50.every(o=>o.visible))
+ assert.equal(hero.legs[0].position.z,0)
+ hero.root.visible=false
  const states=remote50.slice()
  assert(states.length>0)
  assert(valid(game))
@@ -111,6 +148,6 @@ for(const city of route){
  lights43()
 }
 assert.equal(activeCount,3)
-console.log('PASS Macuti rig, seller and boarding, quality fallback, scene reuse and layer restoration')
+console.log('PASS Macuti portraits, wrist, backpack, planted feet, rig, seller and boarding, quality fallback, scene reuse and layer restoration')
 }
 eval(code+'\n;('+scenarios.toString()+')()').catch(e=>{console.error(e.stack);process.exitCode=1})
