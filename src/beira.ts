@@ -311,6 +311,7 @@ function pavement53(){
  const material=new T.MeshLambertMaterial({map})
  const coach={value:new T.Vector4(0,-300,1,0)}
  material.onBeforeCompile=s=>{
+  shadowFilter55(s)
   Object.assign(s.uniforms,{noise53:coastalTile,dark53:eveningLight,bright53:sunriseLight,rain53:storm38,wet53:wet38,clock53:wind38,coach53:coach})
   s.fragmentShader='uniform sampler2D noise53; uniform float dark53,bright53,rain53,wet53,clock53; uniform vec4 coach53;\n'+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>

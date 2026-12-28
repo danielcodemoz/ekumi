@@ -46,6 +46,18 @@ for(const city of route){
   assert.equal(oceanMat.fragmentShader.includes('float surf=min(coast,hull)'),level>0)
   assert(beiraWeather.hull.geometry.attributes.position.array.every(Number.isFinite))
   if(level){
+   contactBatch55.userData.refresh()
+   const batch=contactBatch55
+   assert(batch.visible&&batch.count>0&&batch.count<=batch.instanceMatrix.count)
+   assert(batch.instanceMatrix.array.slice(0,batch.count*16).every(Number.isFinite))
+   assert(grounded55.includes(seller.p)&&!seller.p.spot.layers.isEnabled(0))
+   assert.equal(ocean.geometry,shelfMesh55)
+   assert(shelfMesh55.index.count<seaMedium.index.count)
+   assert(shelfMesh55.attributes.position.array.every(Number.isFinite))
+   assert([...cityPeople,...people].some(p=>p.far55?.visible&&!p.body.visible))
+   const check={fragmentShader:'#include <shadowmap_pars_fragment>'}
+   shadowFilter55(check)
+   assert(check.fragmentShader.includes('vec2 pixel55'))
    const centre53=beiraWeather.street.userData.coach.value
    assert(centre53.toArray().every(Number.isFinite))
    assert(centre53.y>0)
@@ -61,6 +73,9 @@ for(const city of route){
   assert.equal(attrs.uv.count,attrs.position.count)
   for(const name of ['position','normal','uv'])assert(attrs[name].array.every(Number.isFinite))
   const p=seller.p,m=p.skin50
+  const finish=m.geometry.attributes.finish55
+  assert(finish.normalized&&finish.count===m.geometry.attributes.position.count)
+  if(!level)assert(!contactBatch55.visible&&!grounded55.length&&p.spot.layers.isEnabled(0))
   assert.equal(m.visible,level>0);assert.equal(p.tray40.visible,true)
   assert.equal(cityFleet[0].skin50.visible,level>0)
   assert(p.old50.every(o=>o.visible===(level===0)))
@@ -143,6 +158,7 @@ for(const city of route){
  if(lastScene!==undefined)assert.equal(count,lastScene)
  lastScene=count;activeCount++
  macuti50(true)
+ assert(!contactBatch55.visible&&!grounded55.length)
  assert(states.every(o=>o.layers.mask===1))
  assert.equal(ocean.geometry,seaFine)
  lights43()

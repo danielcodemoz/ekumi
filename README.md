@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.54 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.55 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.55 · Luz da Beira
+
+Em Médio e Alto, a iluminação das personagens na Beira acompanha a hora e a chuva. A pele, os tecidos e os adornos têm respostas próprias à luz. O relevo visual da trama usa a textura partilhada. As sombras junto aos pés seguem a passada e perdem intensidade quando o calcanhar sobe.
+
+As sombras de contacto dos peões são desenhadas em conjunto. Os transeuntes distantes usam modelos animados mais simples e a malha do mar concentra os detalhes perto da costa. Nos materiais que usam o novo filtro de sombras, quatro amostras de profundidade interpoladas reduzem o trabalho por píxel. O modo Leve mantém as personagens tradicionais.
 
 ## 0.54 · Rostos da Beira
 
