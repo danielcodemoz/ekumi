@@ -488,7 +488,7 @@ function horizon50(on){
   return
  }
  for(const m of scene.children){
-  if(!m.isInstancedMesh||m.material!==mat||m.userData.north||m.count<100||m.layers.mask!==1||m.instanceMatrix.usage!==T.StaticDrawUsage)continue
+  if(!m.isInstancedMesh||m.userData.north||(m.material!==leaf38&&(m.material!==mat||m.count<100))||m.layers.mask!==1||m.instanceMatrix.usage!==T.StaticDrawUsage)continue
   if(!m.boundingBox)m.computeBoundingBox()
   const {min,max}=m.boundingBox
   if(max.z<30||max.x< -35||min.x>40){m.layers.disable(0);remote50.push(m)}
@@ -497,6 +497,8 @@ function horizon50(on){
 let active50=false,foliage51=null
 function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
+ if(active50&&!on&&game?.area===16&&beiraWeather)setDistrictLight()
+ tideLight53(on)
  if(foliage51)foliage51.visible=on
  if(!on&&!active50)return
  if(active50!==on)horizon50(on)

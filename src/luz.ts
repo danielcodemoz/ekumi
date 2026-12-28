@@ -65,14 +65,90 @@ const highWater=bareWater
   gl_FragColor=vec4(mix(col,nocturne,twilight),1.);`)
 Object.assign(sky.material.uniforms,{coastTile:coastalTile,shower:storm38})
 Object.assign(oceanMat.uniforms,{twilight:eveningLight,daylight:sunriseLight})
+
+// The same ocean grid handles the surf. Short waves use two moving samples
+// of the coastal noise field, with no mirrored scene or reflection buffer.
+const sky53=highSky.replace('varying vec3 ray;', 'uniform float district53; varying vec3 ray;')
+ .replace('vec2 p=vec2',`
+   if(district53>.5){
+    float rim=smoothstep(.54,.82,density)*(1.-smoothstep(.82,1.04,density));
+    vec3 sunward=normalize(vec3(mix(-.464,.464,dawn),.14+.085*dawn,-.886));
+    float halo=max(0.,dot(n,sunward));
+    float belt=exp(-6.*abs(h-.085));
+    float peak=pow(halo,11.);
+    vec3 warmLight=mix(vec3(1.,.41,.105),vec3(1.,.79,.47),dawn);
+    vec3 tint=mix(vec3(.31,.225,.54),vec3(.023,.33,.66),dawn);
+    col=mix(col,tint,.36*smoothstep(.18,.67,h)*(1.-.72*shade));
+    col+=warmLight*peak*(.34*rim+.167*belt)*(1.-.83*shower);
+    col=mix(col,vec3(.95,.71,.61),.34*belt*(1.-dawn)*(1.-peak));
+    col=mix(col,vec3(.155,.229,.351),shower*.47*shade);
+   }
+   vec2 p=vec2`)
+ .replace('gl_FragColor=vec4(col,1.);',`
+   if(district53>.5){
+    float glow=exp(-9.*abs(h));
+    col+=vec3(.163,.087,.052)*glow*night;
+    col=mix(col,vec3(.085,.115,.205)+noise.x*.115,night*shower*.48);
+   }
+   gl_FragColor=vec4(col,1.);`)
+const water53=highWater.replace('varying vec3 pos;', 'uniform float district53,storm53;uniform sampler2D surface53;varying vec3 pos;')
+ .replace('float edge=min',`
+  if(district53>.5){
+   vec2 diff=p-cameraPosition.xz;
+   vec2 look=diff/max(.001,length(diff));
+   vec2 wind=vec2(.026,-.011)*clock;
+   vec3 a=texture2D(surface53,p*vec2(.094,.247)+wind).rgb-.5;
+   vec3 b=texture2D(surface53,p*vec2(.163,.473)-wind*.83).rgb-.5;
+   float chop=a.r+.49*b.r+.26*a.b;
+   float coast=-15.5-p.x;
+   vec2 h=p-vec2(-23.,82.);
+   vec2 ship=vec2(dot(h,vec2(.834,.552)),dot(h,vec2(-.552,.834)));
+   float hull=length(vec2(ship.x*.262,ship.y))-1.33;
+   float surf=min(coast,hull);
+   float depth=smoothstep(.0,14.,coast+3.1*chop);
+   float fade=smoothstep(14.,70.,d);
+   float glancing=1.-clamp(abs(cameraPosition.y-pos.y)/max(d,.01),0.,1.);
+   vec3 water=mix(vec3(.064,.644,.611),vec3(.027,.24,.408),depth);
+   float evening=(1.-daylight)*(1.-twilight);
+   vec3 haze=mix(vec3(1.,.573,.432),vec3(.59,.794,.916),daylight);
+   float lobe=max(0.,dot(look,normalize(vec2(mix(-.464,.464,daylight),-.886))));
+   float moon=max(0.,dot(look,vec2(.346,-.938)));
+   float warm=pow(lobe,8.);
+   float horizon=glancing*glancing;
+   float stripe=sin(4.6*p.x-1.7*p.y+clock*1.86+9.*chop);
+   float sparks=smoothstep(.155,.42,chop+.135*stripe+.24*b.b);
+   water+=vec3(.15,.248,.23)*(chop+.34*stripe)*(1.-fade);
+   water=mix(water,haze,(.195+.22*warm+.31*fade)*horizon);
+   water=mix(water,vec3(.121,.161,.285)+vec3(.08,.168,.166)*chop,twilight);
+   water=mix(water,vec3(.16,.276,.367)+chop*.22,storm53*.48);
+   water+=vec3(.949,.469,.155)*evening*warm*(.205+.33*chop);
+   float path=pow(lobe,36.)*(.096+.76*sparks)*(1.-twilight);
+   water+=mix(vec3(1.,.69,.255),vec3(.89,.976,1.),daylight)*path;
+   water+=vec3(.47,.64,.89)*pow(moon,37.)*(.21+.82*sparks)*twilight;
+   water+=vec3(.67,.91,.91)*sparks*(.143+.17*a.g)*(1.-twilight);
+   float reflection=(1.-smoothstep(.32,1.64,abs(ship.y-.32+chop*1.2)))*(1.-smoothstep(4.,6.2,abs(ship.x)));
+   water=mix(water,vec3(.136,.143,.195)+vec3(.18,.07,.02)*a.r,reflection*.81);
+   float wave=surf*4.1-clock*2.34+chop*3.;
+   float lace=1.-smoothstep(.035,.34,abs(surf-.43-.22*sin(clock*1.72+p.y*.82)-.61*chop));
+   float foam=smoothstep(.75,1.17,sin(wave)+.34*b.b+.61*a.b)*(1.-smoothstep(.0,3.5,surf));
+   vec3 ivory=mix(vec3(.89,.998,.933),vec3(.377,.518,.686),twilight);
+   water=mix(water,ivory,clamp(lace*.84+foam*.65+.14*b.b,0.,1.));
+   water=mix(water,mix(haze,vec3(.23,.225,.35),twilight),smoothstep(30.,104.,d)*.92);
+   gl_FragColor=vec4(water,1.);
+   return;
+  }
+  float edge=min`)
+Object.assign(sky.material.uniforms,{district53:bay53})
+Object.assign(oceanMat.uniforms,{district53:bay53,storm53:storm38,surface53:coastalTile})
+
 let coastLevel=-1
 function coastFinish(level){
  if(level===coastLevel)return
  coastLevel=level;renderBudget=1;frameCount=budgetTime=fastWindows=slowWindows=0
  const on=level>0
  sky.renderOrder=1000;ocean.renderOrder=900
- sky.material.fragmentShader=on?highSky:bareSky
- oceanMat.fragmentShader=on?highWater:bareWater
+ sky.material.fragmentShader=on?sky53:bareSky
+ oceanMat.fragmentShader=on?water53:bareWater
  sky.material.needsUpdate=oceanMat.needsUpdate=true
  if(coralClouds)coralClouds.visible=!on
  mat.customProgramCacheKey=()=> 'luz-'+level
