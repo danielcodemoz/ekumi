@@ -218,6 +218,7 @@ function lights43(){
  if(!['play','phone','map','quick','settings','pause','streetChat','conduct','book'].includes(mode)||submerged||building)return
  const g=game,night=sky.material.uniforms.night.value,far=quality===0?625:2025
  if(night>.04)publicLight43(night,far)
+ if(active50)chiveve51(night)
  for(const v of traffic){
   if(!v.model.visible||(v.x-g.x)**2+(v.z-g.z)**2>far)continue
   if(night<.04&&!v.brake43&&!v.blink43)continue
@@ -226,5 +227,39 @@ function lights43(){
  if(riding&&motor>=2)vehicleLights43(g.x,g.z,pi-g.yaw,1,false,motor===2,braking(),0,night,!g.first)
  for(const m of [glass43,pools43])if(m.count){
   m.visible=true;m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+ }
+}
+
+// Existing batches supply the lit panes and soft reflections. Anchors
+// follow the minibus so the reflections move with the lamps.
+function chiveve51(night){
+ const dusk=(1-sunriseLight.value)*(.32+.68*night)
+ const wet=wet38.value
+ for(let j=0;j<3;j++){
+  const z=85.67+j*1.33
+  if(j!==1)for(const side of [-1,1]){
+   lit43(glass43,4.402,1.49,z+.235*side,pi/2,.424,1.12,.011,0xffbb62,dusk*.76)
+   lit43(glass43,4.403,2.427,z+.235*side,pi/2,.424,.46,.012,0xffdc91,dusk*.95)
+  }
+  lit43(pools43,3.85,.053,z,0,2.38,1,2.19,0xff9127,dusk*.83)
+ }
+ for(let j=0;j<5;j++){
+  const x=5.7+1.45*j
+  if(j!==2)lit43(glass43,x,1.77,89.174,0,1.07,1.95,.014,0xffc06b,dusk*(j%2?.68:.44))
+  lit43(pools43,x,.119,89.91,0,2.65,1,3.45,0xff9a3c,dusk)
+  if(wet>.03)lit43(pools43,x,.121,91.28,0,.79,1,4.8,0xffb354,dusk*wet*.62)
+ }
+ for(const van of traffic){
+  if(!van.bus40||!van.model.visible)continue
+  const ax=cos(van.yaw),az=-sin(van.yaw)
+  const s=van.model.scale.x
+  for(const side of [-1,1]){
+   const x=van.x+s*(side*.529*ax-1.779*az),z=van.z+s*(side*.529*az+1.779*ax)
+   if(night<.1)lit43(glass43,x,.07+.806*s,z,van.yaw,.204,.105,.01,0xffdb84,dusk*3.75)
+   if(wet>.035){
+    lit43(pools43,x-az*.72,.091,z+ax*.72,van.yaw,.58,1,3.47,0xff932c,dusk*wet*2.46)
+    lit43(pools43,x-az*.67,.092,z+ax*.67,van.yaw,.194,1,2.46,0xffdc85,dusk*wet*2.1)
+   }
+  }
  }
 }

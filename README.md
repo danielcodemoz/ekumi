@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.50 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.51 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.51 · Cores do Chiveve
+
+Na Beira, aproxima-te da vendedora à porta da rádio com os gráficos em Médio ou Alto. Os rostos pestanejam e a boca acompanha a fala. A capulana, o cesto de fruta e os dedos acompanham os gestos. Em primeira pessoa, vê as mãos e o relógio e experimenta equipar uma ferramenta.
+
+A folhagem da margem e as buganvílias partilham uma textura e uma geometria. Ao anoitecer acendem-se as janelas da rádio. Com o piso molhado, os reflexos seguem os faróis do chapa. O modo Leve dispensa a camada de folhas e os modelos de proximidade. As restantes 23 zonas e o formato das gravações mantêm-se.
+
+O teste `node tests/macuti.cjs` percorre os níveis de qualidade, troca de zonas, verifica os estados dos rostos, as mãos e ferramentas, a porta do chapa e o ajuste de resolução.
 
 ## 0.50 · Luz do Macúti
 

@@ -36,7 +36,7 @@ for(const city of route){
  for(const level of [2,1,0,2]){
   quality=level;fit();streetCycle(.016);footTraffic(.016);streetLife40(.016);lights43()
   scene.updateMatrixWorld(true)
-  assert.equal(!!active50,level>0)
+  assert.equal(!!active50,level>0);assert.equal(foliage51.visible,level>0)
   const p=seller.p,m=p.skin50
   assert.equal(m.visible,level>0);assert.equal(p.tray40.visible,true)
   assert.equal(cityFleet[0].skin50.visible,level>0)
@@ -47,6 +47,26 @@ for(const city of route){
   assert(m.skeleton.bones.includes(p.elbows[0]))
   assert(bus.door.parent===v.model&&bus.opening.visible)
   if(!level)assert.equal(remote50.length,0)
+  else{
+   const {start,count}=m.geometry.userData.portrait,uv=m.geometry.attributes.uv
+   const expr=p.head.userData.speak51
+   assert(count>0&&start+count<=uv.count)
+   expr(.07,false);const u=uv.getX(start)
+   expr(.07,true);assert(Math.abs(uv.getX(start)-u-.5)<.001)
+   expr(.07,false);assert(Math.abs(uv.getX(start)-u)<.001)
+   const states=new Set()
+   for(let j=0;j<150;j++){
+    expr(j*.045,false);states.add(Math.round(uv.getX(start)*4))
+   }
+   assert.equal(states.size,2);assert(uv.array.every(Number.isFinite))
+  }
+  for(const tool of [0,1,2,0]){
+   game.tool=tool;showHands()
+   assert(sleeves.visible);assert.equal(sleeves.children.length,2)
+   assert.equal(sleeves.children[0].children.some(o=>o.isMesh&&!o.isInstancedMesh),level>0)
+   if(tool)assert(sleeves.children[1].children.some(o=>o.isInstancedMesh))
+  }
+  game.first=false;showHands();assert(!sleeves.visible);game.first=true
  }
  for(const mesh of remote50)assert.equal(mesh.layers.mask,0)
  renderBudget=1;slowWindows=fastWindows=budgetTime=frameCount=0

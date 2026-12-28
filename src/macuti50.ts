@@ -2,10 +2,11 @@
 // uses the original walking, talking and boarding joints without extra draws.
 function surface50(actor=false){
  const positions=[],colors=[],uv=[],joints=[],weights=[],indices=[],seams=[]
- let bone=0
+ let bone=0,portrait=null
  const rgb=new T.Color()
  function profile(x,y,z,rings,tint,n=12,power=1,print=0,roll=0,yaw=0){
-  if(actor&&n<=12)n=Math.min(n,Math.max(5,Math.ceil(n*.7)))
+  if(actor&&n<=12&&bone!==1)n=Math.min(n,Math.max(5,Math.ceil(n*.7)))
+  if(print===-1)portrait={start:positions.length/3,count:rings.length*(n+1)}
   const cr=cos(roll),sr=sin(roll),cy=cos(yaw),sy=sin(yaw)
   const curve=u=>Math.sign(u)*Math.pow(Math.abs(u),power)
   for(let k=0;k<rings.length;k++){
@@ -14,14 +15,15 @@ function surface50(actor=false){
    const v=(dy-rings[0][0])/(rings[rings.length-1][0]-rings[0][0])
    const first=positions.length/3
    for(let i=0;i<=n;i++){
-    const a=i*2*pi/n
-    const fold=print?1+.033*sin(9*a+.4*v):1
+    const a=i*2*pi/n-(print<0?pi:0)
+    const fold=print>0?1+.033*sin(9*a+.4*v):1
     const lx=curve(sin(a))*w*fold,lz=curve(cos(a))*d*fold+offset
     const u=lx*cr-dy*sr
     positions.push(x+cy*u+sy*lz,y+sr*lx+cr*dy,z+cy*lz-sy*u)
     const ao=.79+.21*v
     colors.push(rgb.r*ao,rgb.g*ao,rgb.b*ao)
-    uv.push(print?.012+.976*i/n:.5,print?(print+.012+.976*v)/4:.06)
+    if(print===-1)uv.push(.125+clamp(a*.105,-.118,.118),clamp(dy*.431,.009,.192))
+    else uv.push(print?.012+.976*i/n:.5,print?.2+(print+.012+.976*v)/5:.248)
     joints.push(bone,0,0,0);weights.push(1,0,0,0)
     if(i<n&&k){
      const j=first+i-n-1
@@ -33,8 +35,9 @@ function surface50(actor=false){
   }
  }
  function oval(x,y,z,w,h,d,c,roll=0,n=8,yaw=0){
-  const rings=[],steps=Math.max(w,h,d)<.10?3:actor?4:5
-  if(steps===3)n=Math.min(n,6)
+  const curl=actor&&(bone===1&&y>.31||bone===0&&z>.28&&y>1)
+  const rings=[],steps=curl?5:Math.max(w,h,d)<.10?3:actor?4:5
+  if(steps===3&&bone!==1)n=Math.min(n,6)
   for(let i=0;i<=steps;i++){const a=pi*(i/steps-.5);rings.push([h*sin(a),w*cos(a),d*cos(a)])}
   profile(x,y,z,rings,c,n,1,0,roll,yaw)
  }
@@ -51,7 +54,7 @@ function surface50(actor=false){
      axes[i]=sign;axes[(i+1)%3]=u*sign;axes[(i+2)%3]=v
      const dx=axes[0]*a,dy=axes[1]*b,dz=axes[2]*l,rx=dx*cr-dy*sr
      positions.push(x+cy*rx+sy*dz,y+sr*dx+cr*dy,z-sy*rx+cy*dz)
-     colors.push(rgb.r,rgb.g,rgb.b);uv.push(.5,.06)
+     colors.push(rgb.r,rgb.g,rgb.b);uv.push(.5,.248)
      joints.push(bone,0,0,0);weights.push(1,0,0,0)
     }
     indices.push(k,k+1,k+2,k,k+2,k+3)
@@ -66,6 +69,7 @@ function surface50(actor=false){
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   if(skin){
+   g.userData.portrait=portrait
    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
   }
@@ -85,8 +89,9 @@ function surface50(actor=false){
 let fabric50
 function cloth50(){
  if(fabric50)return fabric50
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1024
- const c=canvas.getContext('2d')
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048
+ const c=canvas.getContext('2d');c.scale(2,1.6)
+ portraits51(c)
  c.fillStyle='#fff';c.fillRect(0,0,512,1024)
  c.fillStyle='#e45723';c.fillRect(0,512,512,256)
  for(let k=-1;k<7;k++){
@@ -109,7 +114,7 @@ function cloth50(){
  c.fillStyle='#ffc144';c.fillRect(0,0,512,256)
  c.fillStyle='#281b22';c.font='900 174px Arial';c.textAlign='center'
  c.fillText('BAIXA',256,190,464)
- const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  fabric50=new T.MeshLambertMaterial({map:tex,vertexColors:true})
  fabric50.onBeforeCompile=shader=>{
   // Every vertex has exactly one joint. Skip the other three texture
@@ -118,11 +123,18 @@ function cloth50(){
    .replace('#include <skinbase_vertex>', '\n#ifdef USE_SKINNING\nmat4 rigid50=bindMatrixInverse*getBoneMatrix(skinIndex.x)*bindMatrix;\n#endif\n')
    .replace('#include <skinnormal_vertex>', '\n#ifdef USE_SKINNING\nobjectNormal=mat3(rigid50)*objectNormal;\n#endif\n')
    .replace('#include <skinning_vertex>', '\n#ifdef USE_SKINNING\ntransformed=(rigid50*vec4(transformed,1.)).xyz;\n#endif\n')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
+    if(vMapUv.y<.196){
+     diffuseColor.rgb=mix(vColor.rgb,diffuseColor.rgb,diffuseColor.a);
+     diffuseColor.a=1.;
+    }else diffuseColor.rgb*=vColor.rgb;
+   `)
   shader.uniforms.evening50=eveningLight
   shader.fragmentShader='uniform float evening50;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 eye50=normalize(vViewPosition);
    float rim50=pow(1.-max(0.,dot(eye50,normal)),3.)*smoothstep(-.3,.85,normal.y-.33*normal.x);
-   outgoingLight=outgoingLight*1.13+vec3(.52,.228,.069)*rim50*(1.-evening50);
+   outgoingLight=outgoingLight*1.17+vec3(.62,.264,.081)*rim50*(1.-evening50);
+   if(vMapUv.y<.196)outgoingLight+=diffuseColor.rgb*vec3(.17,.13,.12)*(1.-.54*evening50);
    #include <opaque_fragment>`)
  }
  return fabric50
@@ -139,6 +151,17 @@ function figure50(p){
  profile(0,0,0,[[.785,.18,.135],[.86,.255,.177],[.99,.209,.14],[1.11,.205,.147],[1.26,.26,.184,.022],[1.38,.284,.145],[1.432,.21,.119],[1.46,.1,.087]],fabric,20,1,seller?1:0)
  oval(0,1.48,0,.108,.166,.105,skinTone)
  if(seller){
+  // Rounded fruit and rolled basket rim follow the seller's torso.
+  for(let k=0;k<8;k++){
+   const x=(k%4-1.5)*.165,z=.412+(k<4?-.091:.091),y=1.058+.029*sin(k*4)
+   oval(x,y,z,.087,.087,.088,[0xffb219,0xe96519,0x9abb2e][k%3],.17,10)
+   oval(x+.026,y+.088,z,.041,.014,.015,0x54832d,.53,7)
+  }
+  profile(0,.898,.412,[[.089,.421,.255],[.106,.435,.267],[.119,.432,.269],[.125,.414,.259]],0xffbd48,30)
+  for(let k=0;k<4;k++){
+   const y=.015+.021*k
+   profile(0,.898,.412,[[y,.395+.009*k,.23+.011*k],[y+.008,.397+.009*k,.233+.011*k]],k===2?0x267c73:0xd6893b,28)
+  }
   profile(0,0,0,[[.268,.321,.249],[.38,.329,.238],[.66,.298,.209],[.82,.271,.203],[.91,.25,.179],[1.015,.22,.162]],seller?0xffffff:0xffb9bc,24,1,2)
   oval(.211,.972,.09,.057,.074,.08,0x117076)
   oval(.216,.838,.12,.045,.17,.05,0x148085,.16)
@@ -150,26 +173,17 @@ function figure50(p){
  }
  // Head pivot, local to the existing expressive neck rig.
  joint(1)
- profile(0,0,0,[[-.008,.048,.067,.069],[.026,.126,.151,.062],[.096,.192,.204,.035],[.19,.244,.241,.01],[.32,.247,.24],[.438,.217,.19],[.51,.135,.141],[.53,.001,.001]],skinTone,20)
+ profile(0,0,0,[[-.008,.048,.067,.069],[.026,.126,.151,.062],[.096,.192,.204,.035],[.19,.244,.241,.01],[.32,.247,.24],[.438,.217,.19],[.51,.135,.141],[.53,.001,.001]],skinTone,28,1,-1)
  for(const sign of [-1,1]){
   oval(sign*.246,.199,0,.055,.08,.052,skinTone)
   if(dress)block(sign*.262,.124,.031,.058,.059,.04,trim,.009,.55)
-  const x=sign*.104
-  oval(x,.23,.226,.072,.052,.022,0x381523,-sign*.08,12,sign*.34)
-  oval(x,.223,.233,.065,.044,.023,0xffeed9,-sign*.08,12,sign*.34)
-  oval(x*.93,.225,.254,.036,.044,.014,0x492323,0,10)
-  oval(x*.93,.226,.261,.024,.033,.011,0x181321)
-  oval(x*.93-.008,.241,.273,.011,.012,.004,0xffffff,0,6)
-  oval(x,.308,.225,.083,.016,.019,ink,-sign*.1,10,sign*.39)
-  oval(sign*.026,.162,.253,.024,.017,.02,skinTone)
-  oval(sign*.056,.087,.225,.037,.009,.009,0x631e25,sign*.35)
+  oval(sign*.026,.162,.253,.022,.017,.018,skinTone)
  }
- oval(0,.184,.255,.031,.045,.035,skinTone)
- oval(0,.079,.235,.061,.021,.01,0x751c26)
- oval(0,.087,.243,.053,.009,.006,0xffefe3)
+ oval(0,.184,.255,.031,.043,.032,skinTone,0,12)
  oval(0,.413,-.05,.28,.2,.257,hairColor,0,14)
  oval(0,.284,-.127,.259,.23,.167,hairColor)
  const puff=seller||hair===1&&dress
+ if(puff)oval(0,.521,-.095,.221,.051,.216,trim,0,12)
  for(let i=0;i<13;i++){
   const a=i*2*pi/13
   oval(.216*sin(a),.368+.08*cos(a)+.019*sin(i*7),-.018+.188*cos(a),.076,.085,.079,i%3?hairColor:0x42252a,0,6)
@@ -177,8 +191,8 @@ function figure50(p){
  if(puff||hair===3&&dress){
   for(const side of puff?[0]:[-1,1]){
    oval(.215*side,.615,-.102,.217,.196,.204,hairColor)
-   for(let i=0;i<10;i++){
-    const a=i*2.4,r=Math.sqrt(1-(i/5-1)**2)
+   for(let i=0;i<16;i++){
+    const a=i*2.4,r=Math.sqrt(1-(i/8-1)**2)
     oval(.215*side+.172*r*cos(a),.624+.164*(i/7-1),-.102+.166*r*sin(a),.098,.104,.101,i%3?0x34202a:0x23171e,0,6)
    }
   }
@@ -197,19 +211,24 @@ function figure50(p){
   oval(-sign*.015,-.151,0,.104,.027,.11,trim)
   joint(bones.push(p.elbows[i])-1)
   profile(0,0,0,[[-.31,.051,.052],[-.196,.052,.058],[-.072,.078,.076],[.008,.068,.07],[.047,.042,.04]],skinTone,9)
-  oval(0,-.315,.019,.063,.099,.074,skinTone)
-  oval(-sign*.046,-.307,.071,.029,.062,.031,skinTone)
+  oval(0,-.303,.012,.051,.073,.071,skinTone)
+  oval(-sign*.044,-.309,.058,.025,.054,.027,skinTone,sign*.28)
+  for(let j=0;j<4;j++){
+   const length=[.043,.057,.062,.056][j]
+   oval(-sign*.009,-.344-length*.32,(j-1.5)*.031+.012,.025,length,.018,skinTone,-sign*.16,6)
+  }
   oval(0,-.227,0,.076,.021,.074,trim)
   joint(bones.push(p.legs[i])-1)
   oval(0,-.19,0,.116,.261,.124,seller?skinTone:pants)
   joint(bones.push(p.knees[i])-1)
   profile(0,0,0,[[-.369,.061,.062],[-.28,.066,.068],[-.158,.092,.096],[.013,.098,.094],[.058,.06,.065]],seller?skinTone:pants,9)
   joint(bones.push(p.feet[i])-1)
-  oval(0,-.014,.047,.105,.096,.184,0xfff7df)
-  oval(0,-.069,.05,.11,.035,.192,0xf3c590)
+  profile(0,0,0,[[-.069,.095,.154,.056],[-.02,.105,.177,.051],[.025,.098,.16,.046],[.07,.091,.107,-.009],[.081,.061,.078,-.03]],0xfff3d8,14,.74)
+  profile(0,0,0,[[-.096,0,0],[-.093,.098,.174,.05],[-.062,.11,.187,.05],[-.052,.103,.181,.05]],0xf5c694,14,.71)
   for(let k=0;k<3;k++)oval(0,.059-k*.01,.06+k*.036,.057,.013,.013,0xfac974,0,6)
  }
  const m=new T.SkinnedMesh(finish(true),cloth50())
+ expression51(m,p.head,skin*7+shirt+hair)
  m.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
  m.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.58);m.receiveShadow=true
  const update=m.updateMatrixWorld
@@ -298,7 +317,21 @@ function chapa50(){
  glassGeometry.setAttribute('position',new T.Float32BufferAttribute([-.72,1.102,1.634,.72,1.102,1.634,.701,1.938,1.434,-.701,1.938,1.434],3))
  glassGeometry.setAttribute('color',new T.Float32BufferAttribute([.05,.18,.22,.37,.45,.54,.17,.49,.69,1,.59,.27],3))
  glassGeometry.setIndex([0,1,2,0,2,3])
- const glass=new T.Mesh(glassGeometry,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.235,depthWrite:false}))
+ const glass=new T.Mesh(glassGeometry,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.28,depthWrite:false}))
+ glass.material.onBeforeCompile=s=>{
+  s.uniforms.skyTile=coastalTile;s.uniforms.night51=eveningLight
+  s.vertexShader='varying vec2 skyUv;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec3 w=(modelMatrix*vec4(position,1.)).xyz;
+   vec3 ray=reflect(normalize(w-cameraPosition),normalize(mat3(modelMatrix)*vec3(0.,.24,1.)));
+   skyUv=ray.xy*vec2(.52,.77);`)
+  s.fragmentShader='varying vec2 skyUv;uniform sampler2D skyTile;uniform float night51;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 u=skyUv;
+   float cloud=smoothstep(.42,.8,texture2D(skyTile,u).r);
+   outgoingLight+=vec3(.86,.48,.33)*cloud*(1.-night51);
+   outgoingLight*=1.-.58*night51;
+   #include <opaque_fragment>`)
+ }
  m.add(glass)
  // Soft contact occlusion also stays visible over wet, bright asphalt.
  const patch=contactPatch38(m,3.62,5.72)
@@ -306,7 +339,7 @@ function chapa50(){
  const stripe=contactPatch38(m,2.85,4.96)
  stripe.position.y=.026
  const g=new T.PlaneGeometry(.973,.182),uv=g.attributes.uv
- for(let i=0;i<uv.count;i++)uv.setY(i,.756+.239*uv.getY(i))
+ for(let i=0;i<uv.count;i++)uv.setY(i,.805+.19*uv.getY(i))
  g.setAttribute('color',new T.Float32BufferAttribute(Array(12).fill(1),3))
  const sign=new T.Mesh(g,new T.MeshBasicMaterial({map:cloth50().map}));sign.position.set(0,1.803,1.556);m.add(sign)
  return m
@@ -337,8 +370,8 @@ function pedestrian50(p,on){
  }
  if(close&&p.corner40==='stall'){
   // Keep the left palm under the lip of the basket during the greeting.
-  p.arms[0].rotation.z=-.123;p.arms[0].rotation.x=-.38;p.elbows[0].rotation.x=-.946
-  p.tray40.position.set(0,.895,.431)
+  p.arms[0].rotation.z=-.16;p.arms[0].rotation.x=-.39;p.elbows[0].rotation.x=-.97
+  p.tray40.position.set(0,.898,.412)
  }else if(p.tray40)p.tray40.position.set(0,.94,.49)
  if(p.body.userData.styled50===close)return
  p.body.userData.styled50=close;p.skin50.visible=close
@@ -361,9 +394,10 @@ function horizon50(on){
   if(max.z<30||max.x< -35||min.x>40){m.layers.disable(0);remote50.push(m)}
  }
 }
-let active50=false
+let active50=false,foliage51=null
 function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
+ if(foliage51)foliage51.visible=on
  if(!on&&!active50)return
  if(active50!==on)horizon50(on)
  active50=on
@@ -425,7 +459,7 @@ function shore50(trees){
   block(4.32,.78,z,.38,.083,1.18,ivory)
  }
  for(const [px,pz] of [[4.19,88.66],[4.24,85.15],[-3.93,91.38]]){
-  profile(px,0,pz,[[0,.164],[.38,.262],[.428,.3],[.48,.294],[.48,0]],0xb9532d)
+  profile(px,0,pz,[[.017,.164],[.38,.262],[.428,.3],[.48,.294],[.48,0]],0xb9532d)
   profile(px,0,pz,[[.32,.255],[.368,.265]],0xffad49)
   for(let j=0;j<11;j++){
    const a=j*2.4
@@ -433,15 +467,9 @@ function shore50(trees){
    if(j%2)oval(px+.134*sin(a),.85+.1*sin(a*5),pz+.129*cos(a),.083,.056,.08,0xf23b59,0,6)
   }
  }
- // Rounded crowns and sunlit tips over the canal.
- for(const [u,h,v,tone] of trees){
-  oval(u,h,v,.76,.64,.68,tone,.21,7)
-  for(let i=0;i<3;i++)oval(u+.48*sin(i*2),h+.34+.16*sin(i*4+u),v+.41*cos(i*2),.47,.402,.468,i===2?0x94a839:tone,i,5)
- }
- for(let k=0;k<24;k++){
-  const pz=88.64+sin(k*.43)*.51,px=4.48-.199*cos(k*.7),h=3.78+.21*cos(k*2)-.42*(1+sin(k*.61))
-  oval(px,h,pz,.121,.165,.143,k%3?0x438034:0xdf2350,k,6)
- }
+ // The solid core remains visible at distance, behind the foliage.
+ for(const [u,h,v,tone] of trees)oval(u,h,v,.701,.602,.65,tone,.21,7)
+ canopy51(trees)
  // Sidewalk paving and the seafront balustrade.
  for(let i=0;i<32;i++){
   const pz=84.8+i*.52
@@ -455,4 +483,180 @@ function shore50(trees){
  }
  const mesh=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
  mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh)
+}
+// Four states are painted once, at double resolution. The transparent
+// areas let the underlying skin colour and vertex lighting show through.
+function portraits51(c){
+ for(let pose=0;pose<4;pose++){
+  c.save();c.translate(128*pose+64,1024)
+  const fill=color=>{c.fillStyle=color;c.fill()}
+  const line=(color,width)=>{c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+  const dot=(x,y,w,h,color)=>{
+   c.beginPath();c.ellipse(x,y,w,h,0,0,pi*2);fill(color)
+  }
+  c.lineCap='round'
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1)
+   dot(33,157,13,10,'rgba(232,76,52,.16)')
+   for(const [x,y] of [[27,152],[34,154],[38,149],[31,148]])dot(x,y,.9,1.25,'#722b2080')
+   c.beginPath();c.moveTo(7,94);c.bezierCurveTo(17,79,33,75,43,94)
+   c.bezierCurveTo(29,84,23,89,12,99);c.quadraticCurveTo(8,101,7,94);fill('#341923')
+   if(pose&1){
+    c.beginPath();c.moveTo(8,128);c.quadraticCurveTo(22,146,41,124);line('#2c1121',4)
+   }else{
+    c.beginPath();c.moveTo(7,131);c.bezierCurveTo(9,105,28,95,39,119)
+    c.bezierCurveTo(39,145,15,149,7,131);fill('#fff0cf')
+    c.save();c.clip()
+    dot(21,123,11.5,19,'#301120');dot(21,125,9,15,'#91411d')
+    dot(21,121,7.6,14,'#1e1020')
+    dot(21-side*3.4,114,2.8,4.7,'#fff8db');dot(21+side*4,129,1.3,2,'#ffdfa5')
+    c.restore()
+    c.beginPath();c.moveTo(7,132);c.bezierCurveTo(7,104,24,96,37,114)
+    c.lineTo(45,109);c.lineTo(39,123);c.bezierCurveTo(31,107,17,102,7,132);fill('#240f1a')
+    c.beginPath();c.moveTo(7,131);c.quadraticCurveTo(22,156,39,123);line('#4c192099',1.6)
+   }
+   c.restore()
+  }
+  const talking=pose>=2
+  c.beginPath();c.moveTo(-21,202);c.quadraticCurveTo(0,209,21,202)
+  c.bezierCurveTo(11,talking?235:222,-10,talking?235:222,-21,202);fill('#651b25')
+  c.beginPath();c.moveTo(-17,205);c.quadraticCurveTo(0,209,17,205)
+  c.quadraticCurveTo(0,219,-17,205);fill('#fff2db')
+  if(talking)dot(0,219,8,3,'#d05c56')
+  c.beginPath();c.moveTo(-8,talking?226:217);c.quadraticCurveTo(0,talking?232:222,8,talking?226:217);line('#e78d72',2)
+  c.restore()
+ }
+}
+function expression51(mesh,head,seed){
+ const uv=mesh.geometry.attributes.uv
+ const {start,count}=mesh.geometry.userData.portrait
+ uv.setUsage(T.DynamicDrawUsage)
+ let previous=0
+ head.userData.speak51=(time,talk)=>{
+  if(!mesh.visible)return
+  const blink=(time+seed*.413)%(3.35+.13*(seed%7))<.126
+  const state=Number(blink)+(talk&&sin(17*time)>.06?2:0)
+  if(state===previous)return
+  const offset=.25*(state-previous)
+  for(let i=start;i<start+count;i++)uv.setX(i,uv.getX(i)+offset)
+  uv.clearUpdateRanges();uv.addUpdateRange(start*2,count*2);uv.needsUpdate=true
+  previous=state
+ }
+}
+// The first-person hands keep the existing wrist transform and tool grip.
+function hands51(arm,i){
+ const {oval,profile,block,finish}=surface50()
+ const skin=skins[game.skin],sleeve=fabricFor(game)
+ oval(0,0,.15,.065,.066,.208,sleeve,0,12)
+ oval(0,0,-.055,.047,.046,.135,skin,0,12)
+ oval(0,0,.005,.062,.06,.032,sleeve,0,12)
+ oval(0,0,-.013,.059,.057,.009,0xf4aa39,0,12)
+ if(i<0){
+  oval(0,0,-.117,.051,.05,.021,0x036d71,0,12)
+  oval(0,.047,-.117,.024,.006,.022,0xfcbf59)
+  oval(0,.052,-.117,.019,.004,.017,0x173e4c)
+  block(.004,.056,-.121,.003,.002,.012,white,.001,.02,.4)
+ }
+ oval(0,-.003,-.176,.053,.039,.065,skin,0,14)
+ for(let j=0;j<4;j++){
+  const x=(j-1.5)*.022*i,len=[.05,.059,.055,.044][j]
+  oval(x,.001,-.209,.014,.024,len*.58,skin,0,9)
+  oval(x-i*.002,-.018,-.219-len*.29,.014,.031,.016,skin,0,9)
+  oval(x,-.04,-.211,.013,.014,.026,skin)
+ }
+ oval(-i*.039,.017,-.182,.024,.023,.04,skin,.23,10,-i*.26)
+ oval(-i*.034,.022,-.209,.017,.019,.031,skin,0,10,-i*.78)
+ const mesh=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
+ arm.add(mesh)
+}
+
+// Hand-painted leaf clusters. One atlas and one draw for the whole bank.
+// Geometry is part of the region and is released with the other north meshes.
+function canopy51(trees){
+ let seed51=34563
+ const random=()=>((seed51=Math.imul(seed51,1664525)+1013904223|0)>>>0)/4294967296
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512
+ const c=canvas.getContext('2d')
+ function leaf(x,y,angle,length,width,colour,glint){
+  c.save();c.translate(x,y);c.rotate(angle);c.fillStyle=colour
+  c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-width,-length*.6,0,-length)
+  c.quadraticCurveTo(width,-length*.5,0,0);c.fill()
+  c.fillStyle=glint;c.beginPath();c.moveTo(0,0)
+  c.quadraticCurveTo(-width*.8,-length*.6,0,-length);c.lineTo(0,0);c.fill()
+  c.restore()
+ }
+ for(let t=0;t<2;t++){
+  c.save();c.translate(512*t,0)
+  const greens=t?['#124542','#1a6657','#3c803f','#72a037']:['#164e36','#29704a','#538e32','#7aa534']
+  for(let j=0;j<13;j++){
+   const a=(j-6)*.216
+   const x=256+sin(a)*191,y=279-cos(a)*203
+   c.strokeStyle='#5a4229';c.lineWidth=4
+   c.beginPath();c.moveTo(256,452);c.quadraticCurveTo(252+sin(a)*62,255,x,y);c.stroke()
+   for(let k=0;k<10;k++){
+    const u=.26+.072*k
+    const px=256+(x-256)*u*u,py=452+(y-452)*u
+    const i=Math.min(3,Math.floor(2*u+random()*1.9))
+    leaf(px,py,a+(k%2?1:-1)*(.4+.85*random()),48+random()*38,26+random()*16,greens[i],'#d2ef791f')
+   }
+  }
+  if(t)for(let k=0;k<24;k++){
+   const x=100+random()*303,y=102+random()*164
+   for(let i=0;i<3;i++)leaf(x,y,2.09*i+k,15+random()*16,15+random()*16,['#c61954','#ff3561','#fd7340'][i],'#ffce7044')
+   c.fillStyle='#ffe58c';c.beginPath();c.arc(x,y,4,0,2*pi);c.fill()
+  }
+  c.restore()
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const positions=[],colors=[],uv=[],indices=[]
+ function spray(x,y,z,w,h,yaw,roll,t,light){
+  const base=positions.length/3
+  for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+   const u=(a-.5)*w,v=(b-.5)*h,dx=u*cos(roll)-v*sin(roll)
+   positions.push(x+dx*cos(yaw),y+u*sin(roll)+v*cos(roll),z+dx*sin(yaw))
+   uv.push((t+.015+.97*a)*.5,.015+.97*b)
+   const s=light*(.58+b*.55)
+   colors.push(s*1.08,s,s*.97)
+  }
+  indices.push(base,base+1,base+2,base,base+2,base+3)
+ }
+ for(const [x,y,z] of trees){
+  for(let j=0;j<6;j++){
+   const a=j*2.4+x
+   const h=j<3?-.22+random()*.19:.18+random()*.36
+   spray(x+.556*sin(a),y+h,z+.561*cos(a),1.07+random()*.47,.99+random()*.38,-a,random()*2.4-1.2,0,.62+h*.91+random()*.21)
+  }
+ }
+ // Bougainvillea tumbles over the ochre awning.
+ for(let i=0;i<24;i++){
+  const z=85+i*.19
+  spray(3.59+.16*sin(i*2),3.34+sin(i*.47)*.19,z,.88,.79,-1.4+random()*.75,random()*6,i%3===0?0:1,1.08)
+ }
+ for(let i=0;i<12;i++){
+  const a=i*2.42
+  spray(4.31+.21*sin(a),1.96+.128*i,88.63+.24*cos(a),.72,.68,a,.54*sin(i),i%2,1.1)
+ }
+ for(let i=0;i<10;i++){
+  const a=i*2.4
+  spray(4.19+.14*sin(a),.77+random()*.32,88.66+.15*cos(a),.63,.58,a,.81*sin(i),i%2,1.18)
+ }
+ const g=new T.BufferGeometry()
+ for(const [attr,data,n] of [['position',positions,3],['color',colors,3],['uv',uv,2]])g.setAttribute(attr,new T.Float32BufferAttribute(data,n))
+ g.setIndex(indices)
+ const material=new T.MeshBasicMaterial({vertexColors:true,map,side:T.DoubleSide,alphaTest:.46})
+ material.onBeforeCompile=s=>{
+  s.uniforms.time51=wind38;s.uniforms.dark51=eveningLight;s.uniforms.rain51=storm38
+  s.vertexShader='uniform float time51,rain51;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   transformed.x+=(.015+.021*rain51)*uv.y*sin(time51*1.8+position.z*.84+position.x);
+  `)
+  s.fragmentShader='uniform float dark51;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+   outgoingLight*=mix(vec3(1.12,1.,.88),vec3(.13,.21,.36),dark51);
+   #include <opaque_fragment>
+  `)
+ }
+ foliage51=new T.Mesh(g,material)
+ foliage51.visible=false;foliage51.renderOrder=1
+ foliage51.addEventListener('removed',function(){if(foliage51===this)foliage51=null})
+ scene.add(foliage51)
 }
