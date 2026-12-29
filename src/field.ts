@@ -109,7 +109,7 @@ function showHands(){
   shadeKey=code;clearGroup(sleeves)
   for(let i of [-1,1]){
    const arm=group(sleeves)
-   if(detail)hands51(arm,i)
+   if(detail)hands51(arm,i,i>0&&!!heldTool)
    else{
    b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
    b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
@@ -132,6 +132,18 @@ function showHands(){
   const i=j?1:-1,t=sin(step*.93)*i*walkMix,motion=j?sin(pi*swing/.43):0
   arm.position.set(i*Math.min(.227,.214*camera.aspect),(heldTool&&j?-.184:-.218)+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
   arm.rotation.set(.34+(heldTool?[.11,-.89,-.51,-1.12][heldTool]:.11)*motion,i*.24,i*.1)
+  if(detail){
+   const lag=i*cos(step*.93)*walkMix
+   arm.position.z-=lag*.012
+   if(!j||!heldTool){
+    arm.position.y-=.016
+    arm.rotation.x-=.085
+    arm.rotation.y+=i*.072
+    arm.rotation.z+=i*.22
+   }
+   arm.rotation.x+=.039*lag+.011*sin(game.seconds*2.2+i)
+   arm.rotation.z+=i*(.073*t+.024*lag)
+  }
  })
 }
 function fieldFrame(dt){

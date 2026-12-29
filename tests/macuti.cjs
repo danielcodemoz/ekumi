@@ -89,6 +89,23 @@ for(const city of route){
    const {start,count}=m.geometry.userData.portrait,uv=m.geometry.attributes.uv
    assert(m.skeleton.bones.includes(p.wave54))
    assert.equal(p.wave54.parent,p.elbows[1])
+   const hands=p.body.userData.hands56
+   assert.equal(hands.length,2)
+   for(const [i,h] of hands.entries()){
+    assert(h.wrist.parent===p.elbows[i]&&h.bend.parent===p.arms[i]&&h.fingers.parent===h.wrist)
+    for(const node of [h.wrist,h.fingers,h.bend]){
+     const index=m.skeleton.bones.indexOf(node)
+     assert(index>0&&m.geometry.attributes.skinIndex.array.includes(index))
+    }
+   }
+   const savedAngle=p.elbows[1].rotation.x
+   p.elbows[1].rotation.x=-.89;gesture56(p,true)
+   const relaxed=hands[1].fingers.rotation.z
+   p.elbows[1].rotation.x=-1.62;gesture56(p,true)
+   assert(hands[1].fingers.rotation.z-relaxed>.4)
+   assert.equal(hands[1].bend.rotation.x,-.81)
+   p.elbows[1].rotation.x=savedAngle;gesture56(p,true)
+   for(const name of ['normal','position'])assert(m.geometry.attributes[name].array.every(Number.isFinite))
    assert.equal(m.geometry.userData.face54,0)
    assert(m.geometry.attributes.skinIndex.array.every(i=>i<m.skeleton.bones.length))
    const expr=p.head.userData.speak51
@@ -106,6 +123,11 @@ for(const city of route){
    game.tool=tool;showHands()
    assert(sleeves.visible);assert.equal(sleeves.children.length,2)
    assert.equal(sleeves.children[0].children.some(o=>o.isMesh&&!o.isInstancedMesh),level>0)
+   if(level)for(const [i,arm] of sleeves.children.entries()){
+    const hand=arm.children.find(o=>o.isMesh&&!o.isInstancedMesh)
+    assert.equal(hand.userData.grip56,i===1&&!!tool)
+    for(const name of ['position','normal'])assert(hand.geometry.attributes[name].array.every(Number.isFinite))
+   }
    if(tool)assert(sleeves.children[1].children.some(o=>o.isInstancedMesh))
   }
   game.first=false;showHands();assert(!sleeves.visible);game.first=true
@@ -142,11 +164,20 @@ for(const city of route){
  for(let k=0;k<48;k++){
   const phase=k*Math.PI/24
   hero.pose(phase,1,0,0,phase)
+  gesture56(hero,false)
+  for(const [i,h] of hero.body.userData.hands56.entries()){
+   assert.equal(h.bend.rotation.x,.5*hero.elbows[i].rotation.x)
+   assert(Math.abs(h.wrist.rotation.x)<.35)
+  }
   hero.root.updateMatrixWorld(true);mesh54.skeleton.update()
   assert(mesh54.skeleton.boneMatrices.every(Number.isFinite))
   const planted=hero.feet[k<24?0:1].getWorldPosition(new THREE.Vector3())
   assert(Math.abs(planted.y-.1055)<.025,'stance '+planted.y)
  }
+ const grip=hero.body.userData.hands56[0].fingers
+ const walkGrip=grip.rotation.z
+ hero.pose(0,1,1,0,2);gesture56(hero,false)
+ assert(grip.rotation.z>walkGrip+.2)
  pedestrian50(hero,false);hero.pose(0,0)
  assert(!mesh54.visible&&hero.old50.every(o=>o.visible))
  assert.equal(hero.legs[0].position.z,0)
@@ -164,6 +195,6 @@ for(const city of route){
  lights43()
 }
 assert.equal(activeCount,3)
-console.log('PASS Macuti portraits, wrist, backpack, planted feet, rig, seller and boarding, quality fallback, scene reuse and layer restoration')
+console.log('PASS articulated arms, fingers and tool grip, Macuti portraits, wrist, backpack, planted feet, rig, seller and boarding, quality fallback, scene reuse and layer restoration')
 }
 eval(code+'\n;('+scenarios.toString()+')()').catch(e=>{console.error(e.stack);process.exitCode=1})
