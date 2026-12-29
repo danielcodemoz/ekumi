@@ -6,10 +6,10 @@ Edição 1.0 · Actos I a V para navegador e Windows. Um jogador, em português 
 
 A campanha abrange 40 missões, 24 zonas, 30 histórias locais e 24 cartas. Depois da última viagem, podes continuar a explorar e a trabalhar. O formato das partidas da 0.95 mantém-se.
 
-- [Conhecer o jogo](https://ekumi.danielpro.dev/). A página inicial apresenta a história, cinco destinos e os comandos. Descarregar cria um HTML autónomo no navegador.
+- [Conhecer o jogo](https://ekumi.danielpro.dev/). A página inicial apresenta a história, cinco destinos e os comandos. Em **Descarregar**, escolhe o ZIP para Windows ou o HTML autónomo.
 - [Jogar no navegador](https://ekumi.danielpro.dev/jogar.html). Para actualizar, guarda primeiro a partida em curso e volta ao menu.
 - [Galeria e versão sem rede](https://ekumi.danielpro.dev/fotos.html). Selecciona **Guardar o jogo offline**. Exporta a partida e importa o JSON se mudares de navegador, perfil ou ficheiro.
-- Windows x64 com WebView2. Extrai o ZIP inteiro e abre EKUMI.exe. Mantém o ficheiro portatil.txt ao lado do executável para continuar a usar a pasta Partidas.
+- [Windows x64 · 1.0 RC2](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2/EKUMI-1.0-RC2-Windows-x64.zip). Requer WebView2. O executável ainda não tem assinatura digital. Extrai o ZIP inteiro e abre EKUMI.exe. Mantém o ficheiro portatil.txt ao lado do executável para continuar a usar a pasta Partidas.
 - [Critérios e resultados](METAS-1.0.md). As medições de FPS usam o modo Médio e resolução interna adaptativa.
 
 ## Revisão de lançamento

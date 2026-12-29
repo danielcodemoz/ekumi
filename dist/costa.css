@@ -131,3 +131,22 @@ dialog{background:var(--sea);color:var(--cream);border:none;border-top:6px solid
 #trailer p{padding:0 18px;font-size:15px}
 body:has(#trailer[open]){overflow:hidden}
 @media(max-width:650px){#watch{margin-top:9px;font-size:14px}}
+
+#offline{max-height:92dvh;overscroll-behavior:contain;padding:34px clamp(18px,5vw,36px);font-size:15px}
+#offline h2{font-size:clamp(30px,7vw,42px);margin:12px 0 0}
+#offline .btn{margin-top:18px;padding:14px 18px 18px;font-size:18px;gap:10px}
+#offline .btn b{margin-left:auto;font-size:13px;font-weight:750}
+#offline49{background:#a9eed6;box-shadow:inset 0 -6px #49aa96;color:var(--ink)}
+#offline p{margin:9px 0 0}
+#offline details{border-color:#ffeac632}
+#offline summary{padding:6px 0;font-size:14px;color:var(--gold)}
+#offline summary:after{color:inherit;font-size:21px}
+#offline code{display:block;padding:10px;background:#022829;overflow-wrap:anywhere;user-select:all;margin-bottom:12px;font-size:13px}
+#offline .saves{padding-top:13px;margin-top:16px;border-top:2px dashed #ffeac632;color:#b8e4d9;font-size:14px}
+#notice:empty{display:none}
+@media(max-width:410px){
+ #offline .btn{font-size:15px;gap:6px;padding-inline:12px}
+ #offline .btn b{font-size:12px}
+ #offline .kicker{font-size:11px}
+}
+@media(max-width:350px){#offline .btn svg{display:none}}
