@@ -57,6 +57,48 @@ async function verifyFirstFrame(page) {
   console.log('PASS first animation frame for the Windows and HTML guides')
 }
 
+async function travelJournal(page) {
+  assert.equal(await page.locator('.journalIcon').count(), 3)
+  assert.equal(await page.locator('.faq kbd').count(), 9)
+  for (const selector of ['.flock','.palmWind','.glow','.sailing','.dial','.needle','.sloop']) {
+    assert(await page.locator(selector).first().evaluate(n => getComputedStyle(n).animationName !== 'none'))
+  }
+  await page.locator('#pause').click()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for (const [width,height] of [[320,568],[390,844],[844,390],[1366,768]]) {
+    await page.setViewportSize({width,height})
+    await page.locator('#cidades').evaluate(node => node.scrollIntoView({behavior:'instant',block:'center'}))
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    const stops = page.locator('#stops button')
+    const markers = new Set()
+    for (let i=0;i<5;i++) {
+      await stops.nth(i).click()
+      const name = await stops.nth(i).textContent()
+      assert.equal(await page.locator('#name').textContent(),name)
+      assert.equal(await page.locator('#portName').textContent(),name.toUpperCase())
+      assert.equal(await page.locator('.mark:visible').count(),1)
+      markers.add(await page.locator('#pin').evaluate(el => el.style.transform))
+      await page.waitForFunction(() => {
+        const stop = document.querySelector('#stops [aria-pressed=true]').getBoundingClientRect()
+        const bus = document.querySelector('.bus').getBoundingClientRect()
+        return Math.abs(stop.left + stop.width/2 - bus.left - bus.width/2) < 1.5
+      },null,{timeout:3000})
+    }
+    assert.equal(markers.size,5)
+    await page.click('#download')
+    assert(await page.locator('.ticket').isVisible())
+    assert(await page.locator('#offline').evaluate(el => {
+      const stamp = el.querySelector('.ink').getBoundingClientRect()
+      const close = el.querySelector('.close').getBoundingClientRect()
+      return el.scrollWidth<=el.clientWidth && stamp.right < close.left
+    }))
+    await page.keyboard.press('Escape')
+  }
+  await page.evaluate(() => scrollTo({top:0,behavior:'instant'}))
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  console.log('PASS journal, five city stamps, map, bus, ticket and reduced motion across four viewports')
+}
+
 async function main() {
   const browser = await chromium.launch({channel:'chrome', args:[
     '--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader'
@@ -70,6 +112,7 @@ async function main() {
       addEventListener('play', e => { if(e.target instanceof HTMLMediaElement) e.target.muted = true }, true)
     })
     assert.equal((await page.goto(root)).status(), 200)
+    await travelJournal(page)
     await page.click('#download')
     const label = (await page.locator('#offline .kicker').innerText()).replace(/\s+/g,' ').trim()
     assert.equal(label, 'EKUMI / 1.0')
@@ -101,6 +144,7 @@ async function main() {
     await page.setViewportSize({width:375,height:812})
     await page.click('#language')
     await page.click('#download')
+    assert.match(await page.locator('.stub').innerText(), /Boarding pass/)
     await page.click('#showGuide')
     await guide.waitFor()
     assert.match(await guide.innerText(), /How to open the game/)
