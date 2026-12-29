@@ -1125,6 +1125,10 @@ function gesture40(p,t,kind,dt){
  p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),1-Math.exp(-9*dt))
  const wary=kind===0||kind===2||kind===5
  p.express(t,wary?4:1,true)
+ if(kind===6||kind===7){
+  answer95(p,wave95(true))
+  return
+ }
  p.head.rotation.x=.08*sin(t*5)
  if(wary){
   p.body.rotation.x=-.19
@@ -1143,9 +1147,18 @@ function streetLife40(dt){
    const dx=g.x-p.root.position.x,dz=g.z-p.root.position.z
    p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),-Math.expm1(-dt*6))
    p.pose(0,0,0,0,clock,7,true)
-   p.head.rotation.x=.06*sin(clock*5.1)
+   // Listen between phrases. Short nods, a single open palm, then rest.
+   const phase=(clock+.53*Math.abs(p.root.position.x))%4.8
+   const nod=ease95(phase/.32)*ease95((.82-phase)/.5)
+   const phrase=ease95((phase-.4)/.55)*ease95((2.75-phase)/.85)
+   p.head.rotation.x+=.099*nod+.019*sin(clock*2.8)
+   p.head.rotation.y*=.35
+   p.head.rotation.z+=.045*phrase
+   p.body.rotation.y+=.068*phrase
    p.arms[0].rotation.x=-.38;p.elbows[0].rotation.x=-.88
-   p.arms[1].rotation.z=.39+.14*sin(clock*4.1);p.elbows[1].rotation.x=-1.22-.37*sin(clock*5.3)
+   p.arms[1].rotation.z=.17+.37*phrase
+   p.arms[1].rotation.x=-.25-.34*phrase
+   p.elbows[1].rotation.x=-.45-phrase*(.91+.12*sin(clock*4.3))
   }
   return
  }
@@ -1191,7 +1204,10 @@ function streetLife40(dt){
    p.head.rotation.z+=side*.058*nod
   }
   if(familiar&&!seller&&phase>10.7&&phase<12.8){
-   p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
+   const lift=ease95((phase-10.7)/.41)*ease95((12.8-phase)/.53)
+   p.arms[1].rotation.x+=(-.87-p.arms[1].rotation.x)*lift
+   p.elbows[1].rotation.x+=(-1.38-p.elbows[1].rotation.x)*lift
+   p.arms[1].rotation.z+=(.78+.21*sin(t*7)-p.arms[1].rotation.z)*lift
   }
   if(encore48?.q===q)perform48(q,t,d,offer)
   else if(talking&&d<10)offer(p,localLine42(seller,side>0,offset,d),seller?3:2,seller&&d<7)
@@ -4912,7 +4928,7 @@ function showHands(){
  sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
  const heldTool=building?3:riding||swimming()?0:game.tool
- const detail=game.area===16&&quality>0
+ const detail=quality>0
  const code=(detail?1000000:0)+(building?(1+brush+glaze*6)*4096:0)+game.skin*4+game.shirt+(game.mtShirt?16:game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
@@ -4921,7 +4937,8 @@ function showHands(){
    if(detail)hands51(arm,i,i>0&&!!heldTool)
    else{
    b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
-   b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
+   b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.173,.095,.066,.077,skins[game.skin])
+   for(let j=0;j<4;j++)b(i*(j-1.5)*.022,-.004,-.219,.021,.037,.066-.009*Math.abs(j-1),skins[game.skin],0,0,.28)
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)
    }
@@ -4937,27 +4954,13 @@ function showHands(){
    flush(arm,mat,false)
   }
  }
- sleeves.children.forEach((arm,j)=>{
-  const i=j?1:-1,t=sin(step*.93)*i*walkMix,motion=j?sin(pi*swing/.43):0
-  arm.position.set(i*Math.min(.227,.214*camera.aspect),(heldTool&&j?-.184:-.218)+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
-  arm.rotation.set(.34+(heldTool?[.11,-.89,-.51,-1.12][heldTool]:.11)*motion,i*.24,i*.1)
-  if(detail){
-   const lag=i*cos(step*.93)*walkMix
-   arm.position.z-=lag*.012
-   if(!j||!heldTool){
-    arm.position.y-=.016
-    arm.rotation.x-=.085
-    arm.rotation.y+=i*.072
-    arm.rotation.z+=i*.22
-   }
-   arm.rotation.x+=.039*lag+.011*sin(game.seconds*2.2+i)
-   arm.rotation.z+=i*(.073*t+.024*lag)
-  }
- })
+ const wave=wave95()
+ for(let j=0;j<2;j++)carry95(sleeves.children[j],j,heldTool,wave)
 }
 function fieldFrame(dt){
  swing=Math.max(0,swing-dt);flinch=Math.max(0,flinch-dt)
  if(swing&&!game.first&&!building)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
+ if(!game.first&&!game.tool&&!swing&&hero.root.visible)answer95(hero,wave95())
  showHands()
  kits.forEach((o,i)=>{const [id,x,z]=toolsAt[i];o.visible=id===game.area&&!(game.kit&(1<<i));o.position.set(x,0,z)})
  props.forEach((o,i)=>{
@@ -14760,7 +14763,7 @@ function surface50(actor=false,tone55=-1){
    }
   }
  }
- return {profile,oval,block,finish,sweep56,panel,coach,streetGeometry,joint:i=>bone=i}
+ return {profile,oval,block,finish,sweep56,panel,coach,streetGeometry,joint:i=>bone=i,mark95:()=>positions.length/3}
 }
 // White first row for unprinted surfaces. The other rows are a repeating
 // zigzag, a floral border print and the minibus route sign.
@@ -15672,7 +15675,7 @@ function expression51(mesh,head,seed){
 // Both poses share one mesh with the watch and sleeve. The closed grip
 // wraps around the tool's tilted handle in the same local coordinates.
 function hands51(arm,i,grip){
- const {oval,profile,block,finish,sweep56}=surface50()
+ const {profile,block,finish,sweep56,mark95}=surface50(),starts=[]
  const skin=skins[game.skin],sleeve=fabricFor(game)
  sweep56([[0,0,.29,.064],[0,0,.069,.064],[0,0,.004,.061],[0,0,-.012,.06],[0,0,-.019,.046]],sleeve,14)
  sweep56([[0,0,-.005,.062],[0,0,-.014,.061],[0,0,-.016,.055]],0xfab545,14)
@@ -15691,6 +15694,7 @@ function hands51(arm,i,grip){
   block(-.004,.0505,-.107,.010,.0015,.002,0xffb64a,.0002,0,-.3)
  }
  for(let j=0;j<4;j++){
+  starts.push(mark95())
   const r=[.013,.0132,.012,.0106][j],len=[.075,.082,.076,.058][j]
   if(grip){
    const y=.033-j*.023,x=.23*(y-.065)
@@ -15705,6 +15709,7 @@ function hands51(arm,i,grip){
     [x*1.1,-.032-j*.003,-.19-len,0]],skin)
   }
  }
+ starts.push(mark95())
  if(grip){
   sweep56([[-.015,0,-.141,.022],[-.038,.009,-.17,.021],[-.039,.024,-.198,.018],
     [-.03,.035,-.22,.016],[-.013,.038,-.235,.014],[-.002,.039,-.24,0]],skin,10,true)
@@ -15712,7 +15717,11 @@ function hands51(arm,i,grip){
   sweep56([[-i*.02,-.005,-.135,.018],[-i*.038,-.006,-.158,.022],
    [-i*.052,-.011,-.181,.017],[-i*.06,-.019,-.202,.015],[-i*.059,-.028,-.215,.012],[-i*.057,-.034,-.223,0]],skin,10,true)
  }
- const mesh=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
+ starts.push(mark95())
+ const geometry=finish()
+ if(!grip)flex95(geometry,starts,i)
+ const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true}))
+ arm.userData.hand95=mesh
  mesh.userData.grip56=grip
  arm.add(mesh)
 }
@@ -16487,6 +16496,93 @@ function refresh90(m,c,moved){
  }
 }
 
+// Only transient pose data. Returning to play never writes a greeting to a save.
+function ease95(x){
+ const u=clamp(x,0,1)
+ return u*u*(3-2*u)
+}
+function wave95(person=false){
+ const n=notice40
+ if(!n||(n.kind!==6&&n.kind!==7)||mode!=='play'||riding||building||swimming()||!n.p.root.visible)return 0
+ const pos=n.p.root.position
+ if((pos.x-game.x)**2+(pos.z-game.z)**2>30.25)return 0
+ // The initiator lifts first. The other hand answers a fraction later.
+ const time=game.seconds-(n.end-3.4)-((n.kind===6)===person ? .26 : 0)
+ return ease95(time/.33)*ease95((1.67-time)/.48)
+}
+function answer95(p,amount){
+ if(!amount)return
+ const t=game.seconds-notice40.end+3.4
+ const nod=Math.max(0,sin((t-.19)*5))**3
+ p.head.rotation.x+=amount*(.112*nod-.024)
+ p.head.rotation.z-=amount*.061
+ if(p.package?.visible)return
+ const a=p.arms[1],e=p.elbows[1]
+ a.rotation.x+=(-.91-a.rotation.x)*amount
+ a.rotation.z+=(.76+.174*sin(8.4*t-.55)-a.rotation.z)*amount
+ e.rotation.x+=(-1.59+.09*sin(8.4*t-.84)-e.rotation.x)*amount
+ p.body.rotation.y-=.09*amount
+}
+// Two end poses share one mesh and one material per arm. Only two scalar
+// weights change during play. Finger bends pivot about the knuckles.
+function flex95(geometry,starts,sign){
+ const base=geometry.attributes.position,normal=geometry.attributes.normal
+ const bends=[],lighting=[]
+ for(const opening of [false,true]){
+  const attr=base.clone()
+  for(let j=0;j<5;j++){
+   const thumb=j===4
+   for(let k=starts[j];k<starts[j+1];k++){
+    const x=base.getX(k),y=base.getY(k),z=base.getZ(k)
+    const u=ease95((-.18-z)/.063)
+    const pivot=thumb?-.157:-.197
+    const curl=ease95((pivot+.015-z)/.046)
+    const angle=(opening?1:-1)*curl*(thumb?.36:.32+.39*u)
+    const c=cos(angle),s=sin(angle)
+    const spread=thumb?-sign*.025*curl:sign*(j-1.5)*.011*curl
+    attr.setXYZ(k,x+(opening?spread:-.27*spread),y*c-(z-pivot)*s,pivot+y*s+(z-pivot)*c)
+   }
+  }
+  geometry.setAttribute('position',attr)
+  geometry.deleteAttribute('normal');geometry.computeVertexNormals()
+  bends.push(attr);lighting.push(geometry.attributes.normal)
+ }
+ geometry.setAttribute('position',base);geometry.setAttribute('normal',normal)
+ geometry.morphAttributes.position=bends;geometry.morphAttributes.normal=lighting
+ geometry.computeBoundingSphere()
+}
+function carry95(arm,j,tool,wave){
+ const i=j?1:-1,clock=game.seconds,pace=walkMix*(steady45?.25:1)
+ const phase=step-.24
+ const stride=i*sin(phase)*pace,lag=i*cos(phase)*pace
+ const free=!j||!tool,lift=free&&j?wave:0
+ const idle=(1-walkMix)*sin(clock*2.28+i*.67)*(steady45?.16:1)
+ const strength=speedBlend*pace
+ const impact=j&&swing>0?sin(pi*clamp((.43-swing)/.43,0,1)):0
+ const span=Math.min(.226,.194*camera.aspect)
+ const rest=free?-.243:-.189
+ arm.position.set(i*span+.008*lag,rest+.011*stride+.004*idle+.017*strength+.059*impact,
+  -.318-.041*stride-.009*lag-.106*impact)
+ arm.rotation.set((free?.274:.34)+.051*lag+.012*idle+.18*strength+(free?.12:0)*impact,
+  i*(free?.305:.234)+.034*stride,i*(free?.32:.106)+.044*stride,'YXZ')
+ if(j&&tool)arm.rotation.x+=[0,-.89,-.51,-1.12][tool]*impact
+ if(lift){
+  const beat=(clock-notice40.end+3.4)*8.4
+  arm.position.x+=(Math.min(.198,camera.aspect*.167)-arm.position.x)*lift
+  arm.position.y+=(-.117-arm.position.y)*lift
+  arm.position.z-=.103*lift
+  arm.rotation.set(arm.rotation.x+(1.24-arm.rotation.x)*lift,
+   arm.rotation.y+(.19+.22*sin(beat)-arm.rotation.y)*lift,
+   arm.rotation.z+(.09+.1*sin(beat-.46)-arm.rotation.z)*lift,'YXZ')
+ }
+ if(!free)return
+ const weights=arm.userData.hand95?.morphTargetInfluences
+ if(weights){
+  weights[0]=clamp(.19+.055*idle+.18*pace+.4*strength+.074*lag,0,.91)*(1-lift)
+  weights[1]=lift
+ }
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -16501,7 +16597,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.90 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.95 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -16617,7 +16713,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.90 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.95 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -17110,7 +17206,7 @@ function updateHints(){
   // Screen edges follow the actual view, including looking sideways in a vehicle.
   const right=(u-game.x)*camera.matrixWorld.elements[0]+(w-game.z)*camera.matrixWorld.elements[2]
   const left=on?Math.round((v.x+1)*500)/10:50
-  const top=on?Math.round((1-v.y)*500)/10:32
+  const top=on?Math.round((1-v.y)*500)/10:game.first?12:32
   const text=on?(corner?'◇':'◆'):(right<0?'◀ ':'▶ ')+label(i)
   if(pin.textContent!==text)pin.textContent=text
   if(pin.style.left!==left+'%')pin.style.left=left+'%'

@@ -106,6 +106,10 @@ function gesture40(p,t,kind,dt){
  p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),1-Math.exp(-9*dt))
  const wary=kind===0||kind===2||kind===5
  p.express(t,wary?4:1,true)
+ if(kind===6||kind===7){
+  answer95(p,wave95(true))
+  return
+ }
  p.head.rotation.x=.08*sin(t*5)
  if(wary){
   p.body.rotation.x=-.19
@@ -124,9 +128,18 @@ function streetLife40(dt){
    const dx=g.x-p.root.position.x,dz=g.z-p.root.position.z
    p.root.rotation.y=faceSmooth(p.root.rotation.y,Math.atan2(dx,dz),-Math.expm1(-dt*6))
    p.pose(0,0,0,0,clock,7,true)
-   p.head.rotation.x=.06*sin(clock*5.1)
+   // Listen between phrases. Short nods, a single open palm, then rest.
+   const phase=(clock+.53*Math.abs(p.root.position.x))%4.8
+   const nod=ease95(phase/.32)*ease95((.82-phase)/.5)
+   const phrase=ease95((phase-.4)/.55)*ease95((2.75-phase)/.85)
+   p.head.rotation.x+=.099*nod+.019*sin(clock*2.8)
+   p.head.rotation.y*=.35
+   p.head.rotation.z+=.045*phrase
+   p.body.rotation.y+=.068*phrase
    p.arms[0].rotation.x=-.38;p.elbows[0].rotation.x=-.88
-   p.arms[1].rotation.z=.39+.14*sin(clock*4.1);p.elbows[1].rotation.x=-1.22-.37*sin(clock*5.3)
+   p.arms[1].rotation.z=.17+.37*phrase
+   p.arms[1].rotation.x=-.25-.34*phrase
+   p.elbows[1].rotation.x=-.45-phrase*(.91+.12*sin(clock*4.3))
   }
   return
  }
@@ -172,7 +185,10 @@ function streetLife40(dt){
    p.head.rotation.z+=side*.058*nod
   }
   if(familiar&&!seller&&phase>10.7&&phase<12.8){
-   p.arms[1].rotation.x=-.87;p.elbows[1].rotation.x=-1.38;p.arms[1].rotation.z=.78+.21*sin(t*7)
+   const lift=ease95((phase-10.7)/.41)*ease95((12.8-phase)/.53)
+   p.arms[1].rotation.x+=(-.87-p.arms[1].rotation.x)*lift
+   p.elbows[1].rotation.x+=(-1.38-p.elbows[1].rotation.x)*lift
+   p.arms[1].rotation.z+=(.78+.21*sin(t*7)-p.arms[1].rotation.z)*lift
   }
   if(encore48?.q===q)perform48(q,t,d,offer)
   else if(talking&&d<10)offer(p,localLine42(seller,side>0,offset,d),seller?3:2,seller&&d<7)

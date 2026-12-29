@@ -103,7 +103,7 @@ function showHands(){
  sleeves.visible=(game.first||building)&&mode==='play'&&motor!==3
  if(!sleeves.visible)return
  const heldTool=building?3:riding||swimming()?0:game.tool
- const detail=game.area===16&&quality>0
+ const detail=quality>0
  const code=(detail?1000000:0)+(building?(1+brush+glaze*6)*4096:0)+game.skin*4+game.shirt+(game.mtShirt?16:game.jersey?32:0)+heldTool*64+game.outfit*256
  if(code!==shadeKey){
   shadeKey=code;clearGroup(sleeves)
@@ -112,7 +112,8 @@ function showHands(){
    if(detail)hands51(arm,i,i>0&&!!heldTool)
    else{
    b(0,0,.11,.109,.109,.215,fabricFor(game));b(0,0,.002,.11,.11,.025,0xa43423)
-   b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.185,.098,.094,.107,skins[game.skin])
+   b(0,0,-.073,.085,.087,.146,skins[game.skin]);b(0,0,-.173,.095,.066,.077,skins[game.skin])
+   for(let j=0;j<4;j++)b(i*(j-1.5)*.022,-.004,-.219,.021,.037,.066-.009*Math.abs(j-1),skins[game.skin],0,0,.28)
    b(-i*.046,.022,-.168,.037,.047,.06,skins[game.skin])
    if(i<0)b(0,0,-.113,.095,.1,.025,teal)
    }
@@ -128,27 +129,13 @@ function showHands(){
    flush(arm,mat,false)
   }
  }
- sleeves.children.forEach((arm,j)=>{
-  const i=j?1:-1,t=sin(step*.93)*i*walkMix,motion=j?sin(pi*swing/.43):0
-  arm.position.set(i*Math.min(.227,.214*camera.aspect),(heldTool&&j?-.184:-.218)+.013*t+.058*motion+.004*sin(game.seconds*2),-.315-.017*t-.11*motion)
-  arm.rotation.set(.34+(heldTool?[.11,-.89,-.51,-1.12][heldTool]:.11)*motion,i*.24,i*.1)
-  if(detail){
-   const lag=i*cos(step*.93)*walkMix
-   arm.position.z-=lag*.012
-   if(!j||!heldTool){
-    arm.position.y-=.016
-    arm.rotation.x-=.085
-    arm.rotation.y+=i*.072
-    arm.rotation.z+=i*.22
-   }
-   arm.rotation.x+=.039*lag+.011*sin(game.seconds*2.2+i)
-   arm.rotation.z+=i*(.073*t+.024*lag)
-  }
- })
+ const wave=wave95()
+ for(let j=0;j<2;j++)carry95(sleeves.children[j],j,heldTool,wave)
 }
 function fieldFrame(dt){
  swing=Math.max(0,swing-dt);flinch=Math.max(0,flinch-dt)
  if(swing&&!game.first&&!building)hero.arms[1].rotation.x=-1.7*sin(pi*swing/.43)
+ if(!game.first&&!game.tool&&!swing&&hero.root.visible)answer95(hero,wave95())
  showHands()
  kits.forEach((o,i)=>{const [id,x,z]=toolsAt[i];o.visible=id===game.area&&!(game.kit&(1<<i));o.position.set(x,0,z)})
  props.forEach((o,i)=>{

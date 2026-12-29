@@ -272,7 +272,7 @@ function updateHints(){
   // Screen edges follow the actual view, including looking sideways in a vehicle.
   const right=(u-game.x)*camera.matrixWorld.elements[0]+(w-game.z)*camera.matrixWorld.elements[2]
   const left=on?Math.round((v.x+1)*500)/10:50
-  const top=on?Math.round((1-v.y)*500)/10:32
+  const top=on?Math.round((1-v.y)*500)/10:game.first?12:32
   const text=on?(corner?'◇':'◆'):(right<0?'◀ ':'▶ ')+label(i)
   if(pin.textContent!==text)pin.textContent=text
   if(pin.style.left!==left+'%')pin.style.left=left+'%'
