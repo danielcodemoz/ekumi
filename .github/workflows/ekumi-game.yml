@@ -1,0 +1,33 @@
+name: EKUMI game checks
+on:
+  push:
+    branches: [codex/ekumi-rc3, main]
+    paths: ['.github/workflows/ekumi-game.yml', 'tests/rc3-browser.cjs', 'tests/soundscape.cjs', 'src/**', 'dist/game.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Verify the published game matches the source
+        run: |
+          node build.mjs
+          git diff --exit-code --stat -- dist/game.js dist/jogar.html
+      - name: Play through the campaign and verify controls, world and saves
+        run: |
+          set -eu
+          for suite in story contacts arrival bairro casa chapas endurance estaleiro fluidez galeria gestos macuti mercado negocios oficios recados saves social soundscape perf101 reentry vehicle-ui; do
+            node "tests/$suite.cjs"
+          done
+      - name: Render effects in memory and check touch controls in silent Chrome
+        run: |
+          npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund playwright-core@1.56.1
+          node tests/rc3-browser.cjs
