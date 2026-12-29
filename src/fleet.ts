@@ -9,7 +9,7 @@ function dismount(){
  // Search both doors, then the rear and front. Never drop a rider in traffic.
  let exit=null
  const c=cos(g.yaw),s=sin(g.yaw)
- for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-1.98],[0,1.98]]){
+ for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-2.2],[0,2.2]]){
   const x=g.x+u*c+v*s,z=g.z+u*s-v*c
   if(!free(x,z)||seaAt(g.area,x,z)||pedestrianHit101(x,z)||playerHit101(x,z))continue
   if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)||pedestrianHit101(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
@@ -89,7 +89,7 @@ flush(cockpit,mat,false)
 for(let i=0;i<12;i++)b(.118*cos(i*pi/6),.118*sin(i*pi/6),0,.023,.072,.023,0x362823,0,i*pi/6)
 b(0,0,0,.211,.029,.025,0x473332);b(0,0,.012,.06,.046,.022,gold)
 flush(steering,mat,false);cockpit.visible=false
-function fleetTick(dt){
+function fleetTick(dt,speedKmh=null){
  cockpit.visible=motor===3&&game.first
  steering.rotation.z=-turnInput*.7
  const g=game
@@ -100,5 +100,8 @@ function fleetTick(dt){
  g.fuel=Math.max(0,g.fuel-speed*dt*(motor===3?.048:.028))
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
- if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
+ if(s&&speedKmh!==null){
+  const value=speedKmh+' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
+  if(s.textContent!==value)s.textContent=value
+ }
 }

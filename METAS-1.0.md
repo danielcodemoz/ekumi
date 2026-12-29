@@ -1,36 +1,57 @@
-# EKUMI 1.0 · Validação de lançamento
+# EKUMI 1.0 · A Carruagem Zero
 
-29 de Dezembro de 2026 · A Carruagem Zero
+## Revisão de 29 de Dezembro de 2026
 
-## Verificações da candidata
+A candidata RC2 mantém a versão interna 1.0.0 e o formato das partidas. Para passar da edição portátil anterior para esta, fecha o jogo, guarda uma cópia da pasta Partidas e coloca-a junto do novo EKUMI.exe com o ficheiro portatil.txt. Para mudar de navegador ou de ficheiro HTML, exporta e volta a importar em Partidas.
 
-- [x] **Campanha.** 18 de 18 baterias Node aprovadas. O percurso automatizado vai de M01 a M40 e inclui as três propostas, os dois itinerários e o regresso ao jogo livre. Três circuitos das 24 zonas e 864 amostras de câmara. O teste de interface percorreu o Acto I, o mergulho em Nacala e a ligação a Quelimane.
-- [x] **Progresso.** A actualização 0.95 → 1.0 manteve a sessão antiga aberta. Uma tentativa de gravação desactualizada foi recusada e a última gravação foi recuperada sem ligação. Ao importar o JSON noutro espaço, o teste comparou todos os campos excepto a data de gravação, incluindo a missão, o saldo e o inventário.
-- [x] **Desempenho.** Pelo menos 40 FPS de média nos seis cenários de referência. Valores e condições abaixo.
-- [x] **Distribuição.** Menus PT/EN. HTML autónomo testado offline e idêntico ao gerado pela galeria com 16 imagens Full HD. O ZIP de Windows x64 foi extraído numa pasta nova. Executável 1.0.0 e gravação SQLite verificados em dois processos independentes com o WebView2 em modo offline.
-- [ ] **Publicação.** Confirmar a revisão no servidor e o arranque no site após integrar a PR. Verificar Novo jogo e Continuar num perfil de teste.
+### O que foi corrigido
 
-## Desempenho em primeira pessoa
+- Ao retomar uma partida numa posição agora ocupada pelo trânsito, a personagem procura um ponto livre próximo. A procura só corre na entrada. O regresso ao cais actualiza a posição e os veículos disponíveis.
+- Se as portas laterais estiverem obstruídas, o automóvel permite sair pela frente ou por trás quando houver espaço. O velocímetro só actualiza o texto quando o valor apresentado muda.
+- A mudança de idioma no menu inicial também actualiza a sinalização do cenário.
+- No Windows, uma única transacção verifica a versão da partida, conserva a cópia anterior e grava a nova. Se outra janela já tiver gravado, exporta o progresso pendente e importa-o num espaço livre. A cópia anterior continua disponível depois de fechar e reabrir.
 
-| Cidade | Cenário | FPS médios | P95 em ms | Resolução interna no fim | FPS com carga extra |
+### Verificações
+
+- 22 baterias Node, incluindo as missões 1 a 40, três opções na votação, dois itinerários, jogo livre e três circuitos das 24 zonas com 864 amostras de câmara. Foram verificadas 127 portas, 72 veículos estacionados e 26 980 amostras de trânsito. Os cenários de sobreposição e regresso ao cais falharam nas 24 zonas antes da correcção e passaram nas 24 depois.
+- WebView2 no Windows, PT e EN. Abertura do jogo, percurso do Acto I, mergulho em Nacala, partida para Quelimane, gravação, exportação e importação. O teste de actualização carregou os ficheiros da PR #66, manteve a partida aberta durante a troca, voltou ao menu e continuou sem rede. O HTML descarregado pela página coincidiu com o ficheiro autónomo.
+- Verificação de disposição em 360 × 800, 844 × 390, 800 × 500 e 1280 × 720. São dimensões simuladas no mesmo computador.
+- Windows x64 portátil extraído numa pasta nova, offline. Foram testados o arranque em português e inglês, uma cópia de uma partida da PR #66, a leitura após reiniciar, a recusa de uma escrita tardia entre dois processos e a reposição reversível da cópia anterior.
+
+### Desempenho urbano
+
+WebView2 com Intel Graphics e Direct3D 11. Janela de 1920 × 1080, qualidade Média, resolução interna adaptativa e áudio desligado. Percurso em primeira pessoa junto da segunda paragem com dois negócios activos. Foram medidos 7,5 segundos de tarde e 26 segundos à noite com chuva, após aquecimento. P95 é o tempo máximo observado em 95% dos intervalos entre fotogramas. A referência é uma média de 40 FPS por cenário. A medição não garante um mínimo em todos os momentos.
+
+| Cidade | Condições | PR #66 · FPS | RC2 · FPS | RC2 · P95 em ms | Resolução interna final |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Maputo | Tarde | 53,7 | 33,4 | 1221 × 687 | 43,0 |
-| Maputo | Noite com chuva | 50,0 | 33,4 | 1279 × 719 | 31,8 |
-| Beira | Tarde | 46,4 | 49,9 | 1221 × 687 | 20,4 |
-| Beira | Noite com chuva | 40,6 | 50,0 | 989 × 556 | 31,9 |
-| Pemba | Tarde | 52,7 | 33,4 | 1221 × 687 | 30,9 |
-| Pemba | Noite com chuva | 59,3 | 16,8 | 1454 × 818 | 41,3 |
+| Maputo | Tarde | 42,5 | 40,8 | 50,0 | 1221 × 687 |
+| Maputo | Noite com chuva | 44,0 | 53,3 | 33,3 | 1163 × 654 |
+| Beira | Tarde | 36,4 | 45,2 | 49,9 | 1221 × 687 |
+| Beira | Noite com chuva | 42,9 | 51,5 | 33,4 | 1163 × 654 |
+| Pemba | Tarde | 51,7 | 50,1 | 33,4 | 1338 × 752 |
+| Pemba | Noite com chuva | 48,6 | 56,9 | 16,9 | 1454 × 818 |
 
-Windows x64, WebView2, Direct3D 11 e Intel Graphics, perfil Médio, janela de 1920 × 1080 e resolução interna adaptativa. Percurso a pé na segunda paragem do chapa com dois negócios activos, alternando o sentido a cada 3,4 segundos. Após 80 fotogramas de aquecimento foram medidos 7,5 segundos de tarde e 26 segundos à noite com chuva. P95 é o tempo abaixo do qual ficaram 95% dos intervalos entre fotogramas. A média não garante um mínimo instantâneo.
+Antes do ajuste específico à chuva, a Beira marcou 38,3 FPS à noite. O motor passa a reduzir a resolução interna quando detecta duas janelas sucessivas de chuva com tempos de fotograma acima do limite. O limite inferior de resolução, os controlos e a simulação mantêm-se. Repetimos os três ensaios de chuva após o ajuste. As medições de tarde antecedem essa alteração e usam o mesmo código de tempo seco. Uma passagem por cenário permite detectar quebras grandes, mas pequenas diferenças podem reflectir variações da carga do sistema.
 
-A última coluna mostra a primeira execução, em simultâneo com a compilação Rust e com testes de interface. A coluna principal usa a máquina após o fim da compilação. A diferença mostra a sensibilidade à carga do sistema. Os resultados são de uma única máquina.
+Numa passagem separada durante a compilação, a RC2 registou médias de 37,7 FPS em Maputo, 36,1 na Beira e 51,6 em Pemba, de tarde. A carga de outras aplicações influencia os resultados.
 
-## Pacotes
+### Distribuição
 
-- Windows x64 portátil, sem assinatura digital. Extrair a pasta completa e manter portatil.txt. Requer Microsoft Edge WebView2.
-- HTML autónomo. Para transferir o progresso entre ambientes, exportar e importar em Partidas.
-- Testes de navegador executados com Playwright e WebView2 em perfis isolados. O lançamento directo do Edge no ambiente de testes falhou. A interface WebView2 usou uma pasta local de transferências. O teste de duas janelas usou os botões da página através de eventos DOM na janela secundária.
-- SHA-256 do ZIP de Windows x64 `4E4C670E69984473E0A5D11DB1A075C1989E74822C23760B0797B091D2DC85C6`.
-- SHA-256 do HTML `76F8B7F7F8EFBB2EB9C06668EEF430DABA0A38AE9B31D45E1014E2BB3B631B5E`.
+- Compatibilidade verificada num PC com Windows x64 e WebView2. Para avaliar outros equipamentos, convém repetir os percursos numa segunda máquina com gráficos integrados e experimentar os controlos num telemóvel físico.
+- O executável portátil ainda não tem assinatura digital. O botão de descarga do site fornece o HTML autónomo. A distribuição pública do ZIP de Windows é independente.
+- SHA-256 do HTML `EAAEFD58EA516EE24FF9225F920EB191998A5508AD9F7D35B02C828E7F52B1E3`
+- SHA-256 do ZIP de Windows `6EA4DD642DC9B6DAAE5145F2AFE12773EAF52ABD45BBFDFFB8693A579FFC2BBC`
 
-O âmbito fica fechado nos cinco actos, 40 missões principais, 24 zonas, 30 histórias locais e 24 cartas. Novos conteúdos ficam para depois do lançamento.
+### Repetição dos testes
+
+Com Node 24 a partir da raiz, executa `node build.mjs` e depois
+
+```powershell
+$tests = 'story contacts arrival bairro casa chapas endurance estaleiro fluidez galeria gestos macuti mercado negocios oficios recados saves social soundscape perf101 reentry vehicle-ui'
+foreach ($name in $tests.Split(' ')) {
+    node "tests/$name.cjs"
+    if ($LASTEXITCODE -ne 0) { throw $name }
+}
+```
+
+Para o ensaio de concorrência usa uma pasta portátil de teste. Abre duas janelas com a mesma partida, grava na segunda e tenta gravar na primeira. A primeira deve avisar do conflito e permitir a exportação. Fecha as janelas, reabre o jogo, confere o progresso da segunda e repõe a cópia anterior. Depois de reiniciar, verifica se podes desfazer a reposição.

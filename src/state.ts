@@ -43,7 +43,7 @@ function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=
 const records44=Array.from({length:4},()=>({raw:null,previous:null,locked:false,dirty:false,reason:''}))
 let importing44=false,pending44=0
 function parse44(data){
- if(typeof data!=='string'||data.length>65536)return null
+ if(typeof data!=='string'||data.length>65536||new TextEncoder().encode(data).length>65536)return null
  try{
   const raw=JSON.parse(data.replace(/^\uFEFF/,''))
   if(!valid(raw))return null
@@ -58,7 +58,7 @@ function updateErrors44(){
 function slotKey44(i){return 'previous.'+i}
 function read44(i,previous=false){
  const key=previous?slotKey44(i):i
- if(native)return previous?null:native('read_slot',{slot:i})
+ if(native)return native('read_slot',{slot:i,previous})
  if(localFallback)return localStorage.getItem('ekumi.'+key)
  return requestValue(db.transaction('saves').objectStore('saves').get(key))
 }
@@ -70,11 +70,11 @@ async function readRecord44(i){
   r.locked=r.raw!==null&&!slots[i]
   r.reason=r.locked?'invalid':''
  }catch{r.locked=true;r.reason='read'}
- if(!native)try{
+ try{
   const data=await read44(i,true)
   r.previous=parse44(data)
   // A temporary IndexedDB outage may have left an earlier local save.
-  if(!localFallback&&r.raw===null&&!r.previous){
+  if(!native&&!localFallback&&r.raw===null&&!r.previous){
    r.previous=parse44(localStorage.getItem('ekumi.'+i))
   }
   if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
@@ -96,7 +96,7 @@ function stale44(){
  const e=new Error('save changed');e.stale44=true;return e
 }
 function commit44(i,data,old,backup){
- if(native)return native('write_slot',{slot:i,data})
+ if(native)return native('write_slot',{slot:i,data,expected:old,backup}).catch(e=>{throw e==='stale44'?stale44():e})
  if(localFallback){
   if(localStorage.getItem('ekumi.'+i)!==old)throw stale44()
   if(backup)localStorage.setItem('ekumi.'+slotKey44(i),old)
@@ -122,7 +122,7 @@ async function write(i,s,replace=false){
  const r=records44[i]
  if(r.reason==='read'||r.locked&&!replace)throw Error('locked')
  const data=JSON.stringify(s)
- if(data.length>65536)throw Error('size')
+ if(data.length>65536||new TextEncoder().encode(data).length>65536)throw Error('size')
  const prior=r.raw===null?null:parse44(r.raw)
  // Pausing and losing focus in the same instant should not evict the backup.
  const backup=!!prior&&JSON.stringify({...prior,updated:s.updated})!==data
@@ -181,7 +181,33 @@ function free(x,z){
  if(occupied(x,z))return false
  return !blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
-function recover(){if(!free(game.x,game.z)){if(town())return townSpawn();game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}}
+// Traffic restarts at different positions after loading. Move only a blocked player,
+// and only at entry time. Never run the search in the per-frame movement path.
+function clearEntry(){
+ const g=game
+ if(riding||!pedestrianHit101(g.x,g.z))return
+ const wet=swimming()
+ for(let ring=1;ring<=16;ring++){
+  const d=ring*.25
+  for(let i=0;i<24;i++){
+   const a=i*pi/12,x=g.x+d*cos(a),z=g.z+d*sin(a)
+   if(seaAt(g.area,x,z)!==wet||!free(x,z)||pedestrianHit101(x,z))continue
+   let clear=true
+   for(let j=1;j<ring;j++)if(!free(g.x+(x-g.x)*j/ring,g.z+(z-g.z)*j/ring)){clear=false;break}
+   if(clear){g.x=x;g.z=z;return}
+  }
+ }
+ returnToPier()
+}
+function returnToPier(){
+ surfaceNow();park();building=false;fleetArea=-1
+ if(town())townSpawn()
+ else {game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}
+}
+function recover(){
+ if(!free(game.x,game.z))returnToPier()
+ clearEntry()
+}
 function targetText(){return waypoint>=0?L('Segue a linha amarela. Toca para rever a missão.','Follow the yellow line. Tap to review your mission.'):game.tracking?sideText():taskText()}
 function actionText(i){
  if(endHere41())return game.reports===30?'M39 · '+title39():game.reports===31?'M40 · '+title40():endGoal41(game)[3]

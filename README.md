@@ -12,6 +12,10 @@ A campanha abrange 40 missões, 24 zonas, 30 histórias locais e 24 cartas. Depo
 - Windows x64 com WebView2. Extrai o ZIP inteiro e abre EKUMI.exe. Mantém o ficheiro portatil.txt ao lado do executável para continuar a usar a pasta Partidas.
 - [Critérios e resultados](METAS-1.0.md). As medições de FPS usam o modo Médio e resolução interna adaptativa.
 
+## Revisão de lançamento
+
+Ao retomar uma partida, se o trânsito ocupar a posição guardada, a personagem procura um ponto livre próximo. A opção **Voltar ao cais** repõe os veículos da zona. O teste `node tests/reentry.cjs` cobre os dois casos nas 24 zonas. O teste `node tests/vehicle-ui.cjs` verifica a saída com as portas laterais bloqueadas, as indicações de combustível e a mudança de idioma.
+
 ## 0.95 · Gestos e interacções
 
 Em primeira pessoa, aproxima-te de um morador que ainda não conheças e usa E para o cumprimentar. As mãos acompanham o passo e os dedos abrem-se durante o aceno nos modos Médio e Alto. O modo Baixo usa uma forma mais simples. O indicador de destino fora de vista sobe para deixar o rosto livre. O teste `node tests/gestos.cjs` verifica as 24 zonas, a troca de qualidade, a resposta ao cumprimento e o uso dos utensílios.
@@ -218,7 +222,7 @@ Depois da compilação, `node tests/endurance.cjs` verifica a câmara, a pausa, 
 
 ## 0.44 · Recuperação de partidas e fluidez
 
-Em **Partidas**, cada espaço no navegador conserva uma cópia anterior. Podes exportá-la ou repô-la. O jogo protege espaços ilegíveis, assinala falhas de escrita e verifica alterações de outras janelas antes de guardar. No Windows nativo a cópia anterior só fica disponível durante a sessão. Exporta regularmente para um ficheiro independente.
+Em **Partidas**, cada espaço no navegador conserva uma cópia anterior. Podes exportá-la ou repô-la. O jogo protege espaços ilegíveis, assinala falhas de escrita e verifica alterações de outras janelas antes de guardar. A versão Windows revista também guarda uma cópia anterior por espaço no ficheiro SQLite, mesmo depois de fechares o jogo. Se abrires a mesma partida em duas janelas, uma gravação desactualizada é recusada. Exporta o progresso dessa janela antes de fechar e importa-o num espaço livre. Guarda regularmente uma cópia independente.
 
 Em **Definições**, activa **Mostrar FPS** para acompanhar o desempenho enquanto jogas. **Fauna** permite manter os animais sem ataques. A navegação na Ilha actualiza as células por onde passam os peões e reutiliza a memória da pesquisa. O menu de acções mantém o interlocutor. Ocultar o separador pausa a exploração.
 

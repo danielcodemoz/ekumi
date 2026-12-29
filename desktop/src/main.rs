@@ -16,15 +16,28 @@ fn database(app: &tauri::AppHandle)->Result<Connection,String>{
  Ok(db)
 }
 #[tauri::command]
-fn read_slot(app:tauri::AppHandle,slot:u8)->Result<Option<String>,String>{
+fn read_slot(app:tauri::AppHandle,slot:u8,previous:Option<bool>)->Result<Option<String>,String>{
  use rusqlite::OptionalExtension;
- database(&app)?.query_row("SELECT data FROM saves WHERE slot=?1",[slot],|row| row.get(0)).optional().map_err(|e|e.to_string())
+ if !(1..=3).contains(&slot){return Err("slot".into())}
+ // Positive keys retain compatibility with the original portable database.
+ let key=if previous.unwrap_or(false){-i32::from(slot)}else{i32::from(slot)};
+ database(&app)?.query_row("SELECT data FROM saves WHERE slot=?1",[key],|row| row.get(0)).optional().map_err(|e|e.to_string())
 }
 #[tauri::command]
-fn write_slot(app:tauri::AppHandle,slot:u8,data:String)->Result<(),String>{
+fn write_slot(app:tauri::AppHandle,slot:u8,data:String,expected:Option<String>,backup:bool)->Result<(),String>{
+ use rusqlite::{OptionalExtension,TransactionBehavior};
  if !(1..=3).contains(&slot)||data.len()>65536{return Err("slot".into())}
- database(&app)?.execute("INSERT OR REPLACE INTO saves VALUES (?1,?2)",params![slot,data]).map_err(|e|e.to_string())?;
- Ok(())
+ let mut db=database(&app)?;
+ let tx=db.transaction_with_behavior(TransactionBehavior::Immediate).map_err(|e|e.to_string())?;
+ let current:Option<String>=tx.query_row("SELECT data FROM saves WHERE slot=?1",[slot],|row| row.get(0)).optional().map_err(|e|e.to_string())?;
+ if current!=expected{return Err("stale44".into())}
+ if backup {
+     if let Some(old)=current {
+         tx.execute("INSERT OR REPLACE INTO saves VALUES (?1,?2)",params![-i32::from(slot),old]).map_err(|e|e.to_string())?;
+     }
+ }
+ tx.execute("INSERT OR REPLACE INTO saves VALUES (?1,?2)",params![slot,data]).map_err(|e|e.to_string())?;
+ tx.commit().map_err(|e|e.to_string())
 }
 #[tauri::command]
 fn export_save(app:tauri::AppHandle,data:String)->Result<String,String>{

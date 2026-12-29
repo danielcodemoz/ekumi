@@ -92,6 +92,16 @@ async function scenarios(){
  assert.equal(renderBudget,.68)
  for(let i=0;i<3000;i++)paceLight(16)
  assert.equal(renderBudget,1)
+ // Heavy rain can miss a 40 fps target without crossing the emergency threshold.
+ storm38.value=1;renderBudget=.76;frameCount=budgetTime=slowWindows=fastWindows=0
+ for(let i=0;i<35;i++)paceLight(26)
+ assert.equal(renderBudget,.76)
+ for(let i=0;i<35;i++)paceLight(26)
+ assert.equal(renderBudget,.68)
+ for(let i=0;i<600;i++)paceLight(32)
+ assert.equal(renderBudget,.68)
+ for(let i=0;i<3000;i++)paceLight(16)
+ assert.equal(renderBudget,1)
  console.log('PASS frustum, projection, stable buffers, layer restoration, shadow pass, disposal, traffic and adaptive recovery')
 }
 eval(code+'\n;('+scenarios.toString()+')()').catch(e=>{console.error(e.stack);process.exitCode=1})

@@ -164,6 +164,7 @@ function vehiclePose(dt,speed,r){
   if(out.hidden===riding)out.hidden=!riding
   if(riding){
    const value=(braking()?L('Travão · ','Brake · '):throttle<-.01?'R · ':'')+Math.round(speed*3.6)+' km/h'
+   if(motor)return value
    if(out.textContent!==value)out.textContent=value
   }
  }

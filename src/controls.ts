@@ -377,10 +377,10 @@ function advance(dt){
  const land=stomp>0&&!riding?sin(pi*stomp/.155):0
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds,air>.45?3:sprint&&walkMix>.2||riding||swimming()?2:0,false,land,bank)
  if(riding)hero.root.rotation.y=pi-g.yaw
- cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
+ cyclePose();const speedKmh=vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
  hero.spot.scale.setScalar(1-jump*.25)
  playerCamera45(g,deck,dt)
- waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
+ waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt,speedKmh);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
 let count44=0,since44=0
 function measure44(ms){
