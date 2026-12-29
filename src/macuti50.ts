@@ -167,7 +167,7 @@ function surface50(actor=false,tone55=-1){
    }
   }
  }
- return {profile,oval,block,finish,sweep56,panel,coach,streetGeometry,joint:i=>bone=i}
+ return {profile,oval,block,finish,sweep56,panel,coach,streetGeometry,joint:i=>bone=i,mark95:()=>positions.length/3}
 }
 // White first row for unprinted surfaces. The other rows are a repeating
 // zigzag, a floral border print and the minibus route sign.
@@ -1079,7 +1079,7 @@ function expression51(mesh,head,seed){
 // Both poses share one mesh with the watch and sleeve. The closed grip
 // wraps around the tool's tilted handle in the same local coordinates.
 function hands51(arm,i,grip){
- const {oval,profile,block,finish,sweep56}=surface50()
+ const {profile,block,finish,sweep56,mark95}=surface50(),starts=[]
  const skin=skins[game.skin],sleeve=fabricFor(game)
  sweep56([[0,0,.29,.064],[0,0,.069,.064],[0,0,.004,.061],[0,0,-.012,.06],[0,0,-.019,.046]],sleeve,14)
  sweep56([[0,0,-.005,.062],[0,0,-.014,.061],[0,0,-.016,.055]],0xfab545,14)
@@ -1098,6 +1098,7 @@ function hands51(arm,i,grip){
   block(-.004,.0505,-.107,.010,.0015,.002,0xffb64a,.0002,0,-.3)
  }
  for(let j=0;j<4;j++){
+  starts.push(mark95())
   const r=[.013,.0132,.012,.0106][j],len=[.075,.082,.076,.058][j]
   if(grip){
    const y=.033-j*.023,x=.23*(y-.065)
@@ -1112,6 +1113,7 @@ function hands51(arm,i,grip){
     [x*1.1,-.032-j*.003,-.19-len,0]],skin)
   }
  }
+ starts.push(mark95())
  if(grip){
   sweep56([[-.015,0,-.141,.022],[-.038,.009,-.17,.021],[-.039,.024,-.198,.018],
     [-.03,.035,-.22,.016],[-.013,.038,-.235,.014],[-.002,.039,-.24,0]],skin,10,true)
@@ -1119,7 +1121,11 @@ function hands51(arm,i,grip){
   sweep56([[-i*.02,-.005,-.135,.018],[-i*.038,-.006,-.158,.022],
    [-i*.052,-.011,-.181,.017],[-i*.06,-.019,-.202,.015],[-i*.059,-.028,-.215,.012],[-i*.057,-.034,-.223,0]],skin,10,true)
  }
- const mesh=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
+ starts.push(mark95())
+ const geometry=finish()
+ if(!grip)flex95(geometry,starts,i)
+ const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true}))
+ arm.userData.hand95=mesh
  mesh.userData.grip56=grip
  arm.add(mesh)
 }

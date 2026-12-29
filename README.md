@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.90 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.95 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.95 · Gestos e interacções
+
+Em primeira pessoa, aproxima-te de um morador que ainda não conheças e usa E para o cumprimentar. As mãos acompanham o passo e os dedos abrem-se durante o aceno nos modos Médio e Alto. O modo Baixo usa uma forma mais simples. O indicador de destino fora de vista sobe para deixar o rosto livre. O teste `node tests/gestos.cjs` verifica as 24 zonas, a troca de qualidade, a resposta ao cumprimento e o uso dos utensílios.
+
+A próxima versão prevista é a **1.0**. Consulta os [critérios de lançamento](METAS-1.0.md).
 
 ## 0.90 · Fluidez nas cidades
 
