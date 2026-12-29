@@ -494,7 +494,7 @@ function frame(ms){
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42();lights43()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
- renderer.render(scene,camera);measure44(ms)
+ renderStreet57();measure44(ms)
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){

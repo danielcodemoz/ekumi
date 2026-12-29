@@ -35,7 +35,7 @@ function placeCorners40(a){
     const index=corners40.length,p=townActor40(index)
     if(seller&&!p.tray40)p.tray40=tray42(p.body)
     if(p.tray40)p.tray40.visible=seller
-    p.day={name:streetNames18[(a*5+index+13)%24]}
+    p.day={name:seller?['Amélia','Berta','Chiedza','Lúcia','Rosa'][a%5]:streetNames18[(a*5+index+13)%24]}
     p.corner40=seller?'stall':'talk'
     const yaw=seller?Math.atan2(x-px,z-pz):Math.atan2(-side*q.dx,-side*q.dz)
     p.root.position.set(px,0,pz);p.root.rotation.y=macuti?.08:yaw
