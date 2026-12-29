@@ -39,22 +39,26 @@ function stored() {
   } finally { conn.close() }
 }
 
+let runNumber=0
 async function play(run) {
   const profile = fs.mkdtempSync(path.join(RUNNER_TEMP,'ekumi-webview-'))
+  const port=19260+(++runNumber)
   const child = spawn(exe,[],{cwd:directory,windowsHide:true,env:{
     ...process.env,
     WEBVIEW2_USER_DATA_FOLDER:profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--mute-audio --disable-background-networking --remote-debugging-port=0 --enable-unsafe-swiftshader --use-angle=swiftshader'
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--mute-audio --disable-background-networking --enable-unsafe-swiftshader --use-angle=swiftshader --remote-debugging-port='+port
   }})
   let browser
   try {
-    const ready = path.join(profile,'EBWebView','DevToolsActivePort')
-    for(let i=0;i<300 && !fs.existsSync(ready);i++){
+    const endpoint='http://127.0.0.1:'+port
+    for(let i=0;i<150;i++){
       assert.equal(child.exitCode,null,'Game closed during startup')
+      const ready=await fetch(endpoint+'/json/version').then(r=>r.ok).catch(()=>false)
+      if(ready)break
       await sleep(200)
     }
-    const [port,socket]=fs.readFileSync(ready,'utf8').trim().split(/\r?\n/)
-    browser=await chromium.connectOverCDP('ws://127.0.0.1:'+Number(port)+socket,{timeout:30000})
+    console.log('Game started',fs.existsSync(db),'WebView profile created',fs.existsSync(path.join(profile,'EBWebView')))
+    browser=await chromium.connectOverCDP(endpoint,{timeout:30000})
     const context=browser.contexts()[0]
     const page=context.pages()[0] || await context.waitForEvent('page')
     const errors=[]
