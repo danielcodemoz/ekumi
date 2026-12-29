@@ -352,7 +352,7 @@ function advance(dt){
  if(riding)drive(dt,f,r)
  else footStep(dt,f,r,sprint)
  const dx=g.x-px,dz=g.z-pz
- g.seconds+=dt;tickClock(dt);checkReply(g)
+ g.seconds+=dt;shifts65(dt);tickClock(dt);checkReply(g)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
@@ -396,7 +396,7 @@ function suspend44(){
  if(streetRoom&&mode==='arcade')streetRoom.seek=-1
  cancelMotion();since44=0
  if(mode==='play'&&!building)act('pause')
- else if(mode==='build'||mode==='play')save()
+ else if(mode==='build'||mode==='play'||managing65())save()
 }
 addEventListener('beforeunload',e=>{
  if(importing44||pending44||records44.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}
@@ -443,6 +443,7 @@ function frame(ms){
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(inRoom47()){
+  if(managing65())shifts65(dt)
   if(mode==='arcade')arcadeFrame(dt)
   else if(streetRoom.still47){arcadeFrame(0);streetRoom.still47=false}
   return
@@ -494,7 +495,7 @@ function frame(ms){
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42();lights43()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
- renderStreet57();measure44(ms)
+ drawTown65();measure44(ms)
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){
@@ -530,27 +531,28 @@ function photograph49(shot){
 function dockPhoto60(id){
  // Gallery sessions use temporary state and never access the player's slots.
  camera.aspect=16/9;renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
- openStreet(id);frame60(.016)
+ openStreet(id)
+ if(id>=15){streetRoom.walking=true;shopZ=2;frameFirm65(.016)}else frame60(.016)
  mode='boot'
  return renderer.domElement.toDataURL('image/png')
 }
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [13],[14],
+  [15],[16],[13],[14],
   [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
   [16,1,-1.15,2.35,5.15,1.45,55,1030,2,1.08,1.374,90],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
  ]
- const first=Math.max(0,['estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
   if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
+  const link=by(['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
   try{
-   const src=j<2?dockPhoto60(shots[j][0]):photograph49(shots[j])
+   const src=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
    if(!src.startsWith('data:image/png'))throw Error('canvas')
    link.querySelector('img').src=src;link.href=src
    link.querySelector('span').textContent='Guardar PNG ↓'

@@ -2388,7 +2388,7 @@ function valid(g     ){
  for(const [k,v] of Object.entries(northDefaults()))if(g[k]===undefined)g[k]=k==='legacy'?fromIsland||(!g.trust&&g.area!==2):v
  for(const [k,v] of Object.entries(lifeDefaults()))if(g[k]===undefined)g[k]=v
  for(const [k,v] of Object.entries(dailyDefaults()))if(g[k]===undefined)g[k]=v
- if(!valid60(g)||!dailyValid(g)||!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
+ if(!valid60(g)||!booksValid65(g)||!dailyValid(g)||!lifeValid(g)||!Number.isInteger(g.tete)||g.tete<0||g.tete>255)return false
  if(!Number.isInteger(g.notes)||g.notes<0||g.notes>4294967295||!Number.isInteger(g.reports)||g.reports<0||g.reports>32||g.reports&&!g.broadcast)return false
  if(!Number.isInteger(g.chimoio)||g.chimoio<0||g.chimoio>15||![0,1,2].includes(g.record)||(g.reports>=11)!==!!g.record||typeof g.dusk!=='boolean')return false
  if(!Number.isInteger(g.dondo)||g.dondo<0||g.dondo>15||![0,1,2].includes(g.invite)||(g.reports>=12)!==!!g.invite||!validBeira(g)||!validWindows(g)||!validLagoon(g)||!validPier(g)||!validMaxixe(g)||!validXai(g)||!validCk(g)||!validMt(g)||!validMp(g)||!homeValid(g)||!hall33Valid(g)||!radio34Valid(g)||!pier35Valid(g)||!mail36Valid(g)||!last40Valid(g)||!endValid41(g))return false
@@ -2407,7 +2407,7 @@ function valid(g     ){
  if(!g||typeof g!=='object')return false
  for(const [k,v] of Object.entries(fresh()))if(typeof g[k]!==typeof v||typeof v==='number'&&!Number.isFinite(g[k]))return false
  let inside=(v,n)=>Number.isInteger(v)&&v>=0&&v<n
- return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+revenue60(g)+lifeMoney(g)-g.spent+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=(g.area>=5?105:30)&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
+ return Number.isInteger(g.hx)&&Number.isInteger(g.hz)&&g.version===1&&inside(g.skin,6)&&inside(g.hair,4)&&inside(g.shirt,4)&&inside(g.model,2)&&inside(g.turn,4)&&inside(g.parts,7)&&inside(g.jobs,1000000)&&g.coins===500+withdrawn65(g)+revenue60(g)+lifeMoney(g)-g.spent+g.jobs*150+g.catchCount*60+g.beach*25-Number(g.bought&&!g.crafted)*600+Number(g.beds===2)*45&&g.coins>=0&&(g.bought||!g.parts)&&(!g.entered||g.parts===6)&&Math.abs(g.hx)<=1&&Math.abs(g.hz+23)<=1&&storyValid(g)&&g.z<=(g.area>=5?105:30)&&g.z>=-106&&g.seconds>=0&&g.updated>=0&&g.updated<9e13
 }
 let game=fresh(),slot=1,slots=[null,null,null,null],mode='boot',returnMode='title',db,localFallback=false,saveQueue=Promise.resolve(),errorSave=false
 const native=window.__TAURI__?.core?.invoke
@@ -3262,7 +3262,7 @@ flush(scene,mat,false)
 
 
 // A continuous crossing, two neighbourhoods and optional local work.
-function extraState(){return {...defaults60(),postcards:0,exhibitA:0,exhibitB:0,request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
+function extraState(){return {...defaults60(),stalls65:newBooks65(),postcards:0,exhibitA:0,exhibitB:0,request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
 b(-55.5,-.74,10,33,1.48,38,0xedc789)
 b(-56,.003,1,26,.019,16,0xadc056)
 b(-36,-.32,20,6,.56,4.85,wood)
@@ -5363,7 +5363,12 @@ function setDistrictLight(){
  }
  if(a>=18)scene.fog.density=.024
  dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
- renderer.shadowMap.needsUpdate=true
+ // Colour and intensity do not change the light-space depth of static geometry.
+ const at=sun.position
+ if(sun.userData.area65!==a||sun.userData.x65!==at.x||sun.userData.y65!==at.y||sun.userData.z65!==at.z){
+  renderer.shadowMap.needsUpdate=true
+  Object.assign(sun.userData,{area65:a,x65:at.x,y65:at.y,z65:at.z})
+ }
 }
 function wanderer(x,z,radius,i){
  const p=resident(x,z,i%5,(i+1)%4,i%4,i%2,'visitor',0)
@@ -6134,12 +6139,13 @@ const retail=[85,105,90,115,60,65,70]
 let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
+ if(n==='arcade'&&shopId>=15)return desk65()
  if(n==='arcade'&&shopId>=13)return dockHud60()
  if(n==='arcade'&&shopId===12)return hallHud()
  if(n==='arcade')return shopHud47()
  if(n==='board47')return boardPage47()
  if(n==='radio47')return radioPage47()
- if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+entry60()+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+deskEntry65()+entry60()+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
  let body=''
@@ -6253,7 +6259,7 @@ function fittings47(c){
  }
 }
 function openStreet(id){
- if(!Number.isInteger(id)||id<0||id>14)return
+ if(!Number.isInteger(id)||id<0||id>16)return
  tuned47=0
  if(sound&&effectsVol){tone(659,.35,.034);tone(988,.48,.025,.06)}
  if(streetRoom){
@@ -6261,6 +6267,7 @@ function openStreet(id){
   streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose()}else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
+ if(id>=15)return enter65(id-15)
  if(id>=13)return enter60(id===14)
  if(id===12)return enterHall()
  const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
@@ -6349,6 +6356,7 @@ function shopStride47(x,z){
  return dist
 }
 function arcadeKey(e){
+ if(shopId>=15)return firmKey65(e)
  if(shopId>=13)return dockKey60(e)
  if(['Escape','KeyE','Enter'].includes(e.code)){
   e.preventDefault()
@@ -6363,6 +6371,7 @@ function arcadeKey(e){
 }
 function arcadeFrame(dt){
  if(!streetRoom)return
+ if(shopId>=15)return frameFirm65(dt)
  if(shopId>=13)return frame60(dt)
  if(shopId===12)return hallFrame(dt)
  const room=streetRoom,{root,cam,walk,vendor}=room
@@ -6836,6 +6845,344 @@ function hull60(root,paint){
  geo.computeVertexNormals()
  root.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
  contactPatch38(root,10,4.7).position.set(0,.034,-2.47)
+}
+
+// Two independent businesses. Only a transfer moves money into the
+// player's wallet. Completed shifts determine revenue and operating costs.
+function newBooks65(){
+ return [0,1].map(()=>({owned:false,live:false,staff:false,next:false,age:0,turns:0,crew:[0,0,0],taken:0}))
+}
+function trade65(i){
+ return i===0?{name:'Manga & Lima',worker:'Celeste',price:120,rent:4,wage:12,
+  sales:[36,48,29],extra:[22,32,12],stock:14,more:6}:
+  {name:'Fio de Ouro',worker:'Tomás',price:240,rent:8,wage:18,
+   sales:[60,82,46],extra:[38,53,20],stock:22,more:10}
+}
+function totals65(f,i,forecast=false){
+ const b=trade65(i)
+ let sales=0,stock=0,wages=0,rent=0
+ for(let k=0;k<3;k++){
+  const shifts=forecast?Number(k===f.turns%3):Math.floor((f.turns+2-k)/3)
+  const staffed=forecast?shifts*Number(f.live?f.staff:f.next):f.crew[k]
+  sales+=b.sales[k]*shifts+b.extra[k]*staffed
+  stock+=b.stock*shifts+b.more*staffed
+  wages+=b.wage*staffed;rent+=b.rent*shifts
+ }
+ return {sales,stock,wages,rent,net:sales-stock-wages-rent}
+}
+function booksValid65(g){
+ const list=g.stalls65,ok=(v,n)=>Number.isSafeInteger(v)&&v>=0&&v<=n
+ if(!Array.isArray(list)||list.length!==2||list[0]===list[1])return false
+ let cost=0
+ for(let i=0;i<2;i++){
+  const f=list[i]
+  if(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).length!==8||
+   ![f.owned,f.staff,f.next,f.live].every(v=>typeof v==='boolean')||
+   !Number.isFinite(f.age)||f.age<0||f.age>=45||!ok(f.turns,1000000)||
+   !Array.isArray(f.crew)||f.crew.length!==3)return false
+  for(let k=0;k<3;k++)if(!ok(f.crew[k],Math.floor((f.turns+2-k)/3)))return false
+  if(!f.owned&&(f.live||f.staff||f.next||f.age||f.turns||f.taken))return false
+  if(!f.live&&(f.age||f.turns||f.staff)||!ok(f.taken,totals65(f,i).net))return false
+  if(f.owned)cost+=trade65(i).price
+ }
+ return g.spent>=cost+g.savings
+}
+function withdrawn65(g){return g.stalls65[0].taken+g.stalls65[1].taken}
+function till65(g,i){return totals65(g.stalls65[i],i).net-g.stalls65[i].taken}
+function managing65(){return mode==='arcade'&&shopId>=15&&!!streetRoom}
+function shifts65(dt){
+ if(album49||document.hidden||dt<=0||!Number.isFinite(dt)||mode!=='play'&&!managing65())return
+ const list=game.stalls65
+ let changed=false
+ for(let i=0;i<2;i++){
+  const f=list[i]
+  if(!f.live||f.turns>=1000000)continue
+  f.age+=dt
+  if(f.age+1e-8<45)continue
+  f.age=Math.max(0,f.age-45)
+  if(f.staff)f.crew[f.turns%3]++
+  f.turns++;f.staff=f.next;changed=true
+ }
+ if(changed){
+  save()
+  if(managing65()){if(!streetRoom.walking)show('arcade')}
+  else note(L('Turno concluído · Caixa disponível','Shift complete · Available cash')+' '+(till65(game,0)+till65(game,1))+' MT')
+ }
+}
+function deskEntry65(){
+ const total=till65(game,0)+till65(game,1)
+ return btn('firm-view0',L('Meus negócios','My businesses')+' · '+(total?total+' MT':L('Sumos e costura','Juice & tailoring')),'full gold')
+}
+function desk65(){
+ const r=streetRoom,i=shopId-15,f=game.stalls65[i],b=trade65(i)
+ const money=n=>n+' MT'
+ if(r.walking)return '<div class="top60"><b>'+b.name+'</b>'+btn('firm-desk',L('Gerir','Manage'),'gold')+btn('play',L('Sair','Exit'))+'</div>'+interiorStick47()+'<div class="shopMove">'+btn('firm-desk',key('E')+L('Balcão','Counter'),'gold')+'</div>'
+ const tab=(n,t)=>btn('firm-view'+n,t,n===i?'active65':'')
+ const title=i?L('Casa de costura','Tailor shop'):L('Banca de sumos','Juice bar')
+ const all=r.ledger,now=totals65(f,i,!all),cash=till65(game,i)
+ const phase=[L('Normal','Regular'),L('Alta','High'),L('Baixa','Low')]
+ const row65=(label,v)=>'<div class="bill65"><span>'+label+'</span><b>'+money(v)+'</b></div>'
+ const preview=row65(L('Vendas','Sales'),now.sales)+row65(i?L('Tecidos','Fabric'):L('Fruta','Fruit'),-now.stock)+row65(L('Renda','Rent'),-now.rent)+row65(L('Salários','Wages'),-now.wages)+row65(L('Lucro','Profit'),now.net)
+ const begin=!f.owned?r.confirm?
+  '<p>'+L('Confirmas a compra com o saldo da partida?','Confirm purchase with game funds?')+'</p>'+btn('firm-confirm',L('Confirmar','Confirm')+' · '+money(b.price),'gold')+btn('firm-back',L('Cancelar','Cancel')):
+  btn('firm-buy',L('Comprar negócio','Buy business')+' · '+money(b.price),'gold full'):
+  !f.live?btn('firm-start',L('Iniciar turnos','Start shifts'),'gold full'):''
+ const contract=f.owned?'<div class="crew65"><div><b>'+b.worker+' · '+money(b.wage)+'</b><small>'+L('Por turno','Per shift')+' · '+(f.live?L('Próximo','Next'):L('Equipa','Team'))+' '+(f.next?L('com apoio','staffed'):L('a solo','solo'))+'</small></div>'+btn('firm-hire',f.next?L('Dispensar','Release'):L('Contratar','Hire'))+'</div>':''
+ const cashbox='<div class="crew65"><div><small>'+L('Em caixa','In till')+'</small><b>'+money(cash)+'</b></div>'+btn('firm-take',L('Recolher','Collect'),cash?'gold':'')+'</div>'
+ const summary='<div class="billHead65"><strong>'+ (all?L('Acumulado','To date'):L('Turno','Shift')+' '+(f.turns+1))+'</strong><span>'+(all?f.turns+' '+L('turnos','shifts'):L('Procura','Demand')+' · '+phase[f.turns%3])+'</span></div>'
+ const forecast=f.live&&!all?'<div class="period65"><progress id="period65" max="45" value="'+f.age+'"></progress><small id="clock65">'+Math.ceil(45-f.age)+' s</small></div>':''
+ const details=all?row65(L('Já recolhido','Collected'),f.taken)+row65(L('Investimento','Investment'),-b.price)+'<p>'+L('Resultado após a compra','After investment')+' <b>'+money(now.net-b.price)+'</b></p>':
+  (f.live?'':'<p>'+L('Turnos de 45 s durante a exploração ou gestão. Custos descontados nas vendas.','45 s shifts while exploring or managing. Costs come out of sales.')+'</p>')+contract+begin
+ return '<div class="firm65 '+(i?'sew65':'')+'"><header>'+tab(0,'Manga & Lima')+tab(1,'Fio de Ouro')+'</header><div class="line65"><small>'+title+'</small><b>'+money(game.coins)+'</b></div><h2>'+b.name+'</h2>'+
+  '<section>'+summary+preview+forecast+'</section>'+details+(f.live?cashbox:'')+
+  '<footer>'+btn('firm-walk',L('Explorar','Explore'))+(f.live?btn('firm-log',all?L('Gestão','Manage'):L('Contas','Accounts')):'')+btn('play',L('Sair','Exit'))+'</footer></div>'
+}
+function firmAct65(a){
+ if(/^view[01]$/.test(a)&&(mode==='business'||managing65())){
+  const id=15+Number(a.slice(-1))
+  if(managing65()&&shopId===id)return
+  return openStreet(id)
+ }
+ if(!managing65())return
+ const i=shopId-15,f=game.stalls65[i],r=streetRoom
+ if(a==='desk'||a==='walk'){
+  r.confirm=false;r.ledger=false;r.walking=a==='walk'
+  return show('arcade')
+ }
+ if(r.walking)return
+ if(a==='log'&&f.live){r.ledger=!r.ledger;return show('arcade')}
+ if(a==='take'&&f.live){
+  const sum=till65(game,i)
+  if(!sum)return note(L('A caixa está vazia.','The till is empty.'))
+  f.taken+=sum;game.coins+=sum
+  chime(true);note('+'+sum+' MT')
+ }else if(r.ledger)return
+ else if(a==='buy'&&!f.owned){r.confirm=true;return show('arcade')}
+ else if(a==='back'){r.confirm=false;return show('arcade')}
+ else if(a==='confirm'&&!f.owned&&r.confirm){
+  if(!charge(trade65(i).price))return
+  f.owned=true;r.confirm=false;chime(true)
+ }else if(a==='hire'&&f.owned)f.next=!f.next
+ else if(a==='start'&&f.owned&&!f.live){f.staff=f.next;f.live=true}
+ else return
+ save();show('arcade')
+}
+function firmKey65(e){
+ const k=e.code,r=streetRoom
+ if(r.walking&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)){
+  keys.add(k);e.preventDefault();return
+ }
+ if(k==='Escape'||k==='KeyE'&&r.walking){
+  e.preventDefault();if(e.repeat)return
+  if(r.walking)return firmAct65('desk')
+  if(r.confirm)return firmAct65('back')
+  if(r.ledger)return firmAct65('log')
+  save();show('play')
+ }
+}
+// The shop floor is a separate scene. Batch the structure and curved stock
+// once per visit, leaving only the two character rigs live.
+function enter65(i){
+ const {root,cam}=smallStage(0xffd499),sew=i===1
+ const r=streetRoom={root,cam,seek:-1,walking:false,ledger:false,confirm:false,tags:[],actors:[],last:-1}
+ const wall=sew?0x204454:0x056866,trim=sew?0xea735b:0xffb323,ivory=0xffedc6
+ const deep=sew?0x112f45:0x064043,cedar=0x753a29,honey=0xdf8541,coal=0x242b31
+ const palette=sew?[0xe8a337,0x189990,0x88315b,0xe85337,0x264c84,0xeed2ad]:[0xffad0b,0xc4c42b,0xef6421,0x74a33b,0xe32f20,0xf2ca52]
+ shopX=0;shopZ=3.72;root.children[0].intensity=1.55;root.children[1].intensity=1.73
+ root.children[1].position.set(6,8,4)
+ const pos=[],rgb=[],tint=new T.Color()
+ function shape(x,y,z,rx,ry,rz,c,round=true,n=10){
+  const rows=round?6:3
+  function ring(k,j){
+   const a=k*2*pi/n,v=j/rows
+   const d=round?sin(v*pi):j===0||j===3?0:1
+   return [x+rx*d*cos(a),y+ry*(round?-cos(pi*v):j<2?-1:1),z+rz*d*sin(a)]
+  }
+  tint.set(c)
+  for(let j=0;j<rows;j++)for(let k=0;k<n;k++){
+   const a=ring(k,j),b=ring(k+1,j),l=ring(k,j+1),h=ring(k+1,j+1)
+   for(const p of [a,l,b,l,h,b]){pos.push(...p);rgb.push(tint.r,tint.g,tint.b)}
+  }
+ }
+ function board(x,y,z,w,h,title,sub,price=false){
+  const el=document.createElement('canvas');el.width=1024;el.height=320
+  const c=el.getContext('2d')
+  c.fillStyle=price?'#152f33':sew?'#132f46':'#074d48';c.fillRect(0,0,1024,320)
+  c.strokeStyle=sew?'#f99572':'#ffc053';c.lineWidth=7;c.strokeRect(12,12,1000,296)
+  c.textAlign='center';c.fillStyle='#fff0c5';c.font='bold 112px Georgia, serif';c.fillText(title,512,156,932)
+  c.font='bold 44px Segoe UI, sans-serif';c.fillStyle=c.strokeStyle;c.fillText(sub,512,244,926)
+  const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;r.tags.push(tex)
+  const sign=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
+  sign.position.set(x,y,z);root.add(sign)
+ }
+ // Glazed floor, rafters, brass trim and a sunlit view onto the arcade.
+ b(0,-.18,.3,16,.28,14,cedar)
+ for(let x=-8;x<=8;x++)for(let z=-6;z<=7;z++){
+  b(x,-.054,z,.988,.098,.988,(x+z)%2?0xe7a768:0xffd498)
+  if(Math.abs(x)<4&&z>=0&&z%2===0)b(x,.001,z,.216,.012,.216,(x+z)%2?wall:trim,.785)
+ }
+ b(0,3,-4.33,14,6.1,.3,wall)
+ for(const s of [-1,1]){
+  b(s*6.81,3,.9,.32,6,11,ivory);b(s*6.61,.74,.9,.22,1.48,11,deep)
+  for(let k=0;k<3;k++){
+   const z=-2.64+3.3*k
+   b(s*6.61,3.24,z,.15,3,2.8,cedar)
+   b(s*6.51,3.24,z,.09,2.74,2.55,0x93d9de)
+   for(let h=-2;h<=2;h++)b(s*6.38,3.04+.49*h,z,.23,.067,2.73,ivory,0,.39*s)
+   b(s*6.41,3.24,z,.14,2.89,.088,honey)
+  }
+  b(s*6.3,2.84,-3.7,.27,5.7,.37,cedar)
+  b(s*6.26,4.76,-3.72,2.11,.18,.22,cedar,0,s*.75)
+  for(let z of [-3.5,.2,4.2])b(0,5.6,z,14,.37,.28,cedar)
+ }
+ for(let k=-9;k<=9;k++)b(k*.76,5.94,.6,.751,.26,11,k%2?0xb76437:0x9d4c2b)
+ for(let j=-13;j<=13;j++){
+  const x=j*.47
+  b(x,5.1,-4.08,.28,.28,.08,j%2?trim:ivory,0,pi/4)
+  b(x,5.1,-4.01,.114,.114,.08,wall,0,pi/4)
+ }
+ board(0,3.76,-4.02,5.6,1.52,trade65(i).name,sew?L('CAPULANA   •   CORTE   •   COSTURA','FABRIC   •   CUT   •   STITCH'):L('FRUTA FRESCA   •   SUMOS NATURAIS','FRESH FRUIT   •   NATURAL JUICE'))
+ for(const s of [-1,1]){
+  const a=4.38*s
+  b(a,2.19,-3.98,2.84,4.18,.27,deep)
+  for(let k=0;k<5;k++){
+   b(a,.54+k*.845,-3.63,2.98,.107,.89,honey)
+   for(let j=-2;j<=2;j++){
+    const x=a+j*.51,y=.96+k*.845,c=palette[(j+8+k+(s>0?2:0))%6]
+    if(sew){
+     for(let l=0;l<3;l++)b(x,y-.25+.18*l,-3.63,.475,.16,.63,l===1?ivory:c)
+     b(x,y-.069,-3.3,.104,.51,.042,trim)
+    }else{
+     shape(x,y-.04,-3.56,.172,.31,.17,c,false)
+     shape(x,y+.23,-3.56,.087,.113,.083,ivory,false)
+     b(x,y-.04,-3.39,.196,.18,.036,ivory)
+    }
+   }
+  }
+  // Brass pendants with curved shades.
+  const x=2.21*s
+  b(x,4.74,-1.49,.041,1.86,.041,coal)
+  shape(x,3.93,-1.49,.169,.139,.169,trim,false)
+  shape(x,3.73,-1.49,.43,.21,.43,deep)
+  shape(x,3.65,-1.49,.44,.051,.44,trim,false)
+  shape(x,3.54,-1.49,.18,.153,.18,0xffef9a)
+  b(s*3.26,.04,2.76,.073,.014,5.46,wall)
+ }
+ for(let k=-5;k<=5;k++)b(k*.39,1.14,-4.06,.315,2.29,.11,k%2?deep:cedar)
+ // Counter with an inlaid front and a brass kickplate.
+ b(0,.57,-.77,9.7,1.17,1.34,deep);b(0,1.19,-.77,9.91,.155,1.59,cedar)
+ b(0,1.282,-.77,9.97,.048,1.61,honey);b(0,.112,-.063,9.61,.063,.061,trim)
+ for(let j=-10;j<=10;j++){
+  const x=j*.45
+  b(x,.63,-.076,.413,.88,.083,j%2?deep:wall)
+  b(x,.63,-.021,.228,.228,.05,j%2?trim:ivory,0,pi/4)
+  b(x,.63,.014,.114,.114,.033,j%2?wall:cedar,0,pi/4)
+ }
+ contactPatch38(root,12.3,3.8).position.set(0,.022,-.59)
+ if(!sew){
+  for(let j=0;j<4;j++){
+   const x=j<2?-3.89+j*1.21:1.16+(j-2)*1.21
+   for(let k=0;k<3;k++)b(x,1.38+k*.104,-.168,1.148,.088,.06,cedar)
+   for(let k of [-1,1])b(x+k*.534,1.51,-.671,.083,.395,1.09,honey)
+   for(let k=0;k<3;k++)for(let a=-1;a<=1;a++){
+    const px=x+a*.324,pz=-.98+.32*k
+    shape(px,1.616+.025*cos(a*8+j),pz,.165,.184,.162,palette[j])
+    if(k===2)b(px,1.8,pz,.137,.046,.074,0x246733,0,.5)
+   }
+   for(let a=0;a<2;a++)shape(x-.14+a*.31,1.874,-.79,.173,.18,.168,palette[j])
+  }
+  for(let n=0;n<3;n++){
+   const x=3.37+n*.45
+   shape(x,1.77,-.7,.205,.44,.205,palette[n+1],false)
+   shape(x,2.22,-.7,.21,.045,.21,ivory,false)
+   b(x+.033,2.36,-.7,.035,.29,.042,0xe54a27,0,-.21)
+  }
+ }else{
+  for(let j=0;j<7;j++){
+   const x=-4.22+j*.44,y=1.81+.16*sin(j*4.2)
+   shape(x,y,-.86,.206,y-1.3,.206,palette[j%6],false,14)
+   shape(x,y*2-1.28,-.86,.09,.04,.09,cedar,false)
+   for(let k=0;k<3;k++)b(x,1.49+k*.26,-.65,.118,.118,.04,ivory,0,pi/4)
+  }
+  // Treadle head, flywheel, needle and a striped cloth draped over the table.
+  b(1.68,1.389,-.72,1.82,.126,.77,coal)
+  b(2.26,1.73,-.83,.33,.69,.39,coal)
+  b(1.713,2.069,-.83,1.41,.29,.35,coal);b(1.13,1.941,-.83,.28,.49,.34,coal)
+  b(1.13,1.61,-.83,.032,.29,.032,ivory);b(1.663,2.072,-.644,.74,.044,.033,trim)
+  shape(2.28,1.905,-.6,.245,.245,.09,honey)
+  shape(2.28,1.905,-.55,.165,.165,.09,coal)
+  for(let k=0;k<11;k++){
+   const x=3.04+.123*k,c=[trim,deep,0x167e91,ivory][k%4]
+   b(x,1.33,-.52,.127,.043,1.15,c);b(x,.91,.07,.127,.879,.05,c)
+  }
+ }
+ for(let side of [-1,1]){
+  const x=5.36*side
+  shape(x,.46,-.79,.418,.454,.42,0xa94622,false)
+  shape(x,.88,-.79,.466,.069,.46,honey,false)
+  for(let k=-3;k<=3;k++){
+   const y=1.79-.106*Math.abs(k)
+   b(x+.16*k,y,-.78+.07*k,.093,1.78,.093,0x43843b,0,-k*.196)
+   b(x+.286*k,y+.449,-.78+.07*k,.244,1.18,.099,k%2?0x468c3d:0x70b94f,0,-k*.28)
+  }
+ }
+ flush(root,mat,false)
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geometry.computeVertexNormals()
+ root.add(new T.Mesh(geometry,new T.MeshLambertMaterial({vertexColors:true})))
+ for(let j=0;j<2;j++){
+  const p=j?avatar({skin:i?2:3,shirt:i?1:3,hair:i?0:1,model:i?0:1},'visitor'):avatar(game)
+  root.add(p.root,p.shade);p.shade.visible=false
+  if(quality){
+   p.body.traverse(o=>{if(o.isMesh)o.visible=false})
+   p.skin50=figure50(p);p.body.userData.styled50=true
+  }
+  r.actors.push(p)
+ }
+ show('arcade')
+}
+function frameFirm65(dt){
+ const r=streetRoom,f=game.stalls65[shopId-15],cam=r.cam,aspect=camera.aspect
+ const staffed=f.live?f.staff:f.next,walk=r.walking,t=performance.now()*.001
+ const vertical=aspect<1.16
+ if(walk){
+  const [a,h]=roomInput47(),px=shopX,pz=shopZ
+  shopX=clamp(shopX+h*dt*3.9,-5.75,5.75);shopZ=clamp(shopZ-a*dt*3.9,.53,5.32)
+  const d=shopStride47(px,pz),p=r.actors[0]
+  p.root.position.set(shopX,0,shopZ)
+  p.root.rotation.y=faceSmooth(p.root.rotation.y,d>.0001?Math.atan2(shopX-px,shopZ-pz):pi,-Math.expm1(-dt*15))
+  p.pose(shopWalk,dt?Math.min(1,d/(3.9*dt)):0,0,0,t)
+  if(p.skin50)gesture56(p,false)
+ }
+ for(let j=0;j<2;j++){
+  const p=r.actors[j]
+  p.root.visible=j?staffed:walk||!staffed
+  if(!p.root.visible||!j&&walk)continue
+  p.root.position.set(-.38,.19,-1.84);p.root.rotation.y=.09*sin(t*.85)
+  p.pose(0,0,0,0,t,7,false)
+  p.head.rotation.y=.155*sin(t*.92);p.elbows[0].rotation.x=-.89+.14*sin(t*1.81)
+  p.arms[1].rotation.x=-.38;p.elbows[1].rotation.x=-.93-.13*cos(t*1.65)
+  if(p.skin50)gesture56(p,false)
+ }
+ cam.aspect=aspect
+ if(walk){
+  cam.clearViewOffset();cam.aspect=aspect
+  cam.position.set(shopX*.64,3.22+.19*shopZ,6.64+.65*shopZ+Math.max(0,1/aspect-1)*2)
+  cam.lookAt(shopX*.77,1.46,-1.03)
+ }else{
+  cam.position.set(1.29,2.54,vertical?Math.max(6.5,5.2/aspect):Math.max(5.53,9.08/aspect))
+  cam.lookAt(-.26,2.06,-1.49)
+  cam.setViewOffset(aspect,1,vertical?0:.208*aspect,vertical?.274:0,aspect,1)
+ }
+ cam.updateProjectionMatrix()
+ renderer.render(r.root,cam)
+ if(!walk&&f.live&&r.last!==Math.floor(f.age)){
+  r.last=Math.floor(f.age)
+  const bar=by('period65'),clock=by('clock65')
+  if(bar)bar.value=f.age
+  if(clock)clock.textContent=Math.ceil(45-f.age)+' s'
+ }
 }
 
 // A local hire expires when crossing a region boundary. Private vehicles can be recalled from the garage.
@@ -13095,16 +13442,17 @@ let renderBudget=1,frameCount=0,budgetTime=0,fastWindows=0,slowWindows=0
 function paceLight(ms){
  if(mode!=='play'||quality===0||ms>180||ms<=0){frameCount=budgetTime=fastWindows=slowWindows=0;return}
  budgetTime+=ms;frameCount++
- if(budgetTime<1800)return
+ const city=game?.area>=2&&!building&&!submerged
+ if(budgetTime<(city?880:1800))return
  const average=budgetTime/frameCount
- // Allow one earlier resolution step for a sustained slowdown near Macúti.
- // Below 92% retain the regular 30 fps safety threshold.
- const district=game?.area===16&&quality===2
- const limit=district&&renderBudget>.92?22:34
+ // React to sustained city load before the next missed 30 Hz deadline.
+ // Hysteresis avoids resizing the drawing buffer on occasional long frames.
+ const limit=city?(renderBudget>.92?22:renderBudget>.84?27:33):34
  slowWindows=average>limit?slowWindows+1:0
- fastWindows=average<(district?18:21)?fastWindows+1:0
+ fastWindows=average<(city?18:21)?fastWindows+1:0
  frameCount=budgetTime=0
- const next=slowWindows>=2?Math.max(.76,renderBudget-.08):fastWindows>=4?Math.min(1,renderBudget+.04):renderBudget
+ const step=city&&average>36?.16:.08
+ const next=slowWindows>=2?Math.max(.76,Math.round((renderBudget-step)*100)/100):fastWindows>=(city?7:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
  if(next!==renderBudget){
   renderBudget=next;fastWindows=slowWindows=0
   renderer.setPixelRatio(renderBudget*Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(innerWidth*innerHeight))))
@@ -14625,7 +14973,7 @@ function walker55(p){
 
 // Re-distribute the grid around the actual shoreline. The outer limits
 // and the wave function stay identical, including at the seaward horizon.
-function shelf55(){
+function shelf55(focusX=-19){
  const nx=58,nz=52,g=new T.PlaneGeometry(270,270,nx,nz),a=g.attributes.position
  function offset(t,centre,min,max){
   const u=Math.abs(t)
@@ -14633,7 +14981,7 @@ function shelf55(){
  }
  for(let i=0;i<a.count;i++){
   const x=i%(nx+1),z=Math.floor(i/(nx+1))
-  a.setXYZ(i,offset((x-31)/(x<31?31:27),-19,-135,135),-.34,offset((z-34)/(z<34?34:18),82,-145,125))
+  a.setXYZ(i,offset((x-31)/(x<31?31:27),focusX,-135,135),-.34,offset((z-34)/(z<34?34:18),82,-145,125))
  }
  return g
 }
@@ -14723,6 +15071,40 @@ function contacts55(p,on){
   p.spot.layers.disable(0);p.shade.layers.disable(0);grounded55.push(p)
  }
 }
+// The northern towns reuse the same stage. Do not submit distant island
+// scenery through a loose bounding sphere while on the northern street grid.
+// Keep the original geometry and layers for travel, photos and interiors.
+const hidden65=[],box65=new T.Box3(),clip65=new T.Frustum(),projection65=new T.Matrix4()
+let harbour65
+function drawTown65(){
+ if(mode!=='play'||game.area<5||game.z<57||building||submerged||swimming())return renderStreet57()
+ const sea=ocean.geometry
+ if(!active50&&quality>0)ocean.geometry=harbour65??(harbour65=shelf55(0))
+ camera.updateMatrixWorld()
+ clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ try{
+  for(const m of scene.children){
+   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||m.userData.north||
+    (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
+    m.count<6||!m.frustumCulled)continue
+   if(m.matrixAutoUpdate)m.updateMatrix()
+   if(!m.boundingBox||m.userData.revision65!==m.instanceMatrix.version){
+    m.computeBoundingBox();m.userData.revision65=m.instanceMatrix.version
+   }
+   box65.copy(m.boundingBox).applyMatrix4(m.matrix)
+   const outside=box65.max.z<30||box65.max.x< -41||box65.min.x>43
+   // Keep nearby shadow casters even when just behind the camera.
+   if(outside||(!m.castShadow&&!clip65.intersectsBox(box65))){
+    hidden65.push(m);m.layers.disable(0)
+   }
+  }
+  renderStreet57()
+ }finally{
+  ocean.geometry=sea
+  for(const m of hidden65)m.layers.enable(0)
+  hidden65.length=0
+ }
+}
 
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
@@ -14738,7 +15120,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.60 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.65 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -14854,13 +15236,13 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.60 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.65 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
-  if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+(s.boats60||s.boards60>=0?line(L('Maré Viva','Maré Viva'),s.boats60+'/3 · '+prices60())+'<p class="mini">'+goal60()+'</p>':'')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
+  if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+(s.stalls65.some(f=>f.owned)?line(L('Caixas das lojas','Shop tills'),(till65(s,0)+till65(s,1))+' MT'):'')+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+(s.boats60||s.boards60>=0?line(L('Maré Viva','Maré Viva'),s.boats60+'/3 · '+prices60())+'<p class="mini">'+goal60()+'</p>':'')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
   if(next==='amina')html+=panel('Amina · '+L('Cais','Pier'),speech(L('O vento atrasou a entrega da Celina. Podes ir de barco ao continente? A Safina guardou dois cestos de manga no pomar. Traz os dois para o mercado da Ilha.','The wind delayed Celina’s delivery. Can you take the boat to the mainland? Safina has two baskets of mangoes at the orchard. Bring both to the island market.'))+row(btn('play',L('Agora não','Not now')),btn('accept',L('Aceitar · 150 MT','Accept · 150 MT'),'gold')),'dialog')
   if(next==='celina')html+=panel('Celina · '+label(1),speech(s.jobs>1?L('Vieram mesmo a tempo! Aqui tens mais 150 MT.','Just in time! Here’s another 150 MT.'):L('Que mangas bonitas! Aqui tens os teus 150 MT. Vais construir casa? A Lina tem os materiais na oficina, ao fundo da rua.','Beautiful mangoes! Here’s your 150 MT. Building a house? Lina has supplies at the workshop down the street.'))+row(money(),btn('play',L('Continuar','Continue'),'gold')),'dialog')
   if(next==='marketTalk')html+=panel('Celina · '+label(1),speech(s.jobs?L('Já viste a luz na fortaleza? Vai até lá antes de escolheres a cor da porta.','Have you seen the light at the fortress? Go there before choosing a colour for your door.'):L('Estás à procura de trabalho? A Amina está no cais, perto dos cestos de manga.','Looking for work? Amina is on the pier by the mango baskets.'))+btn('play',L('Até já','See you'),'gold full'),'dialog')
@@ -14951,6 +15333,7 @@ function editBuild(action){
 }
 function act(a){
  if(importing44)return
+ if(a==='play'&&managing65())save()
  if(mode==='settings'&&(a==='read45'||a==='steady45'||/^rate45[012]$/.test(a))){
   if(a==='read45')read45=!read45
   else if(a==='steady45')steady45=!steady45
@@ -14971,6 +15354,7 @@ function act(a){
  if(a.startsWith('b-'))return builderAction(a.slice(2))
  if(a.startsWith('hall-'))return visitAct(a.slice(5))
  if(a.startsWith('z-'))return dailyAct(a.slice(2))
+ if(a.startsWith('firm-'))return firmAct65(a.slice(5))
  if(a.startsWith('dock-'))return act60(a.slice(5))
  if(a.startsWith('shop-'))return shopAct(a.slice(5))
  if(a==='light-switch')return switchLight()
@@ -15423,7 +15807,7 @@ function advance(dt){
  if(riding)drive(dt,f,r)
  else footStep(dt,f,r,sprint)
  const dx=g.x-px,dz=g.z-pz
- g.seconds+=dt;tickClock(dt);checkReply(g)
+ g.seconds+=dt;shifts65(dt);tickClock(dt);checkReply(g)
  if(lifeTick(dt,sprint,Math.hypot(g.x-px,g.z-pz)))return
  const travel=Math.hypot(g.x-px,g.z-pz)
  walkMix+=(Number(travel>.0001)-walkMix)*(1-Math.exp(-dt*15))
@@ -15467,7 +15851,7 @@ function suspend44(){
  if(streetRoom&&mode==='arcade')streetRoom.seek=-1
  cancelMotion();since44=0
  if(mode==='play'&&!building)act('pause')
- else if(mode==='build'||mode==='play')save()
+ else if(mode==='build'||mode==='play'||managing65())save()
 }
 addEventListener('beforeunload',e=>{
  if(importing44||pending44||records44.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}
@@ -15514,6 +15898,7 @@ function frame(ms){
  if(mode==='giantView'){giantFrame(dt);return}
  if(mode==='fishing'){castFrame(dt);return}
  if(inRoom47()){
+  if(managing65())shifts65(dt)
   if(mode==='arcade')arcadeFrame(dt)
   else if(streetRoom.still47){arcadeFrame(0);streetRoom.still47=false}
   return
@@ -15565,7 +15950,7 @@ function frame(ms){
  streetFrame(ms*.001,dt);footTraffic(dt);if(mode==='play')streetCycle(dt);streetLife40(dt);bearing42();lights43()
  if(mode==='ckDrive')scene.fog.density=.006
  groundShadow(hero);if(swimming())hero.shade.visible=false;people.forEach(groundShadow)
- renderStreet57();measure44(ms)
+ drawTown65();measure44(ms)
 }
 // Render one full-resolution view at a time without starting a game loop.
 function photograph49(shot){
@@ -15601,27 +15986,28 @@ function photograph49(shot){
 function dockPhoto60(id){
  // Gallery sessions use temporary state and never access the player's slots.
  camera.aspect=16/9;renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
- openStreet(id);frame60(.016)
+ openStreet(id)
+ if(id>=15){streetRoom.walking=true;shopZ=2;frameFirm65(.016)}else frame60(.016)
  mode='boot'
  return renderer.domElement.toDataURL('image/png')
 }
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [13],[14],
+  [15],[16],[13],[14],
   [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
   [16,1,-1.15,2.35,5.15,1.45,55,1030,2,1.08,1.374,90],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
  ]
- const first=Math.max(0,['estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
   if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
+  const link=by(['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
   try{
-   const src=j<2?dockPhoto60(shots[j][0]):photograph49(shots[j])
+   const src=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
    if(!src.startsWith('data:image/png'))throw Error('canvas')
    link.querySelector('img').src=src;link.href=src
    link.querySelector('span').textContent='Guardar PNG ↓'

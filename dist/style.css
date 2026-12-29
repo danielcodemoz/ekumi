@@ -431,3 +431,31 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
 .saw60 i{position:absolute;top:-25%;height:150%;width:6px;transform:translateX(-50%);background:white;border:1px solid #17363a;border-radius:5px}
 @media(max-width:620px){.guide60{display:block}.guide60 b{display:block;color:#ffcd4a}.top60{font-size:.84em}.task60{padding:.55em}.dock60{padding:.3em}}
 @media(max-height:480px){.top60,.guide60,.task60{font-size:12px;padding:.36em .55em}.task60{bottom:2%}.tools60 button{padding:.38em!important;min-height:32px}}
+
+/* The till occupies the right side. Portrait screens leave the upper
+   window open for the shop, with every action in one scroll region. */
+.firm65{--accent:#ffca5d;--tint:#176259;position:absolute;top:50%;right:3%;transform:translateY(-50%);width:clamp(335px,34vw,520px);max-width:94vw;max-height:94dvh;padding:1.12em;border-radius:1.32em;background:linear-gradient(143deg,#0b403cfc,#05282ffb 75%);box-shadow:0 .6em 2em #00172770,inset 0 0 0 1px #fff2;border-bottom:4px solid var(--accent);font-size:clamp(14px,min(1.12vw,2.04vh),20px);overflow:auto;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+.firm65.sew65{--accent:#ffad83;--tint:#34506c;background:linear-gradient(140deg,#253e5aff,#142539fb)}
+.firm65 header,.firm65 footer,.firm65 .line65,.period65,.bill65,.crew65,.billHead65{display:flex;justify-content:space-between;align-items:center;gap:.46em}
+.firm65 button{border:0;padding:.66em .81em;min-height:2.55em;background:var(--tint);color:#fff8e8;border-radius:.66em;box-shadow:none;font-size:.96em;clip-path:none;line-height:1.14}
+.firm65 button.gold,.firm65 button.active65{background:var(--accent);color:#162e31}
+.firm65 header,.firm65 footer{background:#0017285e;padding:.28em;border-radius:.82em}
+.firm65 header button,.firm65 footer button{flex:1}
+.firm65 header button:not(.active65),.firm65 footer button{background:transparent}
+.firm65 footer button:hover,.firm65 header button:hover{background-color:var(--tint);color:white}
+.firm65 .line65{margin:1.04em 0 .18em}
+.firm65 .line65 small{letter-spacing:.12em;font-weight:800;text-transform:uppercase}
+.firm65 .line65 b,.firm65 .billHead65,.firm65 .bill65:last-of-type,.firm65 .crew65 b{color:var(--accent)}
+.firm65 h2{font:700 2.06em Georgia,serif;margin:.07em 0 .46em;color:#fff3d6;line-height:1.09}
+.firm65 section{padding:.8em 1em;background:#00182380;border-radius:.85em;font-variant-numeric:tabular-nums}
+.firm65 .billHead65{font-weight:600;margin:0 0 .55em;gap:.32em}
+.firm65 .bill65{padding:.18em 0}
+.firm65 .bill65:nth-child(6){margin-top:.35em;padding-top:.49em;border-top:1px solid #fff4;color:var(--accent);font-weight:900;font-size:1.13em}
+.firm65 .crew65{margin:.75em 0;line-height:1.46}
+.firm65 small{display:block;font-size:.85em;color:#e1eee7}
+.firm65 .period65{margin-top:.53em}
+.firm65 progress{width:80%;height:.5em;accent-color:var(--accent)}
+.firm65 p{font-size:.94em;line-height:1.37;margin:.8em .2em}
+.firm65 footer{margin-top:.75em}
+@media(max-aspect-ratio:29/25){.firm65{max-height:61dvh;bottom:max(1.5%,env(safe-area-inset-bottom));top:auto;right:50%;transform:translateX(50%);width:min(94vw,500px);font-size:14px;padding:.84em}.firm65 .line65{margin-top:.55em}.firm65 h2{font-size:1.6em}.firm65 section{padding:.66em .9em}.firm65 .crew65{margin:.51em 0}.firm65 button{min-height:39px}.firm65 footer{margin-top:.45em}.firm65 p{margin:.46em .2em}}
+@media(max-height:500px) and (min-aspect-ratio:29/25){.firm65{font-size:13px;width:42vw;padding:.78em}.firm65 h2{font-size:1.54em}}

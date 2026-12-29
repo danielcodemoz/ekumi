@@ -33,7 +33,12 @@ function setDistrictLight(){
  }
  if(a>=18)scene.fog.density=.024
  dryTint=scene.fog.color.getHex();dryMist=scene.fog.density
- renderer.shadowMap.needsUpdate=true
+ // Colour and intensity do not change the light-space depth of static geometry.
+ const at=sun.position
+ if(sun.userData.area65!==a||sun.userData.x65!==at.x||sun.userData.y65!==at.y||sun.userData.z65!==at.z){
+  renderer.shadowMap.needsUpdate=true
+  Object.assign(sun.userData,{area65:a,x65:at.x,y65:at.y,z65:at.z})
+ }
 }
 function wanderer(x,z,radius,i){
  const p=resident(x,z,i%5,(i+1)%4,i%4,i%2,'visitor',0)

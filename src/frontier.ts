@@ -1,5 +1,5 @@
 // A continuous crossing, two neighbourhoods and optional local work.
-function extraState(){return {...defaults60(),postcards:0,exhibitA:0,exhibitB:0,request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
+function extraState(){return {...defaults60(),stalls65:newBooks65(),postcards:0,exhibitA:0,exhibitB:0,request:false,harvest:0,first:false,roam:false,catchCount:0,beach:0,blocks:[]}}
 b(-55.5,-.74,10,33,1.48,38,0xedc789)
 b(-56,.003,1,26,.019,16,0xadc056)
 b(-36,-.32,20,6,.56,4.85,wood)
