@@ -42,11 +42,18 @@ public class EkumiWindow {
 '@
 function Find-Wizard {
   for($j=0;$j -lt 120;$j++){
-    $h=[EkumiWindow]::FindWindow($null,'EKUMI 1.0 RC3   /   DanielPro')
-    if($h -and [EkumiWindow]::IsWindowVisible($h)){return $h}
+    $h=[EkumiWindow]::FindWindow('TWizardForm',$null)
+    if($h -and [EkumiWindow]::IsWindowVisible($h)){
+      $title=[Text.StringBuilder]::new(160)
+      [void][EkumiWindow]::GetWindowText($h,$title,160)
+      if ($title.ToString() -like '*EKUMI*') {return $h}
+    }
+    if ($p.HasExited) {break}
     Start-Sleep -Milliseconds 250
   }
-  throw 'Wizard did not open'
+  if(Test-Path 'setup-ui.log') {Get-Content -Tail 9 'setup-ui.log' | Where-Object {$_ -match 'error|exception|wizard|installation|EKUMI|terminat'} | ForEach-Object {Write-Host "DIAG $_"}}
+  Get-Process -Name 'EKUMI-Setup*' -ErrorAction SilentlyContinue | ForEach-Object {Write-Host "DIAG process $($_.ProcessName) title $($_.MainWindowTitle)"}
+  throw "Wizard did not open. Handle $h exit $($p.ExitCode)"
 }
 function Save-WindowPreview($h,$name) {
   $r=New-Object 'EkumiWindow+Rect'
@@ -82,7 +89,7 @@ function Press-Control($handle){
 }
 foreach($lang in @('pt','en')){
   $pt=$lang -eq 'pt'
-  $p=Start-Process -FilePath 'out\EKUMI-Setup.exe' -ArgumentList "/LANG=$lang /NORESTART /SP-" -PassThru -WindowStyle Hidden
+  $p=Start-Process -FilePath 'out\EKUMI-Setup.exe' -ArgumentList "/LANG=$lang /NORESTART /SP- /LOG=setup-ui.log" -PassThru -WindowStyle Normal
   $h=Find-Wizard
   $action=Find-Action $h $(if($pt){'Instalar'}else{'Install'})
   Start-Sleep -Milliseconds 750
