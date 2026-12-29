@@ -15,7 +15,6 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 public class EkumiWindow {
   public delegate bool Visit(IntPtr hwnd, IntPtr param);
-  [DllImport("user32.dll")] public static extern IntPtr FindWindow(string cls, string title);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, Visit visitor, IntPtr p);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out Rect r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint opt);
@@ -42,7 +41,8 @@ public class EkumiWindow {
 '@
 function Find-Wizard {
   for($j=0;$j -lt 120;$j++){
-    $h=[EkumiWindow]::FindWindow('TWizardForm',$null)
+    $wizard = Get-Process -Name 'EKUMI-Setup.tmp' -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle -eq 'EKUMI 1.0 RC3   /   DanielPro'} | Select-Object -First 1
+    $h = $wizard.MainWindowHandle
     if($h -and [EkumiWindow]::IsWindowVisible($h)){
       $title=[Text.StringBuilder]::new(160)
       [void][EkumiWindow]::GetWindowText($h,$title,160)
@@ -91,9 +91,9 @@ foreach($lang in @('pt','en')){
   $pt=$lang -eq 'pt'
   $p=Start-Process -FilePath 'out\EKUMI-Setup.exe' -ArgumentList "/LANG=$lang /NORESTART /SP- /LOG=setup-ui.log" -PassThru -WindowStyle Normal
   $h=Find-Wizard
-  $action=Find-Action $h $(if($pt){'Instalar'}else{'Install'})
   Start-Sleep -Milliseconds 750
   Save-WindowPreview $h "$lang-start"
+  $action=Find-Action $h $(if($pt){'Instalar'}else{'Install'})
   if(!$pt){Press-Control ([EkumiWindow]::Controls($h)['TNewCheckBox:']);Start-Sleep -Milliseconds 250}
   Press-Control $action
   $done=Find-Action $h $(if($pt){'Concluir'}else{'Finish'})
