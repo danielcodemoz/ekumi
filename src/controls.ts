@@ -526,15 +526,22 @@ function photograph49(shot){
  sky.position.copy(camera.position);coast(10.2);lights43()
  renderer.render(scene,camera)
  mode='boot'
- return renderer.domElement.toDataURL('image/png')
+ return renderer.domElement
 }
 function dockPhoto60(id){
  // Gallery sessions use temporary state and never access the player's slots.
  camera.aspect=16/9;renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  openStreet(id)
- if(id>=15){streetRoom.walking=true;shopZ=2;frameFirm65(.016)}else frame60(.016)
+ if(id>=15){
+  const f=game.stalls65[id-15],copy={...f}
+  try{
+   f.owned=f.live=f.staff=f.next=true;f.age=18.8;f.turns=1
+   f.route={...newRoute70(),wide:true,built:true,local:true,next:true}
+   streetRoom.walking=true;shopX=2.65;shopZ=3.05;frameFirm65(.016)
+  }finally{Object.assign(f,copy)}
+ }else frame60(.016)
  mode='boot'
- return renderer.domElement.toDataURL('image/png')
+ return renderer.domElement
 }
 function gallery49(){
  const status=by('status49')
@@ -552,12 +559,18 @@ function gallery49(){
   const j=(first+i)%shots.length
   const link=by(['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
   try{
-   const src=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
-   if(!src.startsWith('data:image/png'))throw Error('canvas')
-   link.querySelector('img').src=src;link.href=src
-   link.querySelector('span').textContent='Guardar PNG ↓'
-   status.textContent=(i+1)+' / '+shots.length
-   setTimeout(()=>render(i+1),90)
+   const canvas=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
+   const ready=src=>{
+    if(!src){status.textContent='Não foi possível guardar a imagem.';return}
+    link.querySelector('img').src=src;link.href=src
+    link.querySelector('span').textContent='Guardar PNG ↓'
+    status.textContent=(i+1)+' / '+shots.length
+    setTimeout(()=>render(i+1),90)
+   }
+   // Keep a single PNG per view. Avoid duplicating large data URLs in the DOM.
+   if(canvas.toBlob&&typeof URL.createObjectURL==='function'){
+    canvas.toBlob(blob=>ready(blob&&URL.createObjectURL(blob)),'image/png')
+   }else ready(canvas.toDataURL('image/png'))
   }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
  }
  localFallback=true;en=false;sound=false;quality=2;act('new');act('begin');act('play')

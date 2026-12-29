@@ -238,5 +238,5 @@ function neighbourCard(p){
   L('Vou a caminho de casa. Ainda quero passar por ','On my way home. I still want to stop by ')+hallName()+'.'
  ]
  return panel(w.name+' · '+shiftText(),speech((w.met48?L('Que bom ver-te outra vez! ','Good to see you again! '):'')+(storm38.value>.37?L('Vou apressar o passo antes que a chuva aperte.','I’ll hurry before the rain gets heavier.'):words[shiftNow()]))+
- (w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
+ invitations70(p)+(w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
 }

@@ -1,7 +1,7 @@
 // Two independent businesses. Only a transfer moves money into the
 // player's wallet. Completed shifts determine revenue and operating costs.
 function newBooks65(){
- return [0,1].map(()=>({owned:false,live:false,staff:false,next:false,age:0,turns:0,crew:[0,0,0],taken:0}))
+ return [0,1].map(()=>({owned:false,live:false,staff:false,next:false,age:0,turns:0,crew:[0,0,0],taken:0,route:newRoute70()}))
 }
 function trade65(i){
  return i===0?{name:'Manga & Lima',worker:'Celeste',price:120,rent:4,wage:12,
@@ -19,6 +19,8 @@ function totals65(f,i,forecast=false){
   stock+=b.stock*shifts+b.more*staffed
   wages+=b.wage*staffed;rent+=b.rent*shifts
  }
+ const extra=routeExtras70(f,i,forecast)
+ sales+=extra.sales;stock+=extra.stock
  return {sales,stock,wages,rent,net:sales-stock-wages-rent}
 }
 function booksValid65(g){
@@ -27,14 +29,14 @@ function booksValid65(g){
  let cost=0
  for(let i=0;i<2;i++){
   const f=list[i]
-  if(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).length!==8||
+  if(!f||typeof f!=='object'||Array.isArray(f)||!validRoute70(f,list[1-i])||Object.keys(f).length!==9||
    ![f.owned,f.staff,f.next,f.live].every(v=>typeof v==='boolean')||
    !Number.isFinite(f.age)||f.age<0||f.age>=45||!ok(f.turns,1000000)||
    !Array.isArray(f.crew)||f.crew.length!==3)return false
   for(let k=0;k<3;k++)if(!ok(f.crew[k],Math.floor((f.turns+2-k)/3)))return false
   if(!f.owned&&(f.live||f.staff||f.next||f.age||f.turns||f.taken))return false
   if(!f.live&&(f.age||f.turns||f.staff)||!ok(f.taken,totals65(f,i).net))return false
-  if(f.owned)cost+=trade65(i).price
+  if(f.owned)cost+=routeCost70(f,i)
  }
  return g.spent>=cost+g.savings
 }
@@ -44,7 +46,7 @@ function managing65(){return mode==='arcade'&&shopId>=15&&!!streetRoom}
 function shifts65(dt){
  if(album49||document.hidden||dt<=0||!Number.isFinite(dt)||mode!=='play'&&!managing65())return
  const list=game.stalls65
- let changed=false
+ let changed=false,served=0,missed=0
  for(let i=0;i<2;i++){
   const f=list[i]
   if(!f.live||f.turns>=1000000)continue
@@ -52,12 +54,14 @@ function shifts65(dt){
   if(f.age+1e-8<45)continue
   f.age=Math.max(0,f.age-45)
   if(f.staff)f.crew[f.turns%3]++
-  f.turns++;f.staff=f.next;changed=true
+  const plan=plan70(f,i)
+  served+=plan.clients;missed+=plan.lost
+  closeRoute70(f);f.turns++;f.staff=f.next;lockRoute70(f,i);changed=true
  }
  if(changed){
   save()
   if(managing65()){if(!streetRoom.walking)show('arcade')}
-  else note(L('Turno concluído · Caixa disponível','Shift complete · Available cash')+' '+(till65(game,0)+till65(game,1))+' MT')
+  else note(served+L(' clientes · ',' customers · ')+missed+L(' na concorrência · Caixa',' at competitors · Till')+' '+(till65(game,0)+till65(game,1))+' MT')
  }
 }
 function deskEntry65(){
@@ -67,7 +71,7 @@ function deskEntry65(){
 function desk65(){
  const r=streetRoom,i=shopId-15,f=game.stalls65[i],b=trade65(i)
  const money=n=>n+' MT'
- if(r.walking)return '<div class="top60"><b>'+b.name+'</b>'+btn('firm-desk',L('Gerir','Manage'),'gold')+btn('play',L('Sair','Exit'))+'</div>'+interiorStick47()+'<div class="shopMove">'+btn('firm-desk',key('E')+L('Balcão','Counter'),'gold')+'</div>'
+ if(r.walking)return liveBar70(f)+'<div class="top60"><b>'+b.name+'</b>'+btn('firm-desk',L('Gerir','Manage'),'gold')+btn('play',L('Sair','Exit'))+'</div>'+interiorStick47()+'<div class="shopMove">'+btn('firm-desk',key('E')+L('Balcão','Counter'),'gold')+'</div>'
  const tab=(n,t)=>btn('firm-view'+n,t,n===i?'active65':'')
  const title=i?L('Casa de costura','Tailor shop'):L('Banca de sumos','Juice bar')
  const all=r.ledger,now=totals65(f,i,!all),cash=till65(game,i)
@@ -82,13 +86,17 @@ function desk65(){
  const cashbox='<div class="crew65"><div><small>'+L('Em caixa','In till')+'</small><b>'+money(cash)+'</b></div>'+btn('firm-take',L('Recolher','Collect'),cash?'gold':'')+'</div>'
  const summary='<div class="billHead65"><strong>'+ (all?L('Acumulado','To date'):L('Turno','Shift')+' '+(f.turns+1))+'</strong><span>'+(all?f.turns+' '+L('turnos','shifts'):L('Procura','Demand')+' · '+phase[f.turns%3])+'</span></div>'
  const forecast=f.live&&!all?'<div class="period65"><progress id="period65" max="45" value="'+f.age+'"></progress><small id="clock65">'+Math.ceil(45-f.age)+' s</small></div>':''
- const details=all?row65(L('Já recolhido','Collected'),f.taken)+row65(L('Investimento','Investment'),-b.price)+'<p>'+L('Resultado após a compra','After investment')+' <b>'+money(now.net-b.price)+'</b></p>':
+ const invested=routeCost70(f,i)
+ const details=all?row65(L('Já recolhido','Collected'),f.taken)+row65(L('Investimento','Investment'),-invested)+'<p>'+L('Resultado após a compra','After investment')+' <b>'+money(now.net-invested)+'</b></p>':
   (f.live?'':'<p>'+L('Turnos de 45 s durante a exploração ou gestão. Custos descontados nas vendas.','45 s shifts while exploring or managing. Costs come out of sales.')+'</p>')+contract+begin
- return '<div class="firm65 '+(i?'sew65':'')+'"><header>'+tab(0,'Manga & Lima')+tab(1,'Fio de Ouro')+'</header><div class="line65"><small>'+title+'</small><b>'+money(game.coins)+'</b></div><h2>'+b.name+'</h2>'+
-  '<section>'+summary+preview+forecast+'</section>'+details+(f.live?cashbox:'')+
-  '<footer>'+btn('firm-walk',L('Explorar','Explore'))+(f.live?btn('firm-log',all?L('Gestão','Manage'):L('Contas','Accounts')):'')+btn('play',L('Sair','Exit'))+'</footer></div>'
+ const head='<div class="firm65 '+(i?'sew65':'')+'"><header>'+tab(0,'Manga & Lima')+tab(1,'Fio de Ouro')+'</header><div class="line65"><small>'+title+'</small><b>'+money(game.coins)+'</b></div><h2>'+b.name+'</h2>'
+ if(r.market)return head+marketPanel70(i,f)+'</div>'
+ const route=f.owned?btn('firm-market',L('Mercado','Market')):''
+ return liveBar70(f)+head+'<section>'+summary+preview+forecast+'</section>'+details+(f.live?cashbox:'')+
+  '<footer>'+btn('firm-walk',L('Explorar','Explore'))+route+(f.live?btn('firm-log',all?L('Gestão','Manage'):L('Contas','Accounts')):'')+btn('play',L('Sair','Exit'))+'</footer></div>'
 }
 function firmAct65(a){
+ if(/^invite[01]$/.test(a))return accept70(Number(a.slice(-1)))
  if(/^view[01]$/.test(a)&&(mode==='business'||managing65())){
   const id=15+Number(a.slice(-1))
   if(managing65()&&shopId===id)return
@@ -97,10 +105,12 @@ function firmAct65(a){
  if(!managing65())return
  const i=shopId-15,f=game.stalls65[i],r=streetRoom
  if(a==='desk'||a==='walk'){
-  r.confirm=false;r.ledger=false;r.walking=a==='walk'
+  by('note').className=''
+  r.confirm=r.market=r.expand=false;r.ledger=false;r.walking=a==='walk'
   return show('arcade')
  }
  if(r.walking)return
+ if(f.owned&&shopAction70(a,r,f,i))return
  if(a==='log'&&f.live){r.ledger=!r.ledger;return show('arcade')}
  if(a==='take'&&f.live){
   const sum=till65(game,i)
@@ -114,7 +124,7 @@ function firmAct65(a){
   if(!charge(trade65(i).price))return
   f.owned=true;r.confirm=false;chime(true)
  }else if(a==='hire'&&f.owned)f.next=!f.next
- else if(a==='start'&&f.owned&&!f.live){f.staff=f.next;f.live=true}
+ else if(a==='start'&&f.owned&&!f.live){f.staff=f.next;f.live=true;lockRoute70(f,i)}
  else return
  save();show('arcade')
 }
@@ -126,20 +136,22 @@ function firmKey65(e){
  if(k==='Escape'||k==='KeyE'&&r.walking){
   e.preventDefault();if(e.repeat)return
   if(r.walking)return firmAct65('desk')
+  if(r.expand)return firmAct65('cancel')
+  if(r.market)return firmAct65('market')
   if(r.confirm)return firmAct65('back')
   if(r.ledger)return firmAct65('log')
   save();show('play')
  }
 }
 // The shop floor is a separate scene. Batch the structure and curved stock
-// once per visit, leaving only the two character rigs live.
+// once per visit. The customer pool stays inside this scene.
 function enter65(i){
  const {root,cam}=smallStage(0xffd499),sew=i===1
  const r=streetRoom={root,cam,seek:-1,walking:false,ledger:false,confirm:false,tags:[],actors:[],last:-1}
  const wall=sew?0x204454:0x056866,trim=sew?0xea735b:0xffb323,ivory=0xffedc6
  const deep=sew?0x112f45:0x064043,cedar=0x753a29,honey=0xdf8541,coal=0x242b31
  const palette=sew?[0xe8a337,0x189990,0x88315b,0xe85337,0x264c84,0xeed2ad]:[0xffad0b,0xc4c42b,0xef6421,0x74a33b,0xe32f20,0xf2ca52]
- shopX=0;shopZ=3.72;root.children[0].intensity=1.55;root.children[1].intensity=1.73
+ shopX=2.03;shopZ=3.72;root.children[0].intensity=1.55;root.children[1].intensity=1.73
  root.children[1].position.set(6,8,4)
  const pos=[],rgb=[],tint=new T.Color()
  function shape(x,y,z,rx,ry,rz,c,round=true,n=10){
@@ -211,7 +223,7 @@ function enter65(i){
    }
   }
   // Brass pendants with curved shades.
-  const x=2.21*s
+  const x=3.16*s
   b(x,4.74,-1.49,.041,1.86,.041,coal)
   shape(x,3.93,-1.49,.169,.139,.169,trim,false)
   shape(x,3.73,-1.49,.43,.21,.43,deep)
@@ -289,17 +301,21 @@ function enter65(i){
    p.body.traverse(o=>{if(o.isMesh)o.visible=false})
    p.skin50=figure50(p);p.body.userData.styled50=true
   }
+  if(!j)p.root.rotation.y=pi
   r.actors.push(p)
  }
+ fitMarket70(r,i)
  show('arcade')
 }
 function frameFirm65(dt){
  const r=streetRoom,f=game.stalls65[shopId-15],cam=r.cam,aspect=camera.aspect
  const staffed=f.live?f.staff:f.next,walk=r.walking,t=performance.now()*.001
  const vertical=aspect<1.16
+ const cycle=customers70(r,f,shopId-15,dt)
  if(walk){
   const [a,h]=roomInput47(),px=shopX,pz=shopZ
   shopX=clamp(shopX+h*dt*3.9,-5.75,5.75);shopZ=clamp(shopZ-a*dt*3.9,.53,5.32)
+  if(f.route.built&&shopX>3.74&&shopZ<3.07){if(px<=3.74)shopX=3.74;else shopZ=3.07}
   const d=shopStride47(px,pz),p=r.actors[0]
   p.root.position.set(shopX,0,shopZ)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,d>.0001?Math.atan2(shopX-px,shopZ-pz):pi,-Math.expm1(-dt*15))
@@ -310,21 +326,22 @@ function frameFirm65(dt){
   const p=r.actors[j]
   p.root.visible=j?staffed:walk||!staffed
   if(!p.root.visible||!j&&walk)continue
-  p.root.position.set(-.38,.19,-1.84);p.root.rotation.y=.09*sin(t*.85)
-  p.pose(0,0,0,0,t,7,false)
+  p.root.position.set(-.38+cycle.x,.19,-1.84);p.root.rotation.y=cycle.yaw+.09*sin(t*.85)
+  p.pose(cycle.step,cycle.move,0,0,t,7,false)
   p.head.rotation.y=.155*sin(t*.92);p.elbows[0].rotation.x=-.89+.14*sin(t*1.81)
   p.arms[1].rotation.x=-.38;p.elbows[1].rotation.x=-.93-.13*cos(t*1.65)
+  p.arms[0].rotation.x=-.26-.96*cycle.reach;p.head.rotation.y+=.26*cycle.reach
   if(p.skin50)gesture56(p,false)
  }
  cam.aspect=aspect
  if(walk){
   cam.clearViewOffset();cam.aspect=aspect
   cam.position.set(shopX*.64,3.22+.19*shopZ,6.64+.65*shopZ+Math.max(0,1/aspect-1)*2)
-  cam.lookAt(shopX*.77,1.46,-1.03)
+  cam.lookAt(shopX*(vertical?.42:.77),1.46,-1.03)
  }else{
-  cam.position.set(1.29,2.54,vertical?Math.max(6.5,5.2/aspect):Math.max(5.53,9.08/aspect))
-  cam.lookAt(-.26,2.06,-1.49)
-  cam.setViewOffset(aspect,1,vertical?0:.208*aspect,vertical?.274:0,aspect,1)
+  cam.position.set(f.live?1.05:1.29,f.live?3.31:2.54,vertical?Math.max(6.5,(f.live?6.34:5.2)/aspect):Math.max(f.live?6.55:5.53,9.08/aspect))
+  cam.lookAt(-.26,f.live?1.77:2.06,-1.49)
+  cam.setViewOffset(aspect,1,vertical?0:.208*aspect,vertical?(f.live?.222:.274):0,aspect,1)
  }
  cam.updateProjectionMatrix()
  renderer.render(r.root,cam)

@@ -6850,7 +6850,7 @@ function hull60(root,paint){
 // Two independent businesses. Only a transfer moves money into the
 // player's wallet. Completed shifts determine revenue and operating costs.
 function newBooks65(){
- return [0,1].map(()=>({owned:false,live:false,staff:false,next:false,age:0,turns:0,crew:[0,0,0],taken:0}))
+ return [0,1].map(()=>({owned:false,live:false,staff:false,next:false,age:0,turns:0,crew:[0,0,0],taken:0,route:newRoute70()}))
 }
 function trade65(i){
  return i===0?{name:'Manga & Lima',worker:'Celeste',price:120,rent:4,wage:12,
@@ -6868,6 +6868,8 @@ function totals65(f,i,forecast=false){
   stock+=b.stock*shifts+b.more*staffed
   wages+=b.wage*staffed;rent+=b.rent*shifts
  }
+ const extra=routeExtras70(f,i,forecast)
+ sales+=extra.sales;stock+=extra.stock
  return {sales,stock,wages,rent,net:sales-stock-wages-rent}
 }
 function booksValid65(g){
@@ -6876,14 +6878,14 @@ function booksValid65(g){
  let cost=0
  for(let i=0;i<2;i++){
   const f=list[i]
-  if(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).length!==8||
+  if(!f||typeof f!=='object'||Array.isArray(f)||!validRoute70(f,list[1-i])||Object.keys(f).length!==9||
    ![f.owned,f.staff,f.next,f.live].every(v=>typeof v==='boolean')||
    !Number.isFinite(f.age)||f.age<0||f.age>=45||!ok(f.turns,1000000)||
    !Array.isArray(f.crew)||f.crew.length!==3)return false
   for(let k=0;k<3;k++)if(!ok(f.crew[k],Math.floor((f.turns+2-k)/3)))return false
   if(!f.owned&&(f.live||f.staff||f.next||f.age||f.turns||f.taken))return false
   if(!f.live&&(f.age||f.turns||f.staff)||!ok(f.taken,totals65(f,i).net))return false
-  if(f.owned)cost+=trade65(i).price
+  if(f.owned)cost+=routeCost70(f,i)
  }
  return g.spent>=cost+g.savings
 }
@@ -6893,7 +6895,7 @@ function managing65(){return mode==='arcade'&&shopId>=15&&!!streetRoom}
 function shifts65(dt){
  if(album49||document.hidden||dt<=0||!Number.isFinite(dt)||mode!=='play'&&!managing65())return
  const list=game.stalls65
- let changed=false
+ let changed=false,served=0,missed=0
  for(let i=0;i<2;i++){
   const f=list[i]
   if(!f.live||f.turns>=1000000)continue
@@ -6901,12 +6903,14 @@ function shifts65(dt){
   if(f.age+1e-8<45)continue
   f.age=Math.max(0,f.age-45)
   if(f.staff)f.crew[f.turns%3]++
-  f.turns++;f.staff=f.next;changed=true
+  const plan=plan70(f,i)
+  served+=plan.clients;missed+=plan.lost
+  closeRoute70(f);f.turns++;f.staff=f.next;lockRoute70(f,i);changed=true
  }
  if(changed){
   save()
   if(managing65()){if(!streetRoom.walking)show('arcade')}
-  else note(L('Turno concluído · Caixa disponível','Shift complete · Available cash')+' '+(till65(game,0)+till65(game,1))+' MT')
+  else note(served+L(' clientes · ',' customers · ')+missed+L(' na concorrência · Caixa',' at competitors · Till')+' '+(till65(game,0)+till65(game,1))+' MT')
  }
 }
 function deskEntry65(){
@@ -6916,7 +6920,7 @@ function deskEntry65(){
 function desk65(){
  const r=streetRoom,i=shopId-15,f=game.stalls65[i],b=trade65(i)
  const money=n=>n+' MT'
- if(r.walking)return '<div class="top60"><b>'+b.name+'</b>'+btn('firm-desk',L('Gerir','Manage'),'gold')+btn('play',L('Sair','Exit'))+'</div>'+interiorStick47()+'<div class="shopMove">'+btn('firm-desk',key('E')+L('Balcão','Counter'),'gold')+'</div>'
+ if(r.walking)return liveBar70(f)+'<div class="top60"><b>'+b.name+'</b>'+btn('firm-desk',L('Gerir','Manage'),'gold')+btn('play',L('Sair','Exit'))+'</div>'+interiorStick47()+'<div class="shopMove">'+btn('firm-desk',key('E')+L('Balcão','Counter'),'gold')+'</div>'
  const tab=(n,t)=>btn('firm-view'+n,t,n===i?'active65':'')
  const title=i?L('Casa de costura','Tailor shop'):L('Banca de sumos','Juice bar')
  const all=r.ledger,now=totals65(f,i,!all),cash=till65(game,i)
@@ -6931,13 +6935,17 @@ function desk65(){
  const cashbox='<div class="crew65"><div><small>'+L('Em caixa','In till')+'</small><b>'+money(cash)+'</b></div>'+btn('firm-take',L('Recolher','Collect'),cash?'gold':'')+'</div>'
  const summary='<div class="billHead65"><strong>'+ (all?L('Acumulado','To date'):L('Turno','Shift')+' '+(f.turns+1))+'</strong><span>'+(all?f.turns+' '+L('turnos','shifts'):L('Procura','Demand')+' · '+phase[f.turns%3])+'</span></div>'
  const forecast=f.live&&!all?'<div class="period65"><progress id="period65" max="45" value="'+f.age+'"></progress><small id="clock65">'+Math.ceil(45-f.age)+' s</small></div>':''
- const details=all?row65(L('Já recolhido','Collected'),f.taken)+row65(L('Investimento','Investment'),-b.price)+'<p>'+L('Resultado após a compra','After investment')+' <b>'+money(now.net-b.price)+'</b></p>':
+ const invested=routeCost70(f,i)
+ const details=all?row65(L('Já recolhido','Collected'),f.taken)+row65(L('Investimento','Investment'),-invested)+'<p>'+L('Resultado após a compra','After investment')+' <b>'+money(now.net-invested)+'</b></p>':
   (f.live?'':'<p>'+L('Turnos de 45 s durante a exploração ou gestão. Custos descontados nas vendas.','45 s shifts while exploring or managing. Costs come out of sales.')+'</p>')+contract+begin
- return '<div class="firm65 '+(i?'sew65':'')+'"><header>'+tab(0,'Manga & Lima')+tab(1,'Fio de Ouro')+'</header><div class="line65"><small>'+title+'</small><b>'+money(game.coins)+'</b></div><h2>'+b.name+'</h2>'+
-  '<section>'+summary+preview+forecast+'</section>'+details+(f.live?cashbox:'')+
-  '<footer>'+btn('firm-walk',L('Explorar','Explore'))+(f.live?btn('firm-log',all?L('Gestão','Manage'):L('Contas','Accounts')):'')+btn('play',L('Sair','Exit'))+'</footer></div>'
+ const head='<div class="firm65 '+(i?'sew65':'')+'"><header>'+tab(0,'Manga & Lima')+tab(1,'Fio de Ouro')+'</header><div class="line65"><small>'+title+'</small><b>'+money(game.coins)+'</b></div><h2>'+b.name+'</h2>'
+ if(r.market)return head+marketPanel70(i,f)+'</div>'
+ const route=f.owned?btn('firm-market',L('Mercado','Market')):''
+ return liveBar70(f)+head+'<section>'+summary+preview+forecast+'</section>'+details+(f.live?cashbox:'')+
+  '<footer>'+btn('firm-walk',L('Explorar','Explore'))+route+(f.live?btn('firm-log',all?L('Gestão','Manage'):L('Contas','Accounts')):'')+btn('play',L('Sair','Exit'))+'</footer></div>'
 }
 function firmAct65(a){
+ if(/^invite[01]$/.test(a))return accept70(Number(a.slice(-1)))
  if(/^view[01]$/.test(a)&&(mode==='business'||managing65())){
   const id=15+Number(a.slice(-1))
   if(managing65()&&shopId===id)return
@@ -6946,10 +6954,12 @@ function firmAct65(a){
  if(!managing65())return
  const i=shopId-15,f=game.stalls65[i],r=streetRoom
  if(a==='desk'||a==='walk'){
-  r.confirm=false;r.ledger=false;r.walking=a==='walk'
+  by('note').className=''
+  r.confirm=r.market=r.expand=false;r.ledger=false;r.walking=a==='walk'
   return show('arcade')
  }
  if(r.walking)return
+ if(f.owned&&shopAction70(a,r,f,i))return
  if(a==='log'&&f.live){r.ledger=!r.ledger;return show('arcade')}
  if(a==='take'&&f.live){
   const sum=till65(game,i)
@@ -6963,7 +6973,7 @@ function firmAct65(a){
   if(!charge(trade65(i).price))return
   f.owned=true;r.confirm=false;chime(true)
  }else if(a==='hire'&&f.owned)f.next=!f.next
- else if(a==='start'&&f.owned&&!f.live){f.staff=f.next;f.live=true}
+ else if(a==='start'&&f.owned&&!f.live){f.staff=f.next;f.live=true;lockRoute70(f,i)}
  else return
  save();show('arcade')
 }
@@ -6975,20 +6985,22 @@ function firmKey65(e){
  if(k==='Escape'||k==='KeyE'&&r.walking){
   e.preventDefault();if(e.repeat)return
   if(r.walking)return firmAct65('desk')
+  if(r.expand)return firmAct65('cancel')
+  if(r.market)return firmAct65('market')
   if(r.confirm)return firmAct65('back')
   if(r.ledger)return firmAct65('log')
   save();show('play')
  }
 }
 // The shop floor is a separate scene. Batch the structure and curved stock
-// once per visit, leaving only the two character rigs live.
+// once per visit. The customer pool stays inside this scene.
 function enter65(i){
  const {root,cam}=smallStage(0xffd499),sew=i===1
  const r=streetRoom={root,cam,seek:-1,walking:false,ledger:false,confirm:false,tags:[],actors:[],last:-1}
  const wall=sew?0x204454:0x056866,trim=sew?0xea735b:0xffb323,ivory=0xffedc6
  const deep=sew?0x112f45:0x064043,cedar=0x753a29,honey=0xdf8541,coal=0x242b31
  const palette=sew?[0xe8a337,0x189990,0x88315b,0xe85337,0x264c84,0xeed2ad]:[0xffad0b,0xc4c42b,0xef6421,0x74a33b,0xe32f20,0xf2ca52]
- shopX=0;shopZ=3.72;root.children[0].intensity=1.55;root.children[1].intensity=1.73
+ shopX=2.03;shopZ=3.72;root.children[0].intensity=1.55;root.children[1].intensity=1.73
  root.children[1].position.set(6,8,4)
  const pos=[],rgb=[],tint=new T.Color()
  function shape(x,y,z,rx,ry,rz,c,round=true,n=10){
@@ -7060,7 +7072,7 @@ function enter65(i){
    }
   }
   // Brass pendants with curved shades.
-  const x=2.21*s
+  const x=3.16*s
   b(x,4.74,-1.49,.041,1.86,.041,coal)
   shape(x,3.93,-1.49,.169,.139,.169,trim,false)
   shape(x,3.73,-1.49,.43,.21,.43,deep)
@@ -7138,17 +7150,21 @@ function enter65(i){
    p.body.traverse(o=>{if(o.isMesh)o.visible=false})
    p.skin50=figure50(p);p.body.userData.styled50=true
   }
+  if(!j)p.root.rotation.y=pi
   r.actors.push(p)
  }
+ fitMarket70(r,i)
  show('arcade')
 }
 function frameFirm65(dt){
  const r=streetRoom,f=game.stalls65[shopId-15],cam=r.cam,aspect=camera.aspect
  const staffed=f.live?f.staff:f.next,walk=r.walking,t=performance.now()*.001
  const vertical=aspect<1.16
+ const cycle=customers70(r,f,shopId-15,dt)
  if(walk){
   const [a,h]=roomInput47(),px=shopX,pz=shopZ
   shopX=clamp(shopX+h*dt*3.9,-5.75,5.75);shopZ=clamp(shopZ-a*dt*3.9,.53,5.32)
+  if(f.route.built&&shopX>3.74&&shopZ<3.07){if(px<=3.74)shopX=3.74;else shopZ=3.07}
   const d=shopStride47(px,pz),p=r.actors[0]
   p.root.position.set(shopX,0,shopZ)
   p.root.rotation.y=faceSmooth(p.root.rotation.y,d>.0001?Math.atan2(shopX-px,shopZ-pz):pi,-Math.expm1(-dt*15))
@@ -7159,21 +7175,22 @@ function frameFirm65(dt){
   const p=r.actors[j]
   p.root.visible=j?staffed:walk||!staffed
   if(!p.root.visible||!j&&walk)continue
-  p.root.position.set(-.38,.19,-1.84);p.root.rotation.y=.09*sin(t*.85)
-  p.pose(0,0,0,0,t,7,false)
+  p.root.position.set(-.38+cycle.x,.19,-1.84);p.root.rotation.y=cycle.yaw+.09*sin(t*.85)
+  p.pose(cycle.step,cycle.move,0,0,t,7,false)
   p.head.rotation.y=.155*sin(t*.92);p.elbows[0].rotation.x=-.89+.14*sin(t*1.81)
   p.arms[1].rotation.x=-.38;p.elbows[1].rotation.x=-.93-.13*cos(t*1.65)
+  p.arms[0].rotation.x=-.26-.96*cycle.reach;p.head.rotation.y+=.26*cycle.reach
   if(p.skin50)gesture56(p,false)
  }
  cam.aspect=aspect
  if(walk){
   cam.clearViewOffset();cam.aspect=aspect
   cam.position.set(shopX*.64,3.22+.19*shopZ,6.64+.65*shopZ+Math.max(0,1/aspect-1)*2)
-  cam.lookAt(shopX*.77,1.46,-1.03)
+  cam.lookAt(shopX*(vertical?.42:.77),1.46,-1.03)
  }else{
-  cam.position.set(1.29,2.54,vertical?Math.max(6.5,5.2/aspect):Math.max(5.53,9.08/aspect))
-  cam.lookAt(-.26,2.06,-1.49)
-  cam.setViewOffset(aspect,1,vertical?0:.208*aspect,vertical?.274:0,aspect,1)
+  cam.position.set(f.live?1.05:1.29,f.live?3.31:2.54,vertical?Math.max(6.5,(f.live?6.34:5.2)/aspect):Math.max(f.live?6.55:5.53,9.08/aspect))
+  cam.lookAt(-.26,f.live?1.77:2.06,-1.49)
+  cam.setViewOffset(aspect,1,vertical?0:.208*aspect,vertical?(f.live?.222:.274):0,aspect,1)
  }
  cam.updateProjectionMatrix()
  renderer.render(r.root,cam)
@@ -7183,6 +7200,257 @@ function frameFirm65(dt){
   if(bar)bar.value=f.age
   if(clock)clock.textContent=Math.ceil(45-f.age)+' s'
  }
+}
+
+// Route decisions are locked for 45 s. Old saves use the open market.
+// Keep bounded counts by demand phase instead of appending receipts to a save.
+function newRoute70(){
+ return {local:false,next:false,built:false,wide:false,link:false,guest:-1,invite:-1,look:-1,reserved:-1,localTurns:[0,0,0],wideTurns:0,links:0,visits:0}
+}
+function validRoute70(f,other){
+ if(f.route===undefined)f.route=newRoute70()
+ const m=f.route,ok=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max
+ if(!m||typeof m!=='object'||Array.isArray(m)||Object.keys(m).length!==13||
+   ![m.local,m.next,m.built,m.wide,m.link].every(x=>typeof x==='boolean')||
+   typeof m.guest!=='number'||typeof m.invite!=='number'||!ok(m.guest+1,24)||!ok(m.invite+1,24)||
+   !Number.isInteger(m.look)||!Number.isInteger(m.reserved)||!ok(m.look+1,24)||!ok(m.reserved+1,24)||
+   (m.guest<0)!==(m.look<0)||(m.invite<0)!==(m.reserved<0)||m.guest>=0&&m.guest===other?.route?.guest||
+   !Array.isArray(m.localTurns)||m.localTurns.length!==3||
+   !ok(m.wideTurns,f.turns)||!ok(m.links,m.wideTurns)||!ok(m.visits,f.turns))return false
+ for(let k=0;k<3;k++)if(!ok(m.localTurns[k],Math.floor((f.turns+2-k)/3)))return false
+ if(!f.owned&&(m.next||m.built)||!f.live&&(m.wide||m.local||m.link||m.guest>=0||m.invite>=0))return false
+ return !((m.wide&&!m.built)||(m.wideTurns&&!m.wide)||(m.link||m.links)&&(!m.wide||!other?.live)||
+   (m.invite>=0&&(m.invite===other?.route?.invite||m.invite===m.guest||m.invite===other?.route?.guest)))
+}
+function market70(i){
+ return i?{local:'Tecelãs de Nampula',rival:'Ponto Certo',price:110,unit:21,cost:8,premium:7}:
+ {local:'Pomar da Beira',rival:'Brisa Tropical',price:75,unit:14,cost:5,premium:5}
+}
+function routeCost70(f,i){
+ return trade65(i).price+(f.route.built?market70(i).price:0)
+}
+function lockRoute70(f,i){
+ const m=f.route
+ m.local=m.next;m.wide=m.built;m.link=m.wide&&game.stalls65[1-i].live
+ m.guest=m.invite;m.look=m.reserved;m.reserved=m.invite=-1
+}
+function closeRoute70(f){
+ const m=f.route
+ if(m.local)m.localTurns[f.turns%3]++
+ if(m.wide)m.wideTurns++
+ if(m.link)m.links++
+ if(m.guest>=0)m.visits++
+}
+function routeExtras70(f,i,forecast){
+ const m=f.route,b=market70(i),k=f.turns%3
+ const contracts=forecast?Number(f.live?m.local:m.next):m.localTurns[0]+m.localTurns[1]+m.localTurns[2]
+ const extra=forecast?contracts*Number(k!==2)+Number(f.live?m.wide:m.built)+Number(f.live?m.link:m.built&&game.stalls65[1-i].live)+Number(m.guest>=0):
+  m.localTurns[0]+m.localTurns[1]+m.wideTurns+m.links+m.visits
+ return {sales:b.unit*extra,stock:b.cost*extra+b.premium*contracts}
+}
+function plan70(f,i,ahead=false){
+ const m=f.route,k=f.turns%3,other=game.stalls65[1-i],next=ahead||!f.live
+ const wide=next?m.built:m.wide,link=next?wide&&other.live:m.link
+ const local=next?m.next:m.local,guest=next?m.invite:m.guest
+ const base=[2,3,1][k]+Number(next?f.next:f.staff)
+ const won=Number(wide)+Number(k!==2&&local)
+ const lost=1+Number(k!==2)-won,clients=base+won+Number(link)+Number(guest>=0)
+ return {clients,lost,link,local,guest,base,wide,k}
+}
+function preview70(f,i){
+ const m=f.route
+ return {...f,turns:f.turns+Number(f.live),staff:f.next,live:true,
+  route:{...m,wide:m.built,local:m.next,link:m.built&&game.stalls65[1-i].live,guest:m.invite}}
+}
+function inviteSlot70(p){
+ if(!p?.day?.met48||!cityPeople.includes(p)||p.corner40||trustScore()<35)return -1
+ const id=streetNames18.indexOf(p.day.name)
+ if(id<0||game.stalls65.some(f=>f.route.guest===id||f.route.invite===id))return -1
+ return id
+}
+function invitations70(p){
+ if(inviteSlot70(p)<0)return ''
+ return game.stalls65.map((f,i)=>f.live&&f.route.invite<0?
+  btn('firm-invite'+i,L('Convidar para ','Invite to ')+trade65(i).name,'full'):'').join('')
+}
+function accept70(i){
+ if(mode!=='streetChat')return
+ const id=inviteSlot70(speaker),f=game.stalls65[i]
+ if(id<0||!f.live||f.route.invite!==-1)return
+ f.route.invite=id;f.route.reserved=cityPeople.indexOf(speaker);save();show('play')
+ note(streetNames18[id]+L(' vai ao próximo turno · ',' will visit next shift · ')+trade65(i).name)
+}
+function shopAction70(a,r,f,i){
+ const m=f.route
+ if(a==='market'){
+  r.market=!r.market;r.expand=r.ledger=r.confirm=false
+ }else if(!r.market)return false
+ else if(a==='supply0'||a==='supply1'){
+  m.next=a==='supply1';r.expand=false;save()
+ }else if(a==='extend'&&!m.built)r.expand=true
+ else if(a==='cancel')r.expand=false
+ else if(a==='build'&&!m.built&&r.expand){
+  if(!charge(market70(i).price))return true
+  m.built=true;r.expand=false;chime(true);save()
+ }else return true
+ show('arcade')
+ return true
+}
+function marketPanel70(i,f){
+ const m=f.route,r=streetRoom,b=market70(i),pf=preview70(f,i)
+ const plan=plan70(pf,i),proj=totals65(pf,i,true),profit=proj.net
+ const label=(txt,v)=>'<div class="bill65"><span>'+txt+'</span><b>'+v+'</b></div>'
+ const cost=b.price+' MT'
+ const growth=m.built?'<div class="ready70">'+L('Expositor instalado','Display installed')+' · '+(plan.link?L('Parceria activa','Partner linked'):L('Abre a outra loja para trocar clientes.','Open the other shop for referrals.'))+'</div>':
+  r.expand?'<div class="pair70">'+btn('firm-build',L('Confirmar','Confirm')+' · '+cost,'gold')+btn('firm-cancel',L('Cancelar','Cancel'))+'</div>':
+   btn('firm-extend',L('Instalar expositor','Install display')+' · '+cost,'full gold')
+ return '<div class="route70"><div class="line65"><small>'+L('Fornecedor','Supplier')+'</small><b>'+L('Turno ','Shift ')+(pf.turns+1)+'</b></div>'+
+  '<div class="pair70">'+btn('firm-supply0',L('Mercado','Market'),!m.next?'active65':'')+btn('firm-supply1',b.local,m.next?'active65':'')+'</div>'+
+  '<p>'+L('O fornecedor local cobra mais ','Local supply adds ')+b.premium+L(' MT por turno e atrai um cliente extra com procura normal ou alta.',' MT per shift and wins one customer in regular or high demand.')+'</p>'+
+  '<section><div class="billHead65"><strong>'+L('Previsão','Forecast')+'</strong><span>'+[L('Normal','Regular'),L('Alta','High'),L('Baixa','Low')][plan.k]+'</span></div>'+
+  label(L('Clientes na loja','Customers here'),plan.clients)+label(L('Concorrente · ','Rival · ')+b.rival,plan.lost)+
+  label(L('Convite','Invitation'),plan.guest>=0?streetNames18[plan.guest]:'—')+
+  label(L('Da outra loja','From partner'),plan.link?'1':'0')+label(L('Lucro','Profit'),profit+' MT')+'</section>'+
+  '<p>'+(m.built?L('Cumprimenta um morador e volta a falar com ele para o convidar.','Greet a resident and speak again to invite them.'):L('O expositor atrai um cliente por turno e outro quando a segunda loja está em actividade.','A display wins one customer per shift and a further referral when both shops are running.'))+'</p>'+
+  growth+'<footer>'+btn('firm-market',L('Voltar à gestão','Back to desk'))+btn('play',L('Sair','Exit'))+'</footer></div>'
+}
+
+// Three reusable customer rigs. No shop object is inserted into the town scene.
+function fitMarket70(r,i){
+ const stand=r.stand=group(r.root,4.93,0,1.75),trim=i?0xff8364:0xfdb534,deep=i?0x173d51:0x00685f
+ for(let s of [-1,1]){
+  b(.82*s,1.28,0,.081,2.58,.09,0x71372e)
+  b(.79*s,.46,0,.12,.92,.9,0xa1502d)
+ }
+ b(0,.46,0,1.64,.91,.85,deep);b(0,.94,0,1.99,.12,1.04,0xe99447)
+ for(let k=-3;k<=3;k++){
+  const c=k%2?0xffebbb:trim
+  b(k*.3,2.66,0,.301,.095,1.57,c,0,0,.18);b(k*.3,2.4,.74,.301,.32,.09,c)
+  b(k*.235,.47,.433,.13,.13,.026,c,0,pi/4)
+  for(let n=0;n<2;n++){
+   const y=1.12+(i?n*.21:0),z=i?0:n*.4-.23,col=[trim,0xe14346,0x00a0a3,0xffd88c][(k+4+n)%4]
+   b(k*.227,y,z,.192,i?.198:.31,i?.72:.22,col)
+   b(k*.227,y+.035,z,.202,.067,i?.73:.23,0xffe1a1)
+   if(!i)b(k*.227,y+.19,z,.096,.097,.105,deep)
+  }
+ }
+ flush(stand,mat,false);contactPatch38(stand,2.92,1.94)
+ stand.visible=false
+ r.queue=[];r.round=-1
+ r.tender=group(r.root,-.37,1.48,-.27)
+ if(i){
+  for(let j=0;j<3;j++)b(0,-.13+.082*j,0,.47,.078,.33,[deep,trim,0xffdc9e][j])
+  b(0,-.045,0,.067,.265,.35,0xffe5bc)
+ }else{
+  b(0,0,0,.19,.32,.19,0xff9323);b(0,0,0,.2,.105,.2,0xffecc7)
+  b(0,.16,0,.212,.036,.212,deep);b(.035,.23,0,.025,.19,.025,0xff5451,0,.23)
+ }
+ flush(r.tender,mat,false);r.tender.visible=false
+}
+function buyer70(r,id,shirt,look){
+ const model=roster57[id]
+ const p=avatar({skin:(id*5+1)%6,hair:model?1+id%3:0,shirt,model},'visitor')
+ p.day={name:streetNames18[id]};p.market70=look<0;p.look70=look
+ if(look>=0)p.root.scale.setScalar(.89+.038*(look%5))
+ r.root.add(p.root,p.shade);p.shade.visible=false
+ if(quality){
+  p.body.traverse(o=>{if(o.isMesh)o.visible=false})
+  p.skin50=figure50(p);p.body.userData.styled50=true
+ }
+ p.contact=contactPatch38(r.root,1.19,.78)
+ p.id70=id
+ return p
+}
+function liveBar70(f){
+ if(!f.live)return ''
+ return '<aside class="trade70'+(streetRoom.walking?' walking70':'')+'"><span class="dot70"></span><div><strong id="who70"></strong><small id="sale70"></small></div><b id="count70"></b></aside>'
+}
+function schedule70(r,f,i){
+ const plan=plan70(f,i),n=plan.clients,step=39/n
+ const slots=Math.min(3,n-Number(plan.guest>=0))
+ // A named invitation always leads the next service. Hold on to three locals.
+ const ids=i?[7,12,1]:[4,5,9]
+ if(plan.guest>=0){
+  const old=ids.indexOf(plan.guest)
+  if(old>=0)ids[old]=15
+  ids[slots]=plan.guest
+ }
+ for(let h=0;h<slots+Number(plan.guest>=0);h++){
+  const old=r.queue[h]
+  const look=h===slots?f.route.look:-1
+  if(old?.id70===ids[h]&&old.look70===look)continue
+  if(old){
+   // Never dispose the shared shadow or fabric material of a street character.
+   old.root.traverse(o=>{
+    if(o.isInstancedMesh)o.dispose()
+    if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose()}
+   })
+   old.root.removeFromParent();old.shade.removeFromParent()
+   old.contact.removeFromParent();old.contact.geometry.dispose()
+  }
+  r.queue[h]=buyer70(r,ids[h],look>=0?(look+2)%4:[1,0,3,2][h],look)
+ }
+ const gross=totals65(f,i,true).sales,unit=market70(i).unit
+ const normal=gross-(n-plan.base)*unit,first=Number(plan.guest>=0)
+ const tickets=[]
+ for(let j=0;j<n;j++){
+  const k=j-first
+  const price=k<0||k>=plan.base?unit:Math.floor((k+1)*normal/plan.base)-Math.floor(k*normal/plan.base)
+  const start=3.4+Math.max(0,step-5)*.47+j*step,end=start+Math.min(4.6,step*.58)
+  tickets.push({start,end,price,index:k<0?slots:k%slots})
+ }
+ r.round=f.turns;r.tickets=tickets;r.forecast=plan;r.receipt=''
+}
+function customers70(r,f,i,dt){
+ r.stand.visible=f.route.built
+ if(!f.live)return {x:0,move:0,yaw:0,step:0,reach:0}
+ if(r.round!==f.turns)schedule70(r,f,i)
+ const age=f.age,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)}
+ const n=r.tickets.length
+ let done=0,sum=0,at=null,reach=0
+ for(const p of r.queue)p.root.visible=p.contact.visible=false
+ r.tender.visible=false
+ for(let j=0;j<n;j++){
+  const ticket=r.tickets[j],{start,end,index,price}=ticket
+  const p=r.queue[index],a=age-start,d=age-end
+  if(d>=0){done++;sum+=price}
+  if(a< -(j===0?3.4:7.5)||d>3.6)continue
+  const waiting=j>0&&a< -2.35
+  const approach=clamp(1+a/(j===0?3.4:2.35),0,1),exit=clamp(d/3.6,0,1)
+  const line=clamp((a+7.5)/3.3,0,1)
+  const off=j===0?0:1-approach
+  const x=-.52-(j===0?1.77:1.25)*(1-approach)+2.28*ease(exit*1.98)
+  const z=.75+(j===0?5.97*(1-approach):1.45*off+4.65*(1-line))+6.08*exit*exit
+  const walk=waiting?line<1?1:0:a<0||d>0?1:0
+  const angle=d>0?1.55*(1-ease(exit*1.52)):waiting?pi-ease(line)*.91:a<0?(j===0?2.85:2.23)+ease(approach)*.72:pi-.14
+  p.root.visible=p.contact.visible=true
+  p.root.position.set(x,.01,z);p.root.rotation.y=angle;p.contact.position.set(x,.016,z)
+  p.pose((age+j)*8.25,walk,0,0,age,7,a>=0&&d<-.6)
+  if(!walk)p.head.rotation.y=.15*sin(2*age)
+  if(a>=0&&d<0){
+   at=ticket;reach=ease(a*1.8)*ease(-d*1.7)
+   p.arms[1].rotation.x=-.89*reach;p.elbows[1].rotation.x=-1.18*reach
+   r.tender.visible=reach>.38;r.tender.position.z=-.58+.54*ease(1+d/1.46)
+  }
+  if(p.skin50)gesture56(p,false)
+ }
+ const who=by('who70'),sale=by('sale70'),count=by('count70')
+ const stamp=done*2+Number(!!at)
+ if(who&&sale&&count&&(r.receipt!==stamp||r.who!==who)){
+  r.who=who;r.receipt=stamp
+  const plan=r.forecast
+  const next=r.tickets[done],name=next?streetNames18[r.queue[next.index].id70]:''
+  const caption=done===0&&plan.guest>=0?L('Convite','Guest'):done===n-1&&plan.link?trade65(1-i).name:i?L('Capulana','Fabric'):L('Sumo fresco','Fresh juice')
+  who.textContent=at?name+' · '+caption:next?L('A seguir · ','Next · ')+name:L('Balcão livre','Counter clear')
+  sale.textContent=at?L('Pedido de ','Order for ')+at.price+' MT':(plan.local?market70(i).local:L('Mercado','Market'))+' · '+sum+' MT'
+  count.textContent=done+' / '+n
+ }
+ // Walk to the shelf between orders, face the till and pass over the goods.
+ const prev=done?r.tickets[done-1].end:0,next=done<n?r.tickets[done].start:45
+ const u=at?0:clamp((age-prev)/Math.max(.01,next-prev),0,1)
+ const amp=Math.min(1,(next-prev)/4.6),turn=sin(pi*u)**2
+ return {x:-1.53*turn*amp,move:Math.abs(sin(2*pi*u))*amp,yaw:-1.45*sin(2*pi*u)*amp,
+  step:turn*amp*8,reach}
 }
 
 // A local hire expires when crossing a region boundary. Private vehicles can be recalled from the garage.
@@ -8495,7 +8763,7 @@ function neighbourCard(p){
   L('Vou a caminho de casa. Ainda quero passar por ','On my way home. I still want to stop by ')+hallName()+'.'
  ]
  return panel(w.name+' · '+shiftText(),speech((w.met48?L('Que bom ver-te outra vez! ','Good to see you again! '):'')+(storm38.value>.37?L('Vou apressar o passo antes que a chuva aperte.','I’ll hurry before the rain gets heavier.'):words[shiftNow()]))+
- (w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
+ invitations70(p)+(w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
 }
 
 // Fittings supplied with a house can be copied as part of a room. They never
@@ -13850,6 +14118,11 @@ function figure50(p){
   profile(0,0,0,[[.268,.321,.249],[.38,.329,.238],[.66,.298,.209],[.82,.271,.203],[.91,.25,.179],[1.015,.22,.162]],seller?0xffffff:0xffb9bc,24,1,2)
   oval(.211,.972,.09,.057,.074,.08,0x117076)
   oval(.216,.838,.12,.045,.17,.05,0x148085,.16)
+ }else if(p.market70&&model){
+  // A wrap skirt with room for the knees on a walking stride.
+  profile(0,0,0,[[.317,.344,.295],[.46,.332,.267],[.652,.302,.229],[.838,.27,.213],[.968,.216,.179]],0xffffff,20,1,shirt%2+1)
+  profile(0,0,0,[[.313,.347,.297],[.36,.342,.291]],trim,20)
+  oval(.213,.947,.111,.055,.072,.068,accent)
  }else{
   oval(0,.847,0,.238,.123,.166,pants)
   profile(0,0,0,[[.815,.249+.45*build,.179],[.864,.251+.5*build,.181],[.916,.237+.66*build,.166+.24*build]],0xffffff,16,1,shirt%2+1)
@@ -15120,7 +15393,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.65 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.70 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -15236,7 +15509,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.65 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.70 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -15981,15 +16254,22 @@ function photograph49(shot){
  sky.position.copy(camera.position);coast(10.2);lights43()
  renderer.render(scene,camera)
  mode='boot'
- return renderer.domElement.toDataURL('image/png')
+ return renderer.domElement
 }
 function dockPhoto60(id){
  // Gallery sessions use temporary state and never access the player's slots.
  camera.aspect=16/9;renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  openStreet(id)
- if(id>=15){streetRoom.walking=true;shopZ=2;frameFirm65(.016)}else frame60(.016)
+ if(id>=15){
+  const f=game.stalls65[id-15],copy={...f}
+  try{
+   f.owned=f.live=f.staff=f.next=true;f.age=18.8;f.turns=1
+   f.route={...newRoute70(),wide:true,built:true,local:true,next:true}
+   streetRoom.walking=true;shopX=2.65;shopZ=3.05;frameFirm65(.016)
+  }finally{Object.assign(f,copy)}
+ }else frame60(.016)
  mode='boot'
- return renderer.domElement.toDataURL('image/png')
+ return renderer.domElement
 }
 function gallery49(){
  const status=by('status49')
@@ -16007,12 +16287,18 @@ function gallery49(){
   const j=(first+i)%shots.length
   const link=by(['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
   try{
-   const src=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
-   if(!src.startsWith('data:image/png'))throw Error('canvas')
-   link.querySelector('img').src=src;link.href=src
-   link.querySelector('span').textContent='Guardar PNG ↓'
-   status.textContent=(i+1)+' / '+shots.length
-   setTimeout(()=>render(i+1),90)
+   const canvas=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
+   const ready=src=>{
+    if(!src){status.textContent='Não foi possível guardar a imagem.';return}
+    link.querySelector('img').src=src;link.href=src
+    link.querySelector('span').textContent='Guardar PNG ↓'
+    status.textContent=(i+1)+' / '+shots.length
+    setTimeout(()=>render(i+1),90)
+   }
+   // Keep a single PNG per view. Avoid duplicating large data URLs in the DOM.
+   if(canvas.toBlob&&typeof URL.createObjectURL==='function'){
+    canvas.toBlob(blob=>ready(blob&&URL.createObjectURL(blob)),'image/png')
+   }else ready(canvas.toDataURL('image/png'))
   }catch(err){status.textContent='Não foi possível renderizar as vistas. Activa o WebGL e volta a abrir a galeria.';mode='boot'}
  }
  localFallback=true;en=false;sound=false;quality=2;act('new');act('begin');act('play')

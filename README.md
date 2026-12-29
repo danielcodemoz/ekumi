@@ -1,6 +1,18 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.65 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.70 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.70 · Comércio de bairro
+
+Em **O → Meus negócios**, compra uma loja com o saldo da partida. Usa **Mercado** antes de iniciar os turnos ou durante o funcionamento para preparar o próximo turno. O preço e a equipa ficam definidos no início de cada turno.
+
+- **Fornecedor**. O mercado mantém os valores da 0.65. O Pomar da Beira cobra mais 5 MT e as Tecelãs de Nampula mais 7 MT em cada turno. Trazem um cliente da concorrência com procura normal ou alta. Com procura baixa, compara o custo com a alternativa do mercado.
+- **Expansão**. Confirma a compra do expositor por 75 MT na banca ou 110 MT na casa de costura. A instalação é imediata. A partir do turno seguinte, atrai mais um cliente pelo expositor e recebe uma indicação adicional quando a outra loja também funciona. Cada venda extra rende 14 MT em sumos ou 21 MT em tecidos, com um custo adicional de 5 ou 8 MT em materiais, respectivamente.
+- **Convites**. Cumprimenta um morador na rua e volta a falar com ele. Com uma loja em funcionamento, podes convidá-lo para a primeira compra do turno seguinte. Cada loja aceita uma reserva por turno. O mesmo morador não pode reservar nas duas.
+- **Atendimento**. Entra em **Explorar** para acompanhar a fila, o pedido de cada cliente e o trabalho de Celeste ou Tomás. Os pedidos previstos são liquidados em conjunto ao fechar o turno. Consulta **Contas** e transfere o lucro em **Recolher**. Os negócios não facturam com a partida fechada.
+- **Desempenho**. A cidade calcula apenas os totais no fim do turno. Os modelos de clientes e dos expositores pertencem à cena interior. A galeria exporta cada PNG de forma assíncrona quando o navegador o permite.
+
+O jogo preserva o histórico das partidas 0.65 e começa com o fornecedor habitual. Depois de compilar, executa `node tests/mercado.cjs` para verificar a migração, os convites, os limites da caixa, os pedidos e as previsões de 24 turnos.
 
 ## 0.65 · Negócios de bairro
 
