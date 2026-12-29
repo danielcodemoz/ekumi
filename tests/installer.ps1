@@ -14,6 +14,8 @@ using System.Text;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
 public class EkumiWindow {
+  [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h,int id);
   public delegate bool Visit(IntPtr hwnd, IntPtr param);
   [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr h, Visit visitor, IntPtr p);
   [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out Rect r);

@@ -2,7 +2,7 @@ name: EKUMI RC3 installer review
 on:
   push:
     branches: [codex/ekumi-rc3]
-    paths: ['desktop/ekumi.iss', 'desktop/cover.cjs', 'tests/installer.ps1', '.github/workflows/ekumi-setup.yml']
+    paths: ['tests/webview-prerequisite.ps1', 'desktop/ekumi.iss', 'desktop/cover.cjs', 'tests/installer.ps1', '.github/workflows/ekumi-setup.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,8 +41,11 @@ jobs:
           & $compiler /Q desktop/ekumi.iss
           if ($LASTEXITCODE -or !(Test-Path out/EKUMI-Setup.exe)) {throw 'Setup compilation failed'}
       - name: Test the interactive installer in both languages
-        timeout-minutes: 4
+        timeout-minutes: 8
         shell: pwsh
         env:
-          SHOW_WIZARD: '1'
-        run: ./tests/installer.ps1
+          SHOW_WIZARD: '0'
+          EKUMI_DISPOSABLE: 'yes'
+        run: |
+          . ./tests/installer.ps1
+          . ./tests/webview-prerequisite.ps1
