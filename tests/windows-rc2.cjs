@@ -26,12 +26,13 @@ const {spawn}=require('node:child_process'),{chromium}=require('playwright-core'
 const dir=path.resolve(process.argv[2]),exe=path.join(dir,'EKUMI.exe')
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 async function launch(id,run){
- const profile=path.resolve(require('os').tmpdir(),'tauri-test-'+id+Date.now())
+ const profile=path.resolve(process.env.RUNNER_TEMP||require('os').tmpdir(),'tauri-test-'+id+Date.now())
  const child=spawn(exe,[],{windowsHide:true,cwd:dir,env:{...process.env,WEBVIEW2_USER_DATA_FOLDER:profile,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--mute-audio --enable-unsafe-swiftshader --use-angle=swiftshader --disable-background-networking --remote-debugging-port=0'}})
  let b
  try{
  const name=path.join(profile,'EBWebView','DevToolsActivePort')
  for(let i=0;i<300&&!fs.existsSync(name);i++){if(child.exitCode!==null)throw Error('Native app exited: '+child.exitCode);await sleep(180)}
+ if(!fs.existsSync(name))throw Error('WebView2 unavailable. Profile created: '+fs.existsSync(profile)+', browser folder: '+fs.existsSync(path.join(profile,'EBWebView')))
  const [port,socket]=fs.readFileSync(name,'utf8').trim().split(/\r?\n/)
  b=await chromium.connectOverCDP('ws://127.0.0.1:'+Number(port)+socket,{timeout:20000})
  const c=b.contexts()[0]

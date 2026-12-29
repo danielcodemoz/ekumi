@@ -1,7 +1,7 @@
 name: EKUMI RC2
 on:
   push:
-    branches: [codex/ekumi-rc2-windows-release, main]
+    branches: [codex/ekumi-webview-runner, main]
     paths: ['.github/workflows/ekumi-rc2.yml']
   workflow_dispatch:
 permissions:
@@ -25,7 +25,6 @@ jobs:
           echo 'Home, player and RC2 game verified'
   windows:
     needs: site
-    if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 35
     permissions:
@@ -39,6 +38,29 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check WebView2 on the temporary Windows runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Find-WebViewRuntime {
+            foreach ($base in @(${env:ProgramFiles(x86)},$env:ProgramFiles,$env:LOCALAPPDATA)) {
+              $runtime = Get-Item "$base\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+              if ($runtime) {return $runtime}
+            }
+          }
+          $runtime = Find-WebViewRuntime
+          if (!$runtime) {
+            Write-Output 'Adding WebView2 to the temporary runner'
+            $installer = Join-Path $env:RUNNER_TEMP MicrosoftEdgeWebview2Setup.exe
+            curl.exe -fsSL --retry 3 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -o $installer
+            if ($LASTEXITCODE) {exit 1}
+            $signature = Get-AuthenticodeSignature -FilePath $installer
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'CN=Microsoft Corporation,') {throw 'Unexpected WebView2 signature'}
+            $process = Start-Process -FilePath $installer -ArgumentList '/silent','/install' -Wait -PassThru -WindowStyle Hidden
+            $runtime = Find-WebViewRuntime
+            if (!$runtime) {throw "WebView2 installation failed ($($process.ExitCode))"}
+          }
+          Write-Output "WebView2 runtime $($runtime.VersionInfo.ProductVersion)"
       - name: Build the validated game
         shell: pwsh
         run: |
@@ -58,6 +80,7 @@ jobs:
           if ($LASTEXITCODE) {exit 1}
           node tests/windows-rc2.cjs extracted
       - name: Publish and verify the public archive
+        if: github.ref == 'refs/heads/main'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
