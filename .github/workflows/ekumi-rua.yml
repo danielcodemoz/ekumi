@@ -1,0 +1,23 @@
+name: EKUMI street ambience
+on:
+  push:
+    branches: [codex/ekumi-rua]
+    paths: ['.github/workflows/ekumi-rua.yml']
+permissions: {}
+jobs:
+  listen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Prepare a listening excerpt from the public CC0 market ambience
+        run: |
+          set -eu
+          curl -fsSL --max-time 30 'https://freesound.org/people/kayaker25/sounds/849935/' -o source.html
+          grep -q 'creativecommons.org/publicdomain/zero/1.0' source.html
+          src=$(grep -oE 'https://cdn.freesound.org/previews/849/849935_[0-9]+-hq.mp3' source.html | head -1)
+          if [ -z "$src" ]; then grep -oE 'https://cdn.freesound.org/[a-z/0-9]+/849935_[0-9]+-[a-z]+\.[a-z0-9]+' source.html | sort -u; exit 1; fi
+          echo "CC0 $src"
+          curl -fsS --max-time 60 "$src" -o crowd.mp3
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg; fi
+          ffmpeg -v error -i crowd.mp3 -ss 23 -t 36 -ac 1 -ar 16000 -b:a 48k -map_metadata -1 excerpt.mp3
+          base64 -w 3000 excerpt.mp3 | sed 's/^/AMBIENCE /'
