@@ -18,7 +18,7 @@ const setInterval=(fn,ms,...args)=>globalThis.setInterval(fn,ms,...args).unref()
 const code=fs.readFileSync(path.join(__dirname,'../dist/game.js'),'utf8').split("load().then(")[0]
 // Offline Web Audio graph. The same worker program is executed in an isolated function.
 const param47=()=>({value:0,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},linearRampToValueAtTime(v){this.value=v}})
-const node47=()=>({connect(o){this.output=o;return o},disconnect(){this.output=null},gain:param47(),frequency:param47(),playbackRate:param47(),pan:param47(),start(){this.active=true},stop(){this.active=false;this.onended?.()}})
+const node47=()=>({connect(o){this.output=o;return o},disconnect(){this.output=null},gain:param47(),frequency:param47(),Q:param47(),playbackRate:param47(),pan:param47(),start(){this.active=true},stop(){this.active=false;this.onended?.()}})
 class AudioContext{
  constructor(){this.sampleRate=24000;this.destination=node47();this.currentTime=1}
  createGain(){return node47()}createBufferSource(){return node47()}createBiquadFilter(){return node47()}createOscillator(){return node47()}
@@ -34,7 +34,7 @@ class Worker{
  constructor(s){workerSource=s}
  set onmessage(fn){
   new Function('postMessage',workerSource)((data,arrays)=>{
-   assert.equal(arrays.length,10);assert.equal(new Set(arrays).size,10)
+   assert.equal(arrays.length,8);assert.equal(new Set(arrays).size,8)
    for(const buffer of arrays){
     let peak=0,total=0
     for(const a of new Float32Array(buffer)){peak=Math.max(peak,Math.abs(a));total+=a*a}
@@ -51,7 +51,7 @@ const scenarios=async()=>{
  sound=true;initSound()
  assert(ctx&&ambience47&&rainGain47);assert.equal(workerJobs,1)
  assert.equal(songs47.length,2);assert.notDeepEqual(Array.from(songs47[0].getChannelData(0).slice(0,500)),Array.from(songs47[1].getChannelData(0).slice(0,500)))
- console.log('PASS worker, ten finite audio channels, two original tunes')
+ console.log('PASS worker, eight finite worker channels, two original tunes')
  // Check the actual sound functions against offline Web Audio and TTS doubles.
  for(const kind of ['hammer','in','out']){
   for(let take=0;take<3;take++){
@@ -88,11 +88,18 @@ const scenarios=async()=>{
  travel(4);setMix();assert.equal(water.gain.value,0)
  passingSound({x:game.x+3,z:game.z,speed:2},3)
  assert.equal(roadAudio.bus.output,ambience47)
+ assert.equal(streetEQ.output,voices);assert.equal(streetEQ.type,'lowpass')
+ const rate=16000,pcm=Float32Array.from({length:rate*2},(_,i)=>Math.sin(i*.01)*.1)
+ const loop=conversationLoop(pcm,rate,0,1).getChannelData(0)
+ assert.equal(loop.length,rate)
+ assert.equal(loop[0],pcm[10400])
+ assert.equal(loop.at(-1),pcm[10399])
+ assert(loop.every(Number.isFinite))
  assert.equal(voices.output,ambience47);assert.equal(roadAudio.bus.gain.value>0,true)
  ambientVol=0;setMix();assert.equal(ambience47.gain.value,0);assert(effects.gain.value>0)
  ambientVol=.66;setMix()
  storm38.value=1;streetMix47();const rain=rainGain47.gain.value
- assert(rain>.5);openStreet(2);assert.equal(water.gain.value,0);assert(rainGain47.gain.value>0&&rainGain47.gain.value<rain);assert.equal(rainEQ47.frequency.value,1250)
+ assert(rain>.5);openStreet(2);assert.equal(water.gain.value,0);assert(rainGain47.gain.value>0&&rainGain47.gain.value<rain);assert.equal(rainEQ47.frequency.value,1250);assert.equal(streetEQ.frequency.value,1180)
  assert.equal(roadAudio.bus.gain.value,0)
  console.log('PASS independent volume controls, rain behind windows, coastal and inland sound, mono fallback')
  const press=code=>events.keydown({code,preventDefault:noop,repeat:false})

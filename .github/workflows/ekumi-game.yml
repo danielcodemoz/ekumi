@@ -1,8 +1,8 @@
 name: EKUMI game checks
 on:
   push:
-    branches: [codex/ekumi-rc3, main]
-    paths: ['.github/workflows/ekumi-game.yml', 'tests/rc3-browser.cjs', 'tests/soundscape.cjs', 'src/**', 'dist/game.js']
+    branches: [codex/ekumi-conversas, main]
+    paths: ['.github/workflows/ekumi-game.yml', 'tests/rc3-browser.cjs', 'tests/soundscape.cjs', 'src/**', 'dist/game.js', 'dist/steps.js']
   workflow_dispatch:
 permissions:
   contents: read

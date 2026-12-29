@@ -2829,19 +2829,19 @@ function tune47(which){
  return buf
 }
 function prepareAudio47(){
- const install=({sr,sea,rain,crowd,track,tunes})=>{
+ const install=({sr,sea,rain,track,tunes})=>{
   const buffer=(rows,rate)=>{
    const b=ctx.createBuffer(rows.length,rows[0].length,rate)
    rows.forEach((v,j)=>b.copyToChannel(v,j));return b
   }
   const loop=(data,out)=>{const src=ctx.createBufferSource();src.buffer=data;src.loop=true;src.connect(out);src.start()}
   loop(buffer(sea,sr),water);loop(buffer(rain,sr),rainEQ47)
-  loop(buffer(crowd,16000),voices);loop(buffer([track.L,track.R],track.sr),score)
+  loop(buffer([track.L,track.R],track.sr),score)
   songs47=tunes.map(v=>buffer([v],16000))
   setMix()
  }
  function render47(){
-  return {...renderLayers47(),crowd:crowd47(),track:renderMusic(),tunes:[tune47(1),tune47(2)]}
+  return {...renderLayers47(),track:renderMusic(),tunes:[tune47(1),tune47(2)]}
  }
  let url,job,done=false
  const finish=()=>{job?.terminate();if(url)URL.revokeObjectURL(url)}
@@ -2852,8 +2852,8 @@ function prepareAudio47(){
  }
  if(typeof Worker!=='function')return fallback()
  try{
-  const program=[renderLayers47,crowd47,renderMusic,tune47,render47].map(f=>f.toString()).join('\n')+
-   '\nconst a=render47();postMessage(a,[...a.sea,...a.rain,...a.crowd,a.track.L,a.track.R,...a.tunes].map(v=>v.buffer))'
+  const program=[renderLayers47,renderMusic,tune47,render47].map(f=>f.toString()).join('\n')+
+   '\nconst a=render47();postMessage(a,[...a.sea,...a.rain,a.track.L,a.track.R,...a.tunes].map(v=>v.buffer))'
   url=URL.createObjectURL(new Blob([program],{type:'text/javascript'}))
   job=new Worker(url)
   job.onerror=fallback
@@ -2904,7 +2904,13 @@ function streetMix47(){
  const tune=room&&shopId!==12&&enabled&&musicVol>0?tuned47:0
  selectSong47(tune)
  gain47(water,outside?shore47()*(submerged?.26:1):0,.34)
- gain47(voices,crowd*(1-.65*night)*(1-.35*wet),.28)
+ gain47(voices,crowd*(1-.65*night)*(1-.35*wet),.38)
+ // Soften consonants with distance and behind walls. Only automate at the mix tick.
+ const clarity=room?1180:Math.round((1050+crowd*2950)*(1-wet*.16)/80)*80
+ if(streetEQ&&streetEQ.cut!==clarity){
+  streetEQ.cut=clarity
+  streetEQ.frequency.setTargetAtTime(clarity,ctx.currentTime,.24)
+ }
  gain47(rainGain47,(outside||room)&&!submerged?wet*(room?.29:.73):0,.22)
  const cutoff=room?1250:8800
  if(rainEQ47.cut47!==cutoff){rainEQ47.cut47=cutoff;rainEQ47.frequency.setTargetAtTime(cutoff,ctx.currentTime,.1)}
@@ -2948,7 +2954,9 @@ function initSound(){
   score=gain();effects=gain();ambience47=gain();radio47=gain()
   voices=gain(ambience47);water=gain(ambience47);rainGain47=gain(ambience47)
   rainEQ47=ctx.createBiquadFilter();rainEQ47.type='lowpass';rainEQ47.connect(rainGain47)
-  setMix();prepareAudio47()
+  streetEQ=ctx.createBiquadFilter();streetEQ.type='lowpass';streetEQ.Q.value=.48
+  streetEQ.connect(voices)
+  setMix();prepareAudio47();loadStreetVoices()
  }catch{ctx?.close?.();ctx=null}
 }
 function noiseHit(dur,level,hz){
@@ -3106,39 +3114,48 @@ addEventListener('pointerdown',initSound)
 addEventListener('keydown',initSound)
 
 
-// Distant, nonverbal crowd bed. Short overlapping vowel formants, no speech recordings.
-let voices,lastAmbience=0
-function crowd47(){
- const rate=16000,len=rate*15,l=new Float32Array(len),r=new Float32Array(len)
- // Unintelligible conversation. Each group has its own rhythm and distance.
- let seed=479
- const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const tau=2*Math.PI/rate
- for(let j=0;j<18;j++){
-  const fundamental=91+rnd()*130,pan=.14+rnd()*.72
-  const level=(.014+.0098*rnd())*(j<4?1:.78)
-  let start=rnd()*.84
-  while(start<15){
-   const dur=.065+rnd()*.19,n=Math.round(dur*rate),first=Math.floor(start*rate)
-   const hz=fundamental*(.88+.27*rnd()),inflection=(rnd()-.58)*.24
-   const vowel=335+480*rnd(),high=920+1060*rnd(),strength=level*(.34+.66*rnd())
-   const breath=rnd()<.28
-   let phase=0,air=0,deep=0
-   for(let i=0;i<n;i++){
-    const u=i/n,k=(first+i)%len,noise=rnd()*2-1
-    air+=.57*(noise-air);deep+=.17*(air-deep)
-    phase+=tau*hz*(1+inflection*u+.045*noise)
-    const throat=phase/(2*Math.PI)%1
-    const colour=Math.sin(throat*2*Math.PI*vowel/hz)+.43*Math.sin(throat*2*Math.PI*high/hz)
-    const envelope=Math.min(1,u*6,(1-u)*4)
-    const voice=.47*Math.sin(phase)+colour*(1-throat)**2
-    const out=strength*envelope*((breath?.19:1.42)*voice+(breath?1.96:.69)*(air-deep)+1.18*deep)
-    l[k]+=out*(1-pan);r[k]+=out*pan
-   }
-   start+=dur+.008+rnd()*.035+(rnd()<.32?.14+rnd()*1.4:0)
-  }
+// Two groups from different parts of a CC0 outdoor market recording (see steps.js).
+// Decode once. Keep both clocks running quietly while out of range to avoid restarts.
+let voices,lastAmbience=0,streetEQ=null,streetLayers=[]
+function conversationLoop(pcm,rate,start,duration){
+ const from=Math.round(start*rate),len=Math.round(duration*rate),fade=Math.round(.65*rate)
+ const data=ctx.createBuffer(1,len,rate),out=data.getChannelData(0)
+ out.set(pcm.subarray(from+fade,from+len+fade))
+ // Finish the tail under the first 650 ms. Equal power preserves diffuse chatter.
+ for(let i=0;i<fade;i++){
+  const t=i/(fade-1)*Math.PI*.5
+  out[len-fade+i]=out[len-fade+i]*Math.cos(t)+pcm[from+i]*Math.sin(t)
  }
- return [l,r]
+ return data
+}
+async function loadStreetVoices(){
+ if(!window.ekumiStreet||!ctx)return
+ const owner=ctx
+ try{
+  const decoder=typeof OfflineAudioContext==='function'?new OfflineAudioContext(1,1,16000):owner
+  const bytes=Uint8Array.from(atob(window.ekumiStreet),ch=>ch.charCodeAt(0))
+  const sample=await decoder.decodeAudioData(bytes.buffer)
+  if(owner!==ctx||sample.duration<32.85||!Number.isFinite(sample.duration))return
+  const data=sample.getChannelData(0),rate=sample.sampleRate
+  const bank=[conversationLoop(data,rate,.16,13.7),conversationLoop(data,rate,14.7,17.3)]
+  const sources=[]
+  for(let i=0;i<2;i++){
+   const src=ctx.createBufferSource(),level=ctx.createGain()
+   src.buffer=bank[i];src.loop=true
+   const pan=ctx.createStereoPanner?.()
+   if(pan){
+    pan.pan.value=i?.31:-.32
+    src.connect(pan).connect(level)
+   }else src.connect(level)
+   level.connect(streetEQ)
+   level.gain.value=0
+   const at=ctx.currentTime
+   level.gain.setTargetAtTime(i?.59:.76,at,.2)
+   src.start(at,Math.random()*bank[i].duration)
+   sources.push(src)
+  }
+  streetLayers=sources
+ }catch{} // Other effects remain available if the browser cannot decode MP3.
 }
 function streetCue47(){
  if(!ctx||!ambience47||!audible47()||!ambientVol||mode!=='play'||submerged||storm38.value>.7)return

@@ -21,8 +21,10 @@ async function offlineMix(page, context) {
     sound=true;initSound()
     if(!(ctx instanceof OfflineAudioContext))throw Error('expected offline context')
   })
-  await page.waitForFunction(()=>songs47.length===2&&!!recordedFeet,null,{timeout:35000})
+  await page.waitForFunction(()=>songs47.length===2&&!!recordedFeet&&streetLayers.length===2,null,{timeout:35000})
   const m=await page.evaluate(async()=>{
+   if(!streetLayers.every(s=>s.loop&&s.buffer.getChannelData(0).some(v=>Math.abs(v)>.01))||
+      streetLayers[0].buffer.duration===streetLayers[1].buffer.duration)throw Error('Invalid street recordings')
    const audio=ctx
    const results=[]
    const setup=[()=>{storm38.value=1;streetMix47();stepSound(game.x,game.z,true);hammer()},
@@ -54,7 +56,7 @@ async function offlineMix(page, context) {
    if([3,6].includes(i))assert.equal(m.windows[i][0],0)
    else assert(m.windows[i][0]>.0001)
   }
-  console.log('PASS offline mix, worker, radio, loss of focus, silence and resume')
+  console.log('PASS staggered crowd loops, offline mix, worker, radio, loss of focus, silence and resume')
 }
 
 async function touchControls(page, context) {
