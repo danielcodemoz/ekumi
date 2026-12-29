@@ -32,6 +32,31 @@ async function checkSetup(page, guide, lang) {
   assert.match(await guide.locator('.guideCaption p').innerText(), lang === 'pt' ? /atalho/ : /shortcut/)
 }
 
+// A click during an existing frame can have a later timestamp than the next callback.
+async function verifyFirstFrame(page) {
+  for (const kind of ['windows','html']) {
+    const result = await page.evaluate(type => {
+      const original = window.requestAnimationFrame
+      const early = performance.now() - 8
+      let frame
+      window.requestAnimationFrame = fn => { frame = fn; return 0 }
+      try {
+        if (type === 'windows') document.querySelector('#showGuide').click()
+        else document.dispatchEvent(new Event('ekumi:html-download'))
+        const caption = () => document.querySelector('#downloadGuide .guideCaption').innerText
+        const first = caption()
+        frame(early)
+        return [first,caption()]
+      } finally { window.requestAnimationFrame = original }
+    }, kind)
+    assert.match(result[0], /^01 .*EKUMI/s)
+    assert.equal(result[1], result[0])
+    await page.locator('#downloadGuide .close').click()
+    await page.locator('#downloadGuide').waitFor({state:'detached'})
+  }
+  console.log('PASS first animation frame for the Windows and HTML guides')
+}
+
 async function main() {
   const browser = await chromium.launch({channel:'chrome', args:[
     '--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader'
@@ -46,6 +71,7 @@ async function main() {
     })
     assert.equal((await page.goto(root)).status(), 200)
     await page.click('#download')
+    await verifyFirstFrame(page)
     assert.equal(await page.locator('#win64').getAttribute('href'), 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe')
     const hash = '218E1AEAC25B034E86D2ED3FFA483BDE6852A11FD18F81A09EDDE69C88A149B1'
     assert.equal(await page.locator('#setupHash').textContent(), hash)
