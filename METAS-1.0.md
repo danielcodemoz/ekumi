@@ -1,6 +1,45 @@
 # EKUMI 1.0 · A Carruagem Zero
 
-## Revisão de 29 de Dezembro de 2026
+## 1.0 RC3 · 29 de Dezembro de 2026
+
+Instala o jogo com [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe) para Windows x64. O instalador usa uma cena da Ilha de Moçambique, o logótipo e as cores do EKUMI. Escolhe se queres o atalho. Para migrar de uma edição portátil, exporta a partida no jogo anterior e importa-a em **Partidas**.
+
+- O som do martelo distingue o impacto e a ressonância. A entrada na água combina salpicos e bolhas. As conversas de fundo variam e a chuva muda de ciclo sem uma quebra de volume.
+- A narração respeita o volume dos efeitos. Ao perder o foco ou silenciar o jogo, o áudio pára. O fim de uma narração antiga já não desliga a actual.
+- O guia animado em português e inglês inclui a janela real do instalador. A comparação do ficheiro corre no próprio navegador.
+
+### Testes da candidata
+
+- Os 22 conjuntos de testes passaram localmente e no executor Linux. Incluem os cinco actos, 24 zonas, câmara, missões, trânsito, colisões, interacções, partidas, gestos e som.
+- Na máquina virtual Windows, testámos a ausência do WebView2, a recusa e a aceitação da instalação do componente, os controlos do assistente em dois idiomas, o arranque do jogo, a reinstalação e a desinstalação. A base de dados de teste com progresso da RC2 manteve o mesmo SHA-256.
+- No WebView2, uma actualização interrompida manteve a RC2 activa. Ao repetir a descarga, a RC3 aguardou o regresso ao menu. A partida da RC2 voltou a abrir sem Internet.
+- A mistura foi renderizada em memória com os altifalantes fora do circuito. Verificámos os passos, a chuva, duas mudanças de rádio, o silêncio com o jogo em segundo plano e o regresso do som. As duas janelas de silêncio tiveram amplitude média quadrática zero.
+- Simulação com vários toques e rotação durante o movimento e a pausa, de 320 × 568 a 412 × 915, nas duas orientações. Confirmámos o cancelamento de gestos, a gravação e o regresso ao jogo.
+- Sessão automatizada de 1 h 00 min 18 s no WebView2, com mudanças de cidade a cada minuto e percursos diurnos e nocturnos. No total, 118 amostras válidas, 10,7 km e três recuperações da personagem. A gravação final foi validada. A memória JavaScript observada variou entre 16 e 39 MiB. A média dos primeiros dez minutos foi de 21,3 MiB e a dos últimos dez de 19,6 MiB. O ensaio prolongado usou uma janela de 960 × 540 e cadência limitada. Medimos os FPS em percursos separados.
+
+### Fluidez nas cidades
+
+No PC com gráficos Intel, WebView2 e Direct3D 11 usámos a qualidade Média, janela de 1920 × 1080, resolução interna adaptativa e áudio desligado. Cada passagem começou após o aquecimento, junto da segunda paragem, com dois negócios activos. Medimos 7,5 segundos à tarde e 26 segundos à noite com chuva. As primeiras três comparações decorreram com o teste de uma hora em paralelo. A ordem das versões foi alternada. A última comparação decorreu após esse teste.
+
+| Cidade | Cenário | RC2 com carga · mediana | RC3 com carga · mediana | RC2 isolada · FPS | RC3 isolada · FPS | RC3 isolada · P95 em ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Maputo | Tarde | 43,3 | 50,8 | 60,0 | 60,0 | 16,8 |
+| Maputo | Noite com chuva | 39,5 | 40,4 | 51,3 | 55,9 | 33,1 |
+| Beira | Tarde | 40,6 | 45,2 | 60,0 | 59,2 | 16,8 |
+| Beira | Noite com chuva | 48,6 | 49,4 | 60,0 | 60,0 | 16,8 |
+| Pemba | Tarde | 53,6 | 50,8 | 60,0 | 60,0 | 16,8 |
+| Pemba | Noite com chuva | 48,3 | 50,8 | 59,6 | 60,0 | 16,8 |
+
+Uma média por percurso não garante uma taxa mínima a cada instante. Com outros testes em curso, uma passagem da RC3 em Maputo à noite registou 37,3 FPS. Após o ensaio de uma hora, a RC3 marcou entre 55,9 e 60,0 FPS nas seis passagens. Na Beira à tarde, a RC3 ficou 0,8 FPS abaixo da RC2. Uma passagem isolada por versão e cenário é insuficiente para concluir que pequenas diferenças se repetem. P95 indica o intervalo entre fotogramas que 95% das amostras não ultrapassaram.
+
+### Ficheiros e limites da verificação
+
+- Instalador de Windows x64, 25 410 146 bytes. SHA-256 `218E1AEAC25B034E86D2ED3FFA483BDE6852A11FD18F81A09EDDE69C88A149B1`
+- Ficheiro autónomo EKUMI-1.0.html, 2 094 936 bytes. SHA-256 `8650E87707C5415E3C6AE642345F99449AFFE39D70012A47F54EAE4D568228F3`
+- O instalador continua sem assinatura digital. Os testes de desempenho usaram um único PC físico. O segundo ambiente Windows foi virtual e os testes de telemóvel foram simulados.
+- As verificações de som e gestos com Chrome usam `node tests/rc3-browser.cjs` com `playwright-core` instalado. O procedimento dos restantes testes encontra-se no fim deste documento.
+
+## Histórico · RC2 de 29 de Dezembro de 2026
 
 A candidata RC2 mantém a versão interna 1.0.0 e o formato das partidas. Para passar da edição portátil anterior para esta, fecha o jogo, guarda uma cópia da pasta Partidas e coloca-a junto do novo EKUMI.exe com o ficheiro portatil.txt. Para mudar de navegador ou de ficheiro HTML, exporta e volta a importar em Partidas.
 

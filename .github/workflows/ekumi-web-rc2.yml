@@ -23,6 +23,9 @@ jobs:
             if curl -fsSL --max-time 15 "$root/" -o home && cmp -s dist/index.html home &&
                curl -fsSL --max-time 15 "$root/costa.css" -o style && cmp -s dist/costa.css style &&
                curl -fsSL --max-time 15 "$root/guia.js" -o guide && cmp -s dist/guia.js guide &&
+               curl -fsSL --max-time 15 "$root/instalar-pt.jpg" -o pt.jpg && cmp -s dist/instalar-pt.jpg pt.jpg &&
+               curl -fsSL --max-time 15 "$root/instalar-en.jpg" -o en.jpg && cmp -s dist/instalar-en.jpg en.jpg &&
+               curl -fsSL --max-time 15 "$root/viagem.js" -o slideshow && cmp -s dist/viagem.js slideshow &&
                curl -fsSL --max-time 15 "$root/guardar.js" -o save && cmp -s dist/guardar.js save &&
                curl -fsSL --max-time 15 "$root/fotos.html" -o gallery && cmp -s dist/fotos.html gallery &&
                curl -fsSL --max-time 15 "$root/sw.js" -o worker && cmp -s dist/sw.js worker &&
