@@ -9,11 +9,12 @@ const retail=[85,105,90,115,60,65,70]
 let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
+ if(n==='arcade'&&shopId>=13)return dockHud60()
  if(n==='arcade'&&shopId===12)return hallHud()
  if(n==='arcade')return shopHud47()
  if(n==='board47')return boardPage47()
  if(n==='radio47')return radioPage47()
- if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+entry60()+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
  let body=''
@@ -29,7 +30,7 @@ function shopPage(n){
  }else if(id===3)body=option('food',L('Manga · mochila','Mango · backpack'),15)+option('med',L('Penso · mochila','Dressing · backpack'),25)
  else if(id===4)body=option('eat',L('Matapa e arroz · refeição completa','Matapa and rice · full meal'),35)
  else if(id===5)body=option('snack',L('Badjia · +30 alimentação','Badjia · +30 food'),10)+option('water',L('Água · recuperar energia','Water · recover energy'))
- else if(id===6)body=line(L('Estado do motor','Engine condition'),Math.ceil(g.condition)+'%')+option('repair',L('Revisão da frota','Service vehicles'),45)+btn('l-garage',L('Comprar transporte','Buy transport'),'full')
+ else if(id===6)body=line(L('Estado do motor','Engine condition'),Math.ceil(g.condition)+'%')+option('repair',L('Revisão da frota','Service vehicles'),service60(g))+btn('l-garage',L('Comprar transporte','Buy transport'),'full')
  else if(id===7)body=line(L('Combustível','Fuel'),Math.ceil(g.fuel)+'%')+option('fuel',L('Encher o depósito','Fill the tank'),30)
  else if(id===8)body=g.phone?btn('l-phone',L('Abrir celular','Open phone'),'full'):stores.includes(g.area)?btn('l-buy',L('Comprar celular','Buy phone')+' · 120 MT','gold full'):'<p>'+L('O celular vende-se em Nampula, Nacala, Quelimane e Tete.','Buy a phone in Nampula, Nacala, Quelimane or Tete.')+'</p>'
  else if(id===9)body=line(L('Saúde','Health'),Math.ceil(g.hp)+'/100')+option('rest',L('Consulta e recuperação gratuita','Free check-up and recovery'))+option('med',L('Penso · mochila','Dressing · backpack'),25)
@@ -55,7 +56,7 @@ function shopAct(a){
   tuned47=Number(a.slice(-1));initSound();return show('radio47')
  }
  if(mode==='arcade'){
-  if(!streetRoom||shopId===12)return
+  if(!streetRoom||shopId>=12)return
   if(a==='step')shopZ=Math.max(-1.3,shopZ-1.4)
   if(a==='counter')return target47(1)
   if(/^spot[012]$/.test(a))return target47(Number(a.slice(-1)))
@@ -80,7 +81,7 @@ function shopAct(a){
  else if(id===4&&a==='eat'&&g.food<100&&charge(35))g.food=g.energy=100
  else if(id===5&&a==='snack'&&g.food<100&&charge(10))g.food=Math.min(100,g.food+30)
  else if(id===5&&a==='water')g.energy=100
- else if(id===6&&a==='repair'&&g.condition<100&&charge(45))g.condition=100
+ else if(id===6&&a==='repair'&&g.condition<100&&charge(service60(g)))g.condition=100
  else if(id===7&&a==='fuel'&&g.fuel<100&&charge(30))g.fuel=100
  else if(id===9&&a==='rest')g.hp=g.energy=g.air=100
  else if(id===10&&a==='deposit'&&charge(50))g.savings+=50
@@ -127,13 +128,15 @@ function fittings47(c){
  }
 }
 function openStreet(id){
- if(!Number.isInteger(id)||id<0||id>12)return
+ if(!Number.isInteger(id)||id<0||id>14)return
  tuned47=0
  if(sound&&effectsVol){tone(659,.35,.034);tone(988,.48,.025,.06)}
  if(streetRoom){
-  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
+  for(const map of streetRoom.tags||[])map.dispose()
+  streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose()}else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
+ if(id>=13)return enter60(id===14)
  if(id===12)return enterHall()
  const {root,cam}=smallStage(0xffdeac),c=[0x006867,0x21557b,0x934b61,0x46814e,0xb84224,0xcf7620,0x355160,0xa13621,0x234f83,0x399e9a,0x165d45,0x9f542e][id]
  shopGlow38(root);fittings47(c)
@@ -221,6 +224,7 @@ function shopStride47(x,z){
  return dist
 }
 function arcadeKey(e){
+ if(shopId>=13)return dockKey60(e)
  if(['Escape','KeyE','Enter'].includes(e.code)){
   e.preventDefault()
   if(e.repeat)return
@@ -234,6 +238,7 @@ function arcadeKey(e){
 }
 function arcadeFrame(dt){
  if(!streetRoom)return
+ if(shopId>=13)return frame60(dt)
  if(shopId===12)return hallFrame(dt)
  const room=streetRoom,{root,cam,walk,vendor}=room
  let [f,r]=roomInput47(),stride=dt*3.6,arrive=-1
