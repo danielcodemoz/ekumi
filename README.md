@@ -1,12 +1,19 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.95 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 1.0 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 1.0 · A Carruagem Zero
+
+A campanha abrange 40 missões, 24 zonas, 30 histórias locais e 24 cartas. Depois da última viagem, podes continuar a explorar e a trabalhar. O formato das partidas da 0.95 mantém-se.
+
+- [Jogar no navegador](https://ekumi.danielpro.dev/jogar.html). Para actualizar, guarda primeiro a partida em curso e volta ao menu.
+- [Galeria e versão sem rede](https://ekumi.danielpro.dev/fotos.html). Selecciona **Guardar o jogo offline**. Exporta a partida e importa o JSON se mudares de navegador, perfil ou ficheiro.
+- Windows x64 com WebView2. Extrai o ZIP inteiro e abre EKUMI.exe. Mantém o ficheiro portatil.txt ao lado do executável para continuar a usar a pasta Partidas.
+- [Critérios e resultados](METAS-1.0.md). As medições de FPS usam o modo Médio e resolução interna adaptativa.
 
 ## 0.95 · Gestos e interacções
 
 Em primeira pessoa, aproxima-te de um morador que ainda não conheças e usa E para o cumprimentar. As mãos acompanham o passo e os dedos abrem-se durante o aceno nos modos Médio e Alto. O modo Baixo usa uma forma mais simples. O indicador de destino fora de vista sobe para deixar o rosto livre. O teste `node tests/gestos.cjs` verifica as 24 zonas, a troca de qualidade, a resposta ao cumprimento e o uso dos utensílios.
-
-A próxima versão prevista é a **1.0**. Consulta os [critérios de lançamento](METAS-1.0.md).
 
 ## 0.90 · Fluidez nas cidades
 

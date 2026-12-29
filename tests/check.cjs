@@ -73,11 +73,18 @@ server.listen(0,'127.0.0.1',async()=>{
  await key('Escape');await click('save');await p.evaluate(()=>saveQueue)
  const dl=p.waitForEvent('download');await click('export1');let file=await dl
  let output=JSON.parse(fs.readFileSync(await file.path(),'utf8'));assert(output.entered);assert.equal(output.turn,1)
+ const progress=()=>p.evaluate(()=>[mission()[0],game.area,game.coins,game.kit,game.wood,game.clay,game.parts,game.wardrobe,game.entered,game.turn])
+ const previous=await progress()
  await click('leave');await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await ctx.setOffline(true)
  await p.reload();await click('continue');assert((await state()).game.entered)
  await key('Escape');await click('settings');await click('pt');await click('back');await click('leave');await click('slots')
  const upload=p.waitForEvent('filechooser');await click('import2');await (await upload).setFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(output))});await click('resume2')
  assert.equal((await state()).game.parts,6);
+ assert.deepEqual(await progress(),previous)
+ const stored=await p.evaluate(()=>JSON.parse(JSON.stringify(slots[2])))
+ delete stored.updated;delete output.updated
+ assert.deepEqual(stored,output)
+ console.log('PASS: same mission, area, wallet and inventory after offline export/import')
  assert(await p.evaluate(()=>{
   const path=findRoute(4)
   return path.length>=2 && path.every(([x,z],i)=>!i||Array.from({length:100},(_,n)=>free(x+(path[i-1][0]-x)*n/100,z+(path[i-1][1]-z)*n/100)).every(Boolean))

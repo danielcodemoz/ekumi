@@ -1,27 +1,36 @@
-# EKUMI · Critérios para lançar a 1.0
+# EKUMI 1.0 · Validação de lançamento
 
-**Decisão de 29 de Dezembro de 2026.** A 0.95 encerra o desenvolvimento de funcionalidades. A próxima versão pública prevista é a 1.0. O conteúdo fica fixo nos cinco actos, 40 missões principais, 24 zonas, 30 histórias locais e 24 cartas existentes. Preservar PT e EN, gravações anteriores e jogo sem ligação.
+29 de Dezembro de 2026 · A Carruagem Zero
 
-## Lista de aceitação da versão final
+## Verificações da candidata
 
-Verificar a mesma compilação candidata e guardar as evidências na PR da 1.0. Assinalar cada linha uma única vez. Se houver uma correcção, repetir o teste que falhou e os testes afectados.
+- [x] **Campanha.** 18 de 18 baterias Node aprovadas. O percurso automatizado vai de M01 a M40 e inclui as três propostas, os dois itinerários e o regresso ao jogo livre. Três circuitos das 24 zonas e 864 amostras de câmara. O teste de interface percorreu o Acto I, o mergulho em Nacala e a ligação a Quelimane.
+- [x] **Progresso.** A actualização 0.95 → 1.0 manteve a sessão antiga aberta. Uma tentativa de gravação desactualizada foi recusada e a última gravação foi recuperada sem ligação. Ao importar o JSON noutro espaço, o teste comparou todos os campos excepto a data de gravação, incluindo a missão, o saldo e o inventário.
+- [x] **Desempenho.** Pelo menos 40 FPS de média nos seis cenários de referência. Valores e condições abaixo.
+- [x] **Distribuição.** Menus PT/EN. HTML autónomo testado offline e idêntico ao gerado pela galeria com 16 imagens Full HD. O ZIP de Windows x64 foi extraído numa pasta nova. Executável 1.0.0 e gravação SQLite verificados em dois processos independentes com o WebView2 em modo offline.
+- [ ] **Publicação.** Confirmar a revisão no servidor e o arranque no site após integrar a PR. Verificar Novo jogo e Continuar num perfil de teste.
 
-- [ ] **Campanha.** Concluir M01 a M40, verificar as três propostas e os dois itinerários e retomar o jogo livre. As 24 zonas devem permanecer acessíveis. Passar as 18 baterias de regressão da 0.95, incluindo história, gravações, fluidez e gestos.
-- [ ] **Progresso.** No navegador, importar uma partida anterior, guardar, fechar, reabrir sem rede, exportar e reimportar noutro espaço. Confirmar a missão, zona, saldo e inventário. Simular uma actualização com duas janelas sem perder a sessão nem substituir uma gravação mais recente.
-- [ ] **Desempenho.** Em Maputo, Beira e Pemba, medir os fotogramas desenhados a caminhar ao fim da tarde e com chuva à noite. Exigir pelo menos 40 FPS de média em cada uma das seis medições e registar também o percentil 95 do tempo entre fotogramas. Usar o perfil Médio, janela 1920 × 1080, resolução interna adaptativa e Intel Graphics da máquina de referência.
-- [ ] **Distribuição.** Validar o arranque, uma gravação e a continuação em navegador, HTML autónomo e Windows x64, incluindo a abertura sem rede. Testar os menus e controlos em PT e EN. Confirmar o número da versão nos pacotes.
-- [ ] **Publicação.** Com as quatro verificações anteriores aprovadas e zero falhas bloqueantes, publicar a 1.0 pela PR, verificar a revisão em produção e testar Novo jogo e Continuar num perfil de teste. Confirmar que os ficheiros distribuídos abrem e correspondem à revisão aprovada.
+## Desempenho em primeira pessoa
 
-**Regra de fecho.** Uma falha só adia o lançamento se impedir um destes critérios, causar perda de progresso, bloquear a campanha ou tornar o jogo inutilizável. Registar o caso e a forma de o reproduzir. Assim que as cinco linhas estiverem concluídas, a 1.0 está pronta. Novas cidades, missões, efeitos e polimento opcional ficam para depois do lançamento.
+| Cidade | Cenário | FPS médios | P95 em ms | Resolução interna no fim | FPS com carga extra |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Maputo | Tarde | 53,7 | 33,4 | 1221 × 687 | 43,0 |
+| Maputo | Noite com chuva | 50,0 | 33,4 | 1279 × 719 | 31,8 |
+| Beira | Tarde | 46,4 | 49,9 | 1221 × 687 | 20,4 |
+| Beira | Noite com chuva | 40,6 | 50,0 | 989 × 556 | 31,9 |
+| Pemba | Tarde | 52,7 | 33,4 | 1221 × 687 | 30,9 |
+| Pemba | Noite com chuva | 59,3 | 16,8 | 1454 × 818 | 41,3 |
 
-## Ponto de partida medido na 0.95
+Windows x64, WebView2, Direct3D 11 e Intel Graphics, perfil Médio, janela de 1920 × 1080 e resolução interna adaptativa. Percurso a pé na segunda paragem do chapa com dois negócios activos, alternando o sentido a cada 3,4 segundos. Após 80 fotogramas de aquecimento foram medidos 7,5 segundos de tarde e 26 segundos à noite com chuva. P95 é o tempo abaixo do qual ficaram 95% dos intervalos entre fotogramas. A média não garante um mínimo instantâneo.
 
-18 de 18 baterias locais aprovadas. Os testes incluem M39 e M40, as três propostas, os dois itinerários, o jogo livre, as gravações e três circuitos de 24 zonas. O menu e as 16 imagens da galeria foram verificados no WebView2. A validação do pacote nativo de Windows fica para a 1.0.
+A última coluna mostra a primeira execução, em simultâneo com a compilação Rust e com testes de interface. A coluna principal usa a máquina após o fim da compilação. A diferença mostra a sensibilidade à carga do sistema. Os resultados são de uma única máquina.
 
-| Cidade | Fim da tarde, FPS | P95, ms | Noite com chuva, FPS | P95, ms |
-| --- | ---: | ---: | ---: | ---: |
-| Maputo | 58,0 | 16,8 | 56,5 | 33,2 |
-| Beira | 54,8 | 33,3 | 42,6 | 50,0 |
-| Pemba | 55,9 | 16,9 | 59,3 | 16,8 |
+## Pacotes
 
-Windows, WebView2 com Intel Graphics e Direct3D 11. Uma amostra por cenário, após 80 fotogramas de aquecimento. Primeira pessoa junto à segunda paragem do chapa, com dois negócios activos, a alternar entre andar em frente e recuar a cada 3,4 s. Início às 17h25 com tempo limpo (7,5 s de medição) e às 18h50 com chuva (26 s). A resolução interna variou. Na Beira à chuva terminou em 1105 × 621. O P95 indica o tempo dentro do qual foram desenhados 95% dos fotogramas. A média da Beira excedeu a meta, mas houve quebras momentâneas. Repetir este cenário na candidata final.
+- Windows x64 portátil, sem assinatura digital. Extrair a pasta completa e manter portatil.txt. Requer Microsoft Edge WebView2.
+- HTML autónomo. Para transferir o progresso entre ambientes, exportar e importar em Partidas.
+- Testes de navegador executados com Playwright e WebView2 em perfis isolados. O lançamento directo do Edge no ambiente de testes falhou. A interface WebView2 usou uma pasta local de transferências. O teste de duas janelas usou os botões da página através de eventos DOM na janela secundária.
+- SHA-256 do ZIP de Windows x64 `4E4C670E69984473E0A5D11DB1A075C1989E74822C23760B0797B091D2DC85C6`.
+- SHA-256 do HTML `76F8B7F7F8EFBB2EB9C06668EEF430DABA0A38AE9B31D45E1014E2BB3B631B5E`.
+
+O âmbito fica fechado nos cinco actos, 40 missões principais, 24 zonas, 30 histórias locais e 24 cartas. Novos conteúdos ficam para depois do lançamento.
