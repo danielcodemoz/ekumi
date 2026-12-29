@@ -255,7 +255,7 @@ const haze53=new T.Color(0x8797b1)
 
 // Paint the fixed markings at load, including worn paths through the stripes.
 // No canvas work is done on movement or changes in the weather.
-function pavement53(){
+function pavement53(capital=false){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=2048
  const c=canvas.getContext('2d')
  let state=854
@@ -279,11 +279,19 @@ function pavement53(){
   c.lineWidth=.024;c.strokeStyle='#201f2a45';c.stroke()
   c.lineWidth=.009;c.strokeStyle='#aca18b63';c.stroke()
  }
+ if(capital){
+  for(let j=0;j<37;j++){
+   const z=64+j
+   if(j%2&&Math.abs(z-69)>1.83&&Math.abs(z-86.2)>1.83)rect(0,z,.094,.96,'#eedec2')
+  }
+  for(const z of [71.8,83.62,95.2])for(let j=-3;j<=3;j++)rect(j*.72,z,.392,1.12,'#efe8d4')
+ }else{
  for(let j=0;j<16;j++){
   const z=67+j*2.1
   if(Math.abs(z-72)>1.38&&Math.abs(z-92)>1.38)rect(0,z,.108,.951,'#d6cbbb')
  }
  for(const z of [72,92])for(let j=-4;j<=4;j++)rect(j*.55,z,.318,1.56,'#eddfc5')
+ }
  for(const side of [-1,1]){
   rect(side*2.62,83,.054,38,'#d8b372')
   for(let i=0;i<5;i++)rect(side*(2.8-.027*i),83,.067,38,'#17152a37')
@@ -353,7 +361,7 @@ function pavement53(){
     #include <opaque_fragment>`)
  }
  const road=new T.Mesh(new T.PlaneGeometry(5.6,38),material)
- road.rotation.x=-pi/2;road.position.set(0,.035,83)
+ road.rotation.x=-pi/2;road.position.set(0,capital?.038:.035,83)
  road.renderOrder=-.5;road.userData.coach=coach;road.receiveShadow=true;road.visible=false;road.name='Calçada e asfalto'
  scene.add(road)
  return road

@@ -79,12 +79,21 @@ function baixaTown(){
   for(const k of [-1,0,1])b(x+k*w*.45,y*.52,z+.105,.055,y*1.02,.08,col)
   b(x,y,z+.109,w,.08,.09,col);arch(x,y,z+.16,w*.51,ivory)
  }
+ const trees85=[]
  function tree(x,z,h){
   wall(x,z,.43,.45)
   b(x,h*.46,z,.39,h*.95,.37,wood)
-  for(let j=0;j<7;j++){
+  for(let j=0;j<5;j++){
    const a=j*2.4
-   b(x+1.04*cos(a),h+.58*sin(a*2),z+1.04*sin(a),2.45,1.32,2.48,[leaf,0x447f49,0x82a541][j%3],a)
+   b(x+.56*cos(a),h-.62,z+.56*sin(a),.183,1.67,.184,wood,-a,-.79)
+   const tx=x+.93*cos(a),ty=h+.29*sin(a*2),tz=z+.93*sin(a)
+   b(tx,ty,tz,.99,.72,1.18,[leaf,0x447f49,0x82a541][j%3],a,.29,a*.48)
+   trees85.push([tx,ty,tz])
+  }
+  trees85.push([x,h+.63,z])
+  for(let j=0;j<5;j++){
+   const a=j*2.4
+   b(x+.165*cos(a),.17,z+.165*sin(a),.19,.41,.18,wood,-a,.64)
   }
  }
  // Pavement, zebras, striped kerbs, cross streets.
@@ -223,6 +232,7 @@ function baixaTown(){
   sign(x,2.45,z-.735,'01  •  CHAPA','01  •  BUS',2.58,'#145287')
  }
  refreshStreetSigns();flush()
+ baixa85(trees85)
  const supper=group(scene,11.85,0,82.91)
  b(0,.87,0,4.04,.14,.97,wood)
  for(let s of [-1,1])b(1.73*s,.45,0,.16,.86,.73,wood)

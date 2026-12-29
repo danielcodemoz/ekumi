@@ -219,6 +219,7 @@ function lights43(){
  const g=game,night=sky.material.uniforms.night.value,far=quality===0?625:2025
  if(night>.04)publicLight43(night,far)
  if(active50)chiveve51(night)
+ else lamp85(night)
  for(const v of traffic){
   if(!v.model.visible||(v.x-g.x)**2+(v.z-g.z)**2>far)continue
   if(night<.04&&!v.brake43&&!v.blink43)continue

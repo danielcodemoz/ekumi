@@ -237,7 +237,7 @@ function coastFinish(level){
 let renderBudget=1,frameCount=0,budgetTime=0,fastWindows=0,slowWindows=0
 function paceLight(ms){
  // Account for repeated stalls without reacting to a tab change or a single outlier.
- const dense=game?.area===23&&!building&&!submerged
+ const dense=(game?.area===23||game?.area===16||game?.area===6)&&!building&&!submerged
  if(mode!=='play'||quality===0||ms>(dense?600:180)||ms<=0){frameCount=budgetTime=fastWindows=slowWindows=0;return}
  budgetTime+=dense?Math.min(ms,88):ms;frameCount++
  const city=game?.area>=2&&!building&&!submerged

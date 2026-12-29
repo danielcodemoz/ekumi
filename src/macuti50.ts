@@ -171,7 +171,7 @@ function surface50(actor=false,tone55=-1){
 }
 // White first row for unprinted surfaces. The other rows are a repeating
 // zigzag, a floral border print and the minibus route sign.
-let fabric50
+let fabric50,letter85,routeName85
 function cloth50(){
  if(fabric50)return fabric50
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048
@@ -196,9 +196,15 @@ function cloth50(){
   c.fillStyle='#f37724';c.beginPath();c.arc(x,y,6,0,pi*2);c.fill()
  }
  for(const y of [259,482,499]){c.fillStyle='#ffc249';c.fillRect(0,y,512,7)}
- c.fillStyle='#ffc144';c.fillRect(0,0,512,256)
- c.fillStyle='#281b22';c.font='900 174px Arial';c.textAlign='center'
- c.fillText('BAIXA',256,190,464)
+ // Redraw only on a route change. The atlas is shared by the entire fleet.
+ letter85=name=>{
+  c.save();c.setTransform(2,0,0,1.6,0,0)
+  c.fillStyle='#ffc144';c.fillRect(0,0,512,256)
+  c.fillStyle='#281b22';c.font='900 174px Arial';c.textAlign='center'
+  c.fillText(name,256,190,464);c.restore()
+  if(fabric50)fabric50.map.needsUpdate=true
+ }
+ letter85(routeName85||'BAIXA')
  // Use the free strip above the neutral swatch for the fleet number
  // and coach windows. The existing route board still occupies the top.
  c.fillStyle='#fff5d8';c.fillRect(0,884,512,59)
@@ -598,9 +604,9 @@ function figure50(p){
 
 // A pooled body shell. The original independently animated door, step,
 // lights, contact shadow and steering remain in the traffic simulation.
-function chapa50(){
+function chapa50(line=0){
  const {oval,profile,block,finish,coach}=surface50()
- const enamel=0xffecd0,petrol=0x037777,rubber=0x192336,chrome=0xb0b9ae
+ const enamel=0xffecd0,petrol=[0x037777,0x264d90,0xa13424][line%3],rubber=0x192336,chrome=0xb0b9ae
  block(0,.698,0,1.62,.766,3.38,enamel,.084)
  block(0,.612,0,1.635,.166,3.399,petrol,.017)
  block(0,.462,0,1.633,.034,3.386,0x307976)
@@ -780,7 +786,7 @@ function conversation57(){
 }
 function renderStreet57(){
  const p=conversation57()
- if(guest57&&guest57!==p&&!active50&&!locals57)pedestrian50(guest57,false)
+ if(guest57&&guest57!==p&&!active50&&!locals57&&!avenue85)pedestrian50(guest57,false)
  guest57=p
  if(!p){renderer.render(scene,camera);return}
  if(!active50&&!locals57)pedestrian50(p,true)
@@ -802,9 +808,9 @@ function pedestrian50(p,on){
  if(!p)return
  const pos=p.root.position
  const distance=(pos.x-game.x)**2+(pos.z-game.z)**2
- const range=quality===2?8:6.5
+ const range=quality===2?7.6:5.9
  const close=!!(on&&p.root.visible&&(mode==='streetChat'&&speaker===p||distance<(range+(p.body.userData.styled50?1:0))**2))
- contacts55(p,on&&active50)
+ contacts55(p,on&&(active50||avenue85))
  const far=!!(on&&!close&&p.root.visible&&p!==hero&&!p.corner40)
  if((close||far)&&p.identity57!==p.day?.name){
   if(p.skin50)retire57(p)
@@ -832,6 +838,10 @@ function pedestrian50(p,on){
   p.shade.position.y=y+.006
   p.spot.position.y=(y+.004)/p.root.scale.y
   // Leave the root (and all collision coordinates) intact.
+  p.skin50.userData.raise=y
+ }else if(avenue85&&close&&game.area===23&&pos.y<.1&&ax<4.22&&pos.z>64&&pos.z<102){
+  const y=ax<2.93?.042:ax<3.12?.132:.055
+  p.shade.position.y=y+.006;p.spot.position.y=(y+.004)/p.root.scale.y
   p.skin50.userData.raise=y
  }else{
   p.spot.position.y=.048
@@ -869,29 +879,36 @@ function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
  if(active50&&!on&&game?.area===16&&beiraWeather)setDistrictLight()
  tideLight53(on)
- if(foliage51)foliage51.visible=on
- // Outside Beira, reserve the portrait models for the conversation camera.
- // The walking view pays no additional skeleton or material cost.
+ const was85=avenue85
+ avenue85=!!(!reset&&!on&&quality>0&&game?.area>=4&&!building&&!submerged&&mode!=='create')
+ if(was85&&!avenue85&&!on&&game&&mode!=='create'&&!reset)setDistrictLight()
+ cityLight85(avenue85)
+ if(foliage51)foliage51.visible=on||avenue85&&game.area===23
+ const street=on||avenue85
+ if(street){
+  const name=on?'BAIXA':game.area===23?'CFM':game.area===6?'PRAIA':'CENTRO'
+  if(name!==routeName85){routeName85=name;letter85?.(name)}
+ }
  const town=!reset&&!on&&!!conversation57()
- if(!on&&!active50&&!locals57&&!town)return
+ if(!street&&!was85&&!active50&&!locals57&&!town)return
  locals57=town
  for(const p of grounded55){
   p.spot.layers.enable(0);p.shade.layers.enable(0)
  }
  grounded55.length=0
- if(!on&&contactBatch55)contactBatch55.visible=false
+ if(!street&&contactBatch55)contactBatch55.visible=false
  if(active50!==on)horizon50(on)
  active50=on
  if(on)ocean.geometry=shelfMesh55??(shelfMesh55=shelf55())
- for(const p of cast40)pedestrian50(p,on||town)
- for(const p of cityPeople)pedestrian50(p,on||town)
- pedestrian50(hero,on)
- for(const p of people)if(p.skin50||p.far55||p.root.position.z>60)pedestrian50(p,on)
+ for(const p of cast40)pedestrian50(p,street||town)
+ for(const p of cityPeople)pedestrian50(p,street||town)
+ pedestrian50(hero,street)
+ for(const p of people)if(p.skin50||p.far55||p.root.position.z>60||avenue85)pedestrian50(p,street)
  for(const v of cityFleet){
-  pedestrian50(v.passenger,on);pedestrian50(v.exit49,on)
-  const high=on&&v.model.visible&&v.model.position.distanceToSquared(camera.position)<324
+  pedestrian50(v.passenger,street);pedestrian50(v.exit49,street)
+  const high=street&&v.model.visible&&v.model.position.distanceToSquared(camera.position)<(v.skin50?.visible?289:225)
   if(high&&!v.skin50){
-   v.skin50=chapa50();v.model.add(v.skin50)
+   v.skin50=chapa50(cityFleet.indexOf(v));v.model.add(v.skin50)
    v.old50=v.model.children.filter(o=>o.isInstancedMesh||o.isMesh&&o!==v.skin50&&o.material!==contact38)
   }
   if(v.skin50){
@@ -1109,7 +1126,7 @@ function hands51(arm,i,grip){
 
 // Hand-painted leaf clusters. One atlas and one draw for the whole bank.
 // Geometry is part of the region and is released with the other north meshes.
-function canopy51(trees){
+function canopy51(trees,capital=false){
  let seed51=34563
  const random=()=>((seed51=Math.imul(seed51,1664525)+1013904223|0)>>>0)/4294967296
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512
@@ -1164,6 +1181,18 @@ function canopy51(trees){
    spray(x+.556*sin(a),y+h,z+.561*cos(a),1.07+random()*.47,.99+random()*.38,-a,random()*2.4-1.2,0,.62+h*.91+random()*.21)
   }
  }
+ if(capital){
+  for(const side of [-1,1]){
+   for(let j=0;j<25;j++){
+    const z=77.94+j*.168
+    spray(3.34*side,3.21+.17*sin(j*.49),z,.96,.82,-1.31+.61*random(),random()*6,j%4?1:0,.93)
+   }
+   for(let k=0;k<18;k++){
+    const z=88.07+.221*k
+    spray(3.68*side,2.63+.22*sin(k*.53),z,.714,.717,-1.1-random(),random()*5,k%3?0:1,.98)
+   }
+  }
+ }else{
  // Bougainvillea tumbles over the ochre awning.
  for(let i=0;i<24;i++){
   const z=85+i*.19
@@ -1176,6 +1205,7 @@ function canopy51(trees){
  for(let i=0;i<10;i++){
   const a=i*2.4
   spray(4.19+.14*sin(a),.77+random()*.32,88.66+.15*cos(a),.63,.58,a,.81*sin(i),i%2,1.18)
+ }
  }
  const g=new T.BufferGeometry()
  for(const [attr,data,n] of [['position',positions,3],['color',colors,3],['uv',uv,2]])g.setAttribute(attr,new T.Float32BufferAttribute(data,n))
@@ -1570,13 +1600,13 @@ function footlights55(){
  }
  function update(){
   batch.count=0
-  if(!active50){batch.visible=false;return}
+  if(!active50&&!avenue85){batch.visible=false;return}
   const len=Math.hypot(castX46,castZ46)||1,dx=castX46/len,dz=castZ46/len
   for(const p of grounded55){
    if(!p.root.visible)continue
    const {x,z}=p.root.position,scale=p.root.scale.y
    const base=p.skin50?.visible?p.skin50.userData.raise||0:0
-   const y=base?base+.006:.042
+   const y=base?base+.006:avenue85&&game.area===23?.062:.042
    const near=(camera.position.x-x)**2+(camera.position.z-z)**2<144
    const reach=scale*len
    if(p.shade.visible){
@@ -1619,6 +1649,17 @@ function contacts55(p,on){
 // scenery through a loose bounding sphere while on the northern street grid.
 // Keep the original geometry and layers for travel, photos and interiors.
 const hidden65=[],box65=new T.Box3(),clip65=new T.Frustum(),projection65=new T.Matrix4()
+const culled85=[],bounds85=new T.Sphere(new T.Vector3(),2.16)
+function cullWalkers85(group){
+ for(const p of group){
+  const o=p.root
+  if(!o.visible||o.parent!==scene)continue
+  bounds85.center.copy(o.position);bounds85.center.y+=1
+  if(!clip65.intersectsSphere(bounds85)){
+   o.visible=false;culled85.push(o)
+  }
+ }
+}
 let harbour65
 function drawTown65(){
  if(mode!=='play'||game.area<5||game.z<57||building||submerged||swimming())return renderStreet57()
@@ -1628,7 +1669,7 @@ function drawTown65(){
  clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  try{
   for(const m of scene.children){
-   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||m.userData.north||
+   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||
     (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
     m.count<6||!m.frustumCulled)continue
    if(m.matrixAutoUpdate)m.updateMatrix()
@@ -1636,14 +1677,19 @@ function drawTown65(){
     m.computeBoundingBox();m.userData.revision65=m.instanceMatrix.version
    }
    box65.copy(m.boundingBox).applyMatrix4(m.matrix)
-   const outside=box65.max.z<30||box65.max.x< -41||box65.min.x>43
+   const outside=!m.userData.north&&(box65.max.z<30||box65.max.x< -41||box65.min.x>43)
    // Keep nearby shadow casters even when just behind the camera.
    if(outside||((!m.castShadow||!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate)&&!clip65.intersectsBox(box65))){
     hidden65.push(m);m.layers.disable(0)
    }
   }
+  if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate){
+   cullWalkers85(cast40);cullWalkers85(cityPeople);cullWalkers85(people)
+  }
   renderStreet57()
  }finally{
+  for(const o of culled85)o.visible=true
+  culled85.length=0
   ocean.geometry=sea
   for(const m of hidden65)m.layers.enable(0)
   hidden65.length=0
