@@ -236,8 +236,10 @@ function coastFinish(level){
 // Only lower pixel count after sustained slow play. Keep the UI and simulation independent.
 let renderBudget=1,frameCount=0,budgetTime=0,fastWindows=0,slowWindows=0
 function paceLight(ms){
- if(mode!=='play'||quality===0||ms>180||ms<=0){frameCount=budgetTime=fastWindows=slowWindows=0;return}
- budgetTime+=ms;frameCount++
+ // Account for repeated stalls without reacting to a tab change or a single outlier.
+ const dense=game?.area===23&&!building&&!submerged
+ if(mode!=='play'||quality===0||ms>(dense?600:180)||ms<=0){frameCount=budgetTime=fastWindows=slowWindows=0;return}
+ budgetTime+=dense?Math.min(ms,88):ms;frameCount++
  const city=game?.area>=2&&!building&&!submerged
  if(budgetTime<(city?880:1800))return
  const average=budgetTime/frameCount
@@ -248,7 +250,8 @@ function paceLight(ms){
  fastWindows=average<(city?18:21)?fastWindows+1:0
  frameCount=budgetTime=0
  const step=city&&average>36?.16:.08
- const next=slowWindows>=2?Math.max(.76,Math.round((renderBudget-step)*100)/100):fastWindows>=(city?7:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
+ const floor=dense&&average>46?.68:.76
+ const next=!dense&&renderBudget<.76?.76:slowWindows>=2?Math.max(Math.min(renderBudget,floor),Math.round((renderBudget-step)*100)/100):fastWindows>=(city?7:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
  if(next!==renderBudget){
   renderBudget=next;fastWindows=slowWindows=0
   renderer.setPixelRatio(renderBudget*Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(innerWidth*innerHeight))))
