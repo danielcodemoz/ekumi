@@ -20,7 +20,7 @@ function stepAllowed(x,z){
 function waterPose(dt){
  const g=game,wet=swimming(),t=g.seconds
  if(wet!==wasWet){
-  noiseHit(.48,.17,wet?1320:1980)
+  splashRC3(wet)
   if(!wet&&submerged)setDiving(false)
   wasWet=wet;strokeClock=0
  }
@@ -105,7 +105,7 @@ function beginMotor(id){
  rideMix={bus,sources,main,road,id,prev:0}
 }
 function vehicleAudio(dt,speed){
- if(!ctx||!effects||!sound||!riding||document.hidden||motor&&(!game.fuel||!game.condition))return hushRide()
+ if(!ctx||!effects||!audible47()||!effectsVol||!riding||motor&&(!game.fuel||!game.condition))return hushRide()
  const id=motor||1
  if(rideMix&&rideMix.id!==id)hushRide()
  if(!rideMix)beginMotor(id)

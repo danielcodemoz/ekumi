@@ -35,7 +35,7 @@ function archivePage(){
   if(g.archive===7)body+='<b>'+L('O que falta na emissão?','What is missing from the broadcast?')+'</b>'+go('all',L('A hora da primeira partida','First departure time'))+go('bank',L('O pedido da segunda margem','The request from the other bank'),true)
  }else if(g.reel<4){
   body=box('<b>'+L('Segunda margem','Other bank')+' · '+g.reel+' / 3</b>«'+archiveLines()[g.reel-1]+'»')
-  if(sound&&window.speechSynthesis&&window.SpeechSynthesisUtterance)body+=go('listen',L('Ouvir leitura','Listen to narration'))
+  if(effectsVol>0&&audible47()&&window.speechSynthesis&&window.SpeechSynthesisUtterance)body+=go('listen',L('Ouvir leitura','Listen to narration'))
   body+=go('next',g.reel===3?L('Ouvir a Elisa','Ask Elisa'):L('Continuar','Continue'),true)+go('pause',L('Pausar e guardar','Pause and save'))
  }else if(!g.voiceChoice){
   body=box(L('Elisa · «Foi a Rosa quem cortou o último pedido. Quando o combustível acabou, a rede falhou. A família pediu para escolher as palavras.»','Elisa · “Rosa cut the final request. The network failed when fuel ran out. The family wants to choose the words.”'))
@@ -46,9 +46,9 @@ function archivePage(){
  }
  return panel(L('M31 · Arquivo sonoro','M31 · Sound archive'),body+row(closeCard()))
 }
-let archiveReading=false
+let archiveReading=null
 function stopArchive(){
- if(archiveReading){window.speechSynthesis.cancel();archiveReading=false}
+ if(archiveReading){archiveReading=null;window.speechSynthesis.cancel()}
 }
 function archiveAction(a){
  const g=game
@@ -62,12 +62,14 @@ function archiveAction(a){
   else return
  }else if(g.reel<4){
   if(a==='pause')return keep()
-  if(a==='listen'&&sound&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  if(a==='listen'&&effectsVol>0&&audible47()&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
    const line=new window.SpeechSynthesisUtterance(archiveLines()[g.reel-1])
    line.lang=en?'en-GB':'pt-PT';line.rate=.93
    const voice=window.speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith(en?'en':'pt'))
    if(!voice)return note(L('A leitura requer uma voz local neste idioma.','Narration requires a local voice in this language.'))
-   line.voice=voice;archiveReading=true;line.onend=()=>archiveReading=false;window.speechSynthesis.speak(line);return
+   line.voice=voice;line.volume=effectsVol;archiveReading=line
+   line.onend=line.onerror=()=>{if(archiveReading===line)archiveReading=null}
+   window.speechSynthesis.speak(line);return
   }
   if(a!=='next')return
   g.reel++

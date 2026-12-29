@@ -78,7 +78,7 @@ function say40(text,volume=.56,street=false){
  volume*=street?ambientVol:effectsVol
  if(!volume)return false
  const synth=window.speechSynthesis
- if(!synth||!sound||document.hidden||!window.SpeechSynthesisUtterance)return false
+ if(!synth||!audible47()||!window.SpeechSynthesisUtterance)return false
  const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(en?'en':'pt'))
  if(!voice)return false
  stopVoice40()

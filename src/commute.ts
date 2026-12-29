@@ -129,7 +129,7 @@ function mustYield(v,x,z,extra=0){
 let roadAudio=null
 function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
- if(!sound||!ambientVol||!ctx||!ambience47||!v||submerged||document.hidden||mode!=='play'||range>17)return muteStreet()
+ if(!audible47()||!ambientVol||!ctx||!ambience47||!v||submerged||mode!=='play'||range>17)return muteStreet()
  if(!roadAudio){
   const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner?.()||ctx.createGain(),buf=ctx.createBuffer(1,24000,24000)
   bus.gain.value=0

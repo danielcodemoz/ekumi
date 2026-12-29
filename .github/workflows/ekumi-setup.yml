@@ -1,28 +1,46 @@
-name: EKUMI Windows Setup
+name: EKUMI RC3 Windows
 on:
   push:
-    branches: [main, codex/ekumi-single-setup]
-    paths: ['desktop/ekumi.iss', '.github/workflows/ekumi-setup.yml']
+    branches: [codex/ekumi-rc3, main]
+    paths: ['tests/webview-prerequisite.ps1', 'desktop/ekumi.iss', 'desktop/cover.cjs', 'tests/installer.ps1', '.github/workflows/ekumi-setup.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   setup:
     runs-on: windows-2025
-    timeout-minutes: 17
+    timeout-minutes: 32
     permissions:
       contents: write
     steps:
+      - name: Prepare Windows sources without changing line endings
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify RC2 and prepare Inno Setup
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Verify the JavaScript build and compile the RC3 game
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          curl.exe -fsSL --retry 3 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2/EKUMI-1.0-RC2-Windows-x64.zip' -o release.zip
-          if ($LASTEXITCODE -or (Get-FileHash release.zip).Hash -ne 'CD03C18F7D20CFD4849DD1C9EF21B57620BC379D2F24EB3B71D5D0050B2B2DAC') {throw 'Unexpected RC2 package'}
-          Expand-Archive release.zip package
+          node build.mjs
+          if ($LASTEXITCODE) {exit 1}
+          git diff --exit-code --stat -- dist/game.js dist/jogar.html
+          if ($LASTEXITCODE) {throw 'Stale generated game'}
+          if ((Get-FileHash dist/game.js).Hash -ne '5EFA3D940C98B1E0902969DA6B755C541FEA70D107D039ECF2152AD44F05A744') {throw 'Unexpected game revision'}
+          node tests/soundscape.cjs
+          if ($LASTEXITCODE) {exit 1}
+          cargo build --manifest-path desktop/Cargo.toml --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) {exit 1}
+          New-Item -Path package -ItemType Directory | Out-Null
+          Copy-Item desktop/target/x86_64-pc-windows-msvc/release/ekumi.exe package/EKUMI.exe
+          Copy-Item dist/THREE-LICENSE.txt package
+      - name: Compile the illustrated bilingual installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
           curl.exe -fsSL --retry 3 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -o MicrosoftEdgeWebview2Setup.exe
           if ($LASTEXITCODE) {exit 1}
           $signature = Get-AuthenticodeSignature MicrosoftEdgeWebview2Setup.exe
@@ -32,10 +50,22 @@ jobs:
             choco install innosetup -y --no-progress --version=6.4.3
             if ($LASTEXITCODE) {throw 'Inno Setup unavailable'}
           }
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if ($LASTEXITCODE) {exit 1}
+          node desktop/cover.cjs
+          if ($LASTEXITCODE) {exit 1}
           $script = Resolve-Path desktop/ekumi.iss
           [IO.File]::WriteAllText($script.Path,[IO.File]::ReadAllText($script.Path),[Text.UTF8Encoding]::new($true))
-          & $compiler /Qp desktop/ekumi.iss
+          & $compiler /Q desktop/ekumi.iss
           if ($LASTEXITCODE -or !(Test-Path out/EKUMI-Setup.exe)) {throw 'Setup compilation failed'}
+      - name: Test the interactive installer in both languages
+        timeout-minutes: 8
+        shell: pwsh
+        env:
+          EKUMI_DISPOSABLE: 'yes'
+        run: |
+          . ./tests/installer.ps1
+          . ./tests/webview-prerequisite.ps1
       - name: Install, launch silently, reinstall and uninstall on the disposable runner
         shell: pwsh
         run: |
@@ -60,10 +90,13 @@ jobs:
             for ($n=0;$n -lt 100 -and !(Test-Path $db);$n++) {Start-Sleep -Milliseconds 500}
             Start-Sleep -Seconds 4
             if ($game.HasExited -or !(Test-Path $db) -or (Get-Item $db).Length -lt 4096) {throw 'Game startup failed'}
-            Write-Output 'PASS installed RC2, shortcuts and profile'
+            Write-Output 'PASS installed RC3, shortcuts and profile'
           } finally {
             if (!$game.HasExited) { $game.Kill(); $game.WaitForExit() }
           }
+          $env:EKUMI_TEST_DB = $db
+          node tests/rc2-profile.cjs
+          if ($LASTEXITCODE) {exit 1}
           $hash = (Get-FileHash $db).Hash
           Invoke-SetupCheck 'out/EKUMI-Setup.exe' 'en'
           if ((Get-FileHash $db).Hash -ne $hash) {throw 'Profile changed'}
@@ -79,9 +112,9 @@ jobs:
         run: |
           $hash = (Get-FileHash out/EKUMI-Setup.exe).Hash
           $notes = "Instalador por utilizador, sem assinatura digital. Requer Windows x64 e WebView2. Se o WebView2 faltar, o instalador pede autorização para o instalar pela Internet. Para passar da edição portátil, exporta a partida e importa-a em Partidas." + [Environment]::NewLine + [Environment]::NewLine + "SHA-256  $hash"
-          gh release create v1.0.0-rc2-setup out/EKUMI-Setup.exe --prerelease --target $env:GITHUB_SHA --title 'EKUMI 1.0 RC2 · Instalador Windows x64' --notes "$notes"
+          gh release create v1.0.0-rc3 out/EKUMI-Setup.exe --prerelease --target $env:GITHUB_SHA --title 'EKUMI 1.0 RC3 · Instalador Windows x64' --notes "$notes"
           if ($LASTEXITCODE) {exit 1}
-          curl.exe -fsSL --retry 4 --retry-all-errors 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2-setup/EKUMI-Setup.exe' -o public.exe
+          curl.exe -fsSL --retry 4 --retry-all-errors 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe' -o public.exe
           if ($LASTEXITCODE -or (Get-FileHash public.exe).Hash -ne $hash) {throw 'Public executable mismatch'}
           Write-Output "PUBLIC SHA256 $hash"
           Write-Output "PUBLIC BYTES $((Get-Item public.exe).Length)"
