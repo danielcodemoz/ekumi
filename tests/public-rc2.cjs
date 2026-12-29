@@ -105,6 +105,7 @@ async function main() {
   ]})
   try {
     const page = await browser.newPage({acceptDownloads:true})
+    await page.route('https://danielpro.dev/platform-info.php*',route=>route.request().method()==='POST'?route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*'}}):route.continue())
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.addInitScript(() => {
@@ -115,13 +116,13 @@ async function main() {
     await travelJournal(page)
     await page.click('#download')
     const label = (await page.locator('#offline .kicker').innerText()).replace(/\s+/g,' ').trim()
-    assert.equal(label, 'EKUMI / 1.0')
+    assert.equal(label, 'EKUMI / 1.0.1')
     assert.match(await page.locator('#winInfo').innerText(), /não tem assinatura digital/)
     await verifyFirstFrame(page)
-    assert.equal(await page.locator('#win64').getAttribute('href'), 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0/EKUMI-Setup.exe')
-    const hash = 'C9475CCD876BDBB38A949341C4DADEAC98D06D5B2833330F135A343BE71E9D31'
+    assert.equal(await page.locator('#win64').getAttribute('href'), 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.1/EKUMI-Setup.exe')
+    const hash = 'DFE0E32635C89A8B45A0D0B9F1AD9BD26D20029103B75955A0FDFF5D7BF33BFF'
     assert.equal(await page.locator('#setupHash').textContent(), hash)
-    const path = await download(page, '#win64', 'EKUMI-Setup.exe', hash, 25758954)
+    const path = await download(page, '#win64', 'EKUMI-Setup.exe', hash, 26524246)
     const guide = page.locator('#downloadGuide')
     await guide.waitFor()
     await page.waitForFunction(() => Number(document.querySelector('#downloadGuide input').value)>0)
@@ -135,7 +136,7 @@ async function main() {
     await guide.locator('.close').click()
     await guide.waitFor({state:'detached'})
     console.log('PASS installer guide, SHA-256 verified in browser')
-    await download(page, '#offline49', 'EKUMI-1.0.html', '076582275F9F388831074609833845947226644728881D48D2036DD11026DAEC')
+    await download(page, '#offline49', 'EKUMI-1.0.html', 'EE9A4CDFDEE60D9A7201AF050DCFF1ED3766AAA99B1CDCFAF0259466A6597555')
     await guide.waitFor()
     assert.match(await guide.locator('.guideCaption p').innerText(), /EKUMI-1.0.html/)
     await page.keyboard.press('Escape')
@@ -159,8 +160,30 @@ async function main() {
     console.log('PASS public PT/EN download menu')
     await page.getByRole('link',{name:'Play now',exact:true}).first().click()
     await page.waitForURL(root+'jogar.html')
+    await page.locator('.board101').waitFor()
+    assert.equal(await page.locator('.version101').textContent(),'v1.0.1')
+    for(const [act,selector] of [['title','.vista101'],['slots','.back'],['settings','.tuner101'],['credits','.prints101 figure div'],['new','.island101']]){
+      if (act!=='title') await page.click('[data-act="'+act+'"]')
+      await page.locator(selector).first().waitFor()
+      const layout=await page.locator('.panel,.board101').first().evaluate(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().right<=innerWidth+1)
+      assert(layout,'Mobile width: '+act)
+      if(act!=='settings') {
+        const ok=await page.locator(selector).first().evaluate(async el=>{
+          const url=getComputedStyle(el).backgroundImage.match(/url\("([^"]+\.webp)"\)/)
+          if (!url) return false
+          const img=new Image()
+          img.src=url[1]
+          await img.decode()
+          return img.naturalWidth>100
+        })
+        assert(ok,'Artwork: '+act)
+      }
+      if (act!=='title') await page.keyboard.press('Escape')
+    }
+    console.log('PASS all five menus, artwork and narrow viewport')
     for(const act of ['new','begin','play']) await page.click('[data-act="'+act+'"]')
     await page.waitForFunction(() => mode === 'play')
+    assert.equal(await page.locator('.platform101,.prints101,.tuner101,.island101').count(),0)
     const clip = await page.evaluate(async () => {
       if (sound || ctx) throw Error('Expected silent game')
       const offline = new OfflineAudioContext(1,1,16000)
@@ -178,7 +201,7 @@ async function main() {
     await page.waitForFunction(() => document.querySelector('#label').innerText.startsWith('01'), null, {timeout:10000})
     await page.click('#pause')
     console.log('PASS gallery wraparound')
-    await download(page, '#offline49', 'EKUMI-1.0.html', '076582275F9F388831074609833845947226644728881D48D2036DD11026DAEC')
+    await download(page, '#offline49', 'EKUMI-1.0.html', 'EE9A4CDFDEE60D9A7201AF050DCFF1ED3766AAA99B1CDCFAF0259466A6597555')
     await guide.waitFor()
     await guide.locator('.close').click()
     assert.deepEqual(errors, [])

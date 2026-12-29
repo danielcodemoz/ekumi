@@ -1,8 +1,8 @@
-name: EKUMI upgrades to 1.0
+name: EKUMI upgrades to 1.0.1
 on:
   workflow_dispatch:
   push:
-    branches: [codex/ekumi-1-0-publico]
+    branches: [codex/ekumi-publico-101]
     paths: ['tests/installed-ui.ps1', 'tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        previous: ['RC2', 'RC3.1']
+        previous: ['1.0', 'RC3.1']
     env:
       UPGRADE_FROM: ${{ matrix.previous }}
     steps:
