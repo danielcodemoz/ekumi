@@ -38,9 +38,10 @@ Numa passagem separada durante a compilação, a RC2 registou médias de 37,7 FP
 ### Distribuição
 
 - Compatibilidade verificada num PC com Windows x64 e WebView2. Para avaliar outros equipamentos, convém repetir os percursos numa segunda máquina com gráficos integrados e experimentar os controlos num telemóvel físico.
-- O executável portátil ainda não tem assinatura digital. O botão de descarga do site fornece o HTML autónomo. A distribuição pública do ZIP de Windows é independente.
+- O executável portátil ainda não tem assinatura digital. Em [Descarregar](https://ekumi.danielpro.dev/), escolhe o HTML autónomo ou o [ZIP público para Windows x64](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2/EKUMI-1.0-RC2-Windows-x64.zip). O pacote público foi recompilado e testado pelo GitHub Actions a partir do mesmo código da RC2.
 - SHA-256 do HTML `EAAEFD58EA516EE24FF9225F920EB191998A5508AD9F7D35B02C828E7F52B1E3`
-- SHA-256 do ZIP de Windows `6EA4DD642DC9B6DAAE5145F2AFE12773EAF52ABD45BBFDFFB8693A579FFC2BBC`
+- SHA-256 do ZIP público de Windows (21 753 129 bytes) `CD03C18F7D20CFD4849DD1C9EF21B57620BC379D2F24EB3B71D5D0050B2B2DAC`
+- SHA-256 do ZIP local anterior `6EA4DD642DC9B6DAAE5145F2AFE12773EAF52ABD45BBFDFFB8693A579FFC2BBC`
 
 ### Repetição dos testes
 
