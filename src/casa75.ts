@@ -100,7 +100,7 @@ function act75(a){
   }else if(a==='bye'&&h.guest>=0){h.guest=-1;h.shared=false}
   else if(a==='share'&&h.guest>=0&&!h.shared){
    if(!h.stock)return note(L('Abastece primeiro a geleira.','Stock the fridge first.'))
-   h.stock--;h.shared=true;g.energy=100;tired=false;g.food=Math.min(100,g.food+35)
+   h.stock--;h.shared=true;game.book80.team[h.guest][1]=true;g.energy=100;tired=false;g.food=Math.min(100,g.food+35)
    return keep(streetNames18[h.guest]+L(' agradeceu a merenda.',' enjoyed the snack.'))
   }else return
   return keep()
@@ -159,7 +159,7 @@ function hud75(){
   pair(key75('lit',h.light?L('Apagar luz','Lights off'):L('Acender luz','Lights on')),key75('fan',h.fan?L('Parar ventoinha','Stop fan'):L('Ligar ventoinha','Start fan')))+
   pair(key75('sleep',L('Dormir até às 06h00','Sleep until 06:00')))+pair(back,walk)
  }else if(page==='social'){
-  if(h.guest>=0)body='<h3>'+streetNames18[h.guest]+'</h3><p>'+ (h.shared?L('Obrigado pela merenda. Que vista bonita!','Thanks for the snack. What a view!'):L('Partilha uma refeição da geleira.','Share a meal from the fridge.'))+'</p>'+
+  if(h.guest>=0)body='<h3>'+streetNames18[h.guest]+' · '+level80(h.guest)+'</h3><p>'+ (h.shared?L('Obrigado pela merenda. Que vista bonita!','Thanks for the snack. What a view!'):L('Partilha uma refeição da geleira.','Share a meal from the fridge.'))+'</p>'+
    pair(!h.shared?key75('share',L('Partilhar','Share'),'prime'):'',key75('bye',L('Despedir-se','Say goodbye')))
   else{
    const ids=streetNames18.map((_,k)=>k).filter(k=>(g.friends75&(1<<k))&&g.flats75[1-i].guest!==k)

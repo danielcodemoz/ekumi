@@ -1638,7 +1638,7 @@ function drawTown65(){
    box65.copy(m.boundingBox).applyMatrix4(m.matrix)
    const outside=box65.max.z<30||box65.max.x< -41||box65.min.x>43
    // Keep nearby shadow casters even when just behind the camera.
-   if(outside||(!m.castShadow&&!clip65.intersectsBox(box65))){
+   if(outside||((!m.castShadow||!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate)&&!clip65.intersectsBox(box65))){
     hidden65.push(m);m.layers.disable(0)
    }
   }
