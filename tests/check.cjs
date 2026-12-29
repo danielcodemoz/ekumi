@@ -21,18 +21,27 @@ server.listen(0,'127.0.0.1',async()=>{
  const go=async z=>{await p.evaluate(z=>{for(let i=0;i<450&&Math.abs(game.z-z)>.17;i++){keys.add(game.z>z?'KeyW':'KeyS');advance(.05);keys.clear()}},z);let x=await state();console.log('walk',x.game.z,x.mode);assert(Math.abs(x.game.z-z)<.21)}
  await p.goto('http://127.0.0.1:'+server.address().port+'/jogar.html')
  await p.waitForSelector('[data-act=new]');await snap('title')
- const follow=async id=>p.evaluate(id=>{
+ const follow=async (id,stopZ=null)=>p.evaluate(([id,stopZ])=>{
+   // Refresh the route when a pedestrian or a vehicle crosses it.
+   for(let attempt=0;attempt<6;attempt++){
    const path=findRoute(id)
    for(let [x,z] of path){
+    let idle=0
     for(let j=0;j<650;j++){
      const d=Math.hypot(x-game.x,z-game.z)
+     if(stopZ!==null && game.z<=stopZ)return [nearest(),game.x,game.z]
      if(d<.03)break
      game.yaw=Math.atan2(x-game.x,game.z-z)
      keys.add('KeyW');advance(Math.min(.05,d/3.7));keys.clear()
+     if(Math.hypot(x-game.x,z-game.z)>=d-.0001)idle++;else idle=0
+     if(idle>=12)break
     }
+    if(idle>=12)break
+   }
+   if(nearest()===id&&(stopZ===null||game.z<=stopZ))break
    }
    return [nearest(),game.x,game.z]
- },id)
+ },[id,stopZ])
  const reach=async id=>{let a=await follow(id);console.log('route',id,a);assert.equal(a[0],id);await key('e')}
  await click('lang');await click('new');await click('model1');await snap('avatar');await click('model0');await click('begin');await click('play');await snap('pier')
  assert.equal((await state()).game.area,2)
@@ -66,8 +75,8 @@ server.listen(0,'127.0.0.1',async()=>{
  await reach(0);await snap('amina-fixed');assert.equal(await p.locator('[data-act=accept]').count(),0)
  await click('track');assert.equal(await p.evaluate(()=>destination()),2)
  await p.evaluate(()=>{game.yaw=0;game.x=0;game.z=6.4})
- await go(-8);await key('e');await click('buy');assert.equal((await state()).game.coins,50)
- await go(-18.4);await key('b');await click('put');await key('z');await key('r')
+ await reach(2);await click('buy');assert.equal((await state()).game.coins,50)
+ assert.equal((await follow(3,-18.4))[0],3);await key('b');await click('put');await key('z');await key('r')
  for(let i=0;i<5;i++)await click('put')
  await snap('construction');await click('put');await key('e');await click('play')
  await key('Escape');await click('save');await p.evaluate(()=>saveQueue)
@@ -89,11 +98,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const path=findRoute(4)
   return path.length>=2 && path.every(([x,z],i)=>!i||Array.from({length:100},(_,n)=>free(x+(path[i-1][0]-x)*n/100,z+(path[i-1][1]-z)*n/100)).every(Boolean))
  }))
- await key('Escape');await click('reset');await go(-16.8)
- await p.evaluate(()=>{keys.add('KeyA');for(let j=0;j<21;j++)advance(.05);keys.clear()})
- await go(-29.5)
- await p.evaluate(()=>{keys.add('KeyD');for(let j=0;j<21;j++)advance(.05);keys.clear()})
- await go(-43);await key('e');assert((await state()).game.blue)
+ await key('Escape');await click('reset');await reach(4);assert((await state()).game.blue)
  await click('q-blue');await snap('fort')
  await reach(5);await click('q-go3');await snap('mossuril')
  await reach(0);await click('q-walk')

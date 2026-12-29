@@ -185,7 +185,7 @@ function questAction(a){
  case 'stall':g.stall=true;break
  case 'private':case 'ledger':g.answer=a==='private'?1:2;return keep('photo')
  case 'blue':g.blueMark=true;g.blue=true;drawHome(g);break
- case 'ride':case 'walk':g.startedRide=true;park();riding=a==='ride';break
+ case 'ride':case 'walk':park();if(a==='ride'&&!mount101())return note(L('Precisas de espaço para a bicicleta.','Find space for the bicycle.'));g.startedRide=true;riding=a==='ride';break
  case 'bike':g.bike=true;g.startedRide=true;break
  case 'mount':return rideSelect(riding?0:1)
  case 'hear':g.heard=true;break

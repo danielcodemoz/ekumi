@@ -1045,6 +1045,10 @@ function placeCorners40(a){
    if(score(q)>15||used.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<3.4)||corners40.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<2.7))continue
    const seller=used.length===1
    if(cornerOnRoad43(q,seller))continue
+   if((seller?[0]:[-1,1]).some(side=>{
+    const px=q.x+side*.81*q.dx/q.length,pz=q.z+side*.81*q.dz/q.length
+    return sweep101(px,pz,seller?.5:.4)||playerHit101(px,pz,.5)||!free(px,pz)||people.some(p=>Math.hypot(p.root.position.x-px,p.root.position.z-pz)<.81)
+   }))continue
    // Keep the whole conversation clear of parked cars, including the second speaker.
    if(fleetArea===a&&roadside.some(v=>v?.visible&&Math.hypot(q.x-v.position.x,q.z-v.position.z)<(seller?2.06:2.88)))continue
    for(const side of seller?[0]:[-1,1]){
@@ -1181,7 +1185,7 @@ function streetLife40(dt){
  const score=trustScore()
  for(const q of corners40){
   const {x,z,p,side,seller,yaw,offset}=q,d=Math.hypot(g.x-x,g.z-z)
-  p.root.visible=p.shade.visible=d<(quality?12:9)&&d>(riding?1.55:.7)&&!coversPlayer(x,z)&&!roadside.some(v=>v?.visible&&Math.hypot(x-v.position.x,z-v.position.z)<1.44)
+  p.root.visible=p.shade.visible=d<(quality?12:9)&&d>.52&&!coversPlayer(x,z)&&!roadside.some(v=>v?.visible&&Math.hypot(x-v.position.x,z-v.position.z)<1.44)
   if(!p.root.visible)continue
   const phase=(t+offset)%14
   const talking=seller?phase>=7&&phase<10.5:side<0?phase<3.2:phase>=3.45&&phase<6.65
@@ -1305,6 +1309,7 @@ function busRoute40(v,van,id,a){
  }
  const p=van.passenger,out=van.exit49
  p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ p.contact101=out.contact101=null
  const stops=[]
  const shared=traffic.find(u=>u!==v&&u.path===path&&u.bus40)?.bus40
  for(const leg of [0,1]){
@@ -1358,14 +1363,11 @@ function queue49(x,z,dx=0,dz=0){
  return false
 }
 function person49(p,x,y,z,yaw,step,mix,pose){
+ if(playerHit101(x,z))return false
+ p.contact101={x,z}
  if(submerged||coversPlayer(x,z))return false
  const dx=game.x-x,dz=game.z-z,d=dx*dx+dz*dz
  if(d<.63||d>(quality?361:144))return false
- for(const walker of cityPeople){
-  if(!walker.root.visible)continue
-  const a=walker.root.position.x-x,b=walker.root.position.z-z
-  if(a*a+b*b<.49)walker.root.visible=walker.shade.visible=false
- }
  p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.root.visible=true
  p.pose(step,mix,0,0,game.seconds,pose)
  groundShadow(p)
@@ -1395,6 +1397,7 @@ function service40(v,dt){
  if(!b)return
  const {p,out,door,opening,next:q}=b
  p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ p.contact101=out.contact101=null
  for(const stop of b.stops)if(stop.pole){
   const pos=stop.pole.position
   stop.pole.visible=!submerged&&(game.x-pos.x)**2+(game.z-pos.z)**2<(quality?1225:441)&&!coversPlayer(pos.x,pos.z)
@@ -3455,6 +3458,7 @@ let field,fieldKey='',gridBase44='',prev44,queue44
 const wallZ44=[]
 const guided44=()=>waypoint>=0||!game.roam&&!!(game.tracking||game.reports<32||game.order41)
 function findRoute(id){
+ if(fleetArea!==game.area)layoutFleet()
  const {x,z}=game,[tx,tz]=locations()[id]
  const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
@@ -3480,18 +3484,20 @@ function findRoute(id){
    if(field[k]!==v){field[k]=v;lastPath=''}
   }
  }
+ const epoch=Math.floor(game.seconds*2)
  const start=Math.round((z-z0)*2)*w+Math.round((x-x0)*2)
  let first=start
- if(!field[first]){
+ const navKey=fieldKey+'|'+start+'|'+id+'|'+tx+'|'+tz+'|'+epoch+'|'+routeEpoch101
+ if(lastPath===navKey)return route
+ const mask=overlay101(w,h,x0,z0)
+ if(!field[first]||mask[first]){
   let d=Infinity
-  for(let i=0;i<n;i++)if(field[i]){
+  for(let i=0;i<n;i++)if(field[i]&&!mask[i]){
    let m=(X(i)-x)**2+(Z(i)-z)**2
    if(m<d){d=m;first=i}
   }
  }
- const key=fieldKey+'|'+first+'|'+id+'|'+tx+'|'+tz
- if(lastPath===key)return route
- lastPath=key
+ lastPath=navKey
  const prev=prev44.fill(-1),queue=queue44
  let a=0,b=1,best=first,min=Infinity
  queue[0]=first;prev[first]=first
@@ -3500,7 +3506,7 @@ function findRoute(id){
   if(dd<min){min=dd;best=cur}
   if(dd<.5)break
   for(const j of [cur-w,cur+w,cur+1,cur-1]){
-   if(!field[j]||prev[j]!==-1||Math.abs(X(j)-X(cur))>1)continue
+   if(!field[j]||mask[j]||prev[j]!==-1||Math.abs(X(j)-X(cur))>1)continue
    prev[j]=cur;queue[b++]=j
   }
  }
@@ -3513,7 +3519,7 @@ function findRoute(id){
   let j=path.length-1
   for(;j>i+1;j--){
    let [u,v]=path[i],dx=path[j][0]-u,dz=path[j][1]-v,steps=Math.ceil(Math.hypot(dx,dz)*7),ok=true
-   for(let t=1;t<steps;t++)if(!free(u+dx*t/steps,v+dz*t/steps)){ok=false;break}
+   for(let t=1;t<steps;t++)if(!free(u+dx*t/steps,v+dz*t/steps)||pedestrianHit101(u+dx*t/steps,v+dz*t/steps)||riding&&!clearRide(u+dx*t/steps,v+dz*t/steps,Math.atan2(dx,-dz),motor||1,true)){ok=false;break}
    if(ok)break
   }
   route.push(path[j]);i=j
@@ -4129,7 +4135,7 @@ function questAction(a){
  case 'stall':g.stall=true;break
  case 'private':case 'ledger':g.answer=a==='private'?1:2;return keep('photo')
  case 'blue':g.blueMark=true;g.blue=true;drawHome(g);break
- case 'ride':case 'walk':g.startedRide=true;park();riding=a==='ride';break
+ case 'ride':case 'walk':park();if(a==='ride'&&!mount101())return note(L('Precisas de espaço para a bicicleta.','Find space for the bicycle.'));g.startedRide=true;riding=a==='ride';break
  case 'bike':g.bike=true;g.startedRide=true;break
  case 'mount':return rideSelect(riding?0:1)
  case 'hear':g.heard=true;break
@@ -5026,10 +5032,12 @@ function park(){
  travelPace=lookAside=reverseDelay=turnInput=0;riding=false;motor=throttle=banking=chase=0
  bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
-function clearRide(x,z,yaw,id){
+function clearRide(x,z,yaw,id,live=false){
+ const shape=rideBody101(x,z,yaw,id)
+ if(walls101(shape)||live&&actors101(shape,id))return false
  if(!free(x,z)||seaAt(game.area,x,z))return false
  for(let u of [-1,0,1])for(let v of [-1,0,1]){
-  const a=u*(id===3?.62:.18),b=v*(id===3?1.32:.6)
+  const a=u*(id===3?.61:id===2?.22:.15),b=v*(id===3?1.43:id===2?.8:.73)
   const px=x+a*cos(yaw)+b*sin(yaw),pz=z+a*sin(yaw)-b*cos(yaw)
   if(!free(px,pz)||seaAt(game.area,px,pz))return false
  }
@@ -5037,12 +5045,12 @@ function clearRide(x,z,yaw,id){
 }
 function rideSelect(i){
  if(!i){dismount();if(riding)return;return keep('play')}
- if(building||swimming()||i!==1&&!clearRide(game.x,game.z,game.yaw,i))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
+ if(building||swimming()||(i===1?!mount101():!clearRide(game.x,game.z,game.yaw,i,true)))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
  if(!owns(i)&&!hired(i)){
   if(game.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
   game.garage|=1<<(i-2);game.coins-=price[i]
  }
- park();fleetArea=-1;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
+ park();roadside[i].visible=false;routeEpoch101++;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
  return keep('play',vehicleName(i))
 }
 // Motion is transient, never restored with a save. Speeds are in world units/s.
@@ -5109,9 +5117,9 @@ function drive(dt,f,r){
   turnInput+=(clamp(r,-1,1)-turnInput)*(1-Math.exp(-h*(r?12:20)))
   const rate=(car?2.3:bike?3.55:2.95)*Math.min(1,speed/(car?1.65:2.1))/(1+.68*(speed/max)**2)
   const angle=g.yaw+Math.sign(throttle)*turnInput*rate*h
-  if(bike||clearRide(g.x,g.z,angle,id))g.yaw=angle
+  if(angle!==g.yaw&&clearRide(g.x,g.z,angle,id,true))g.yaw=angle
   const x=g.x+h*throttle*sin(g.yaw),z=g.z-h*throttle*cos(g.yaw)
-  if(roadOccupied(x,z)||!(bike?stepAllowed(x,z):clearRide(x,z,g.yaw,id))){throttle=0;break}
+  if(!clearRide(x,z,g.yaw,id,true)){throttle=0;break}
   g.x=x;g.z=z
  }
  banking+=(-turnInput*throttle*(car?.006:.025)-banking)*(1-Math.exp(-dt*8))
@@ -5142,6 +5150,224 @@ function vehiclePose(dt,speed,r){
   }
  }
 }
+
+// Ground-plane contacts. Simulation positions remain valid outside the camera.
+// Heading points down local +Z. Player yaw uses the opposite Z convention.
+const radius101=.39
+function body101(x,z,a,w,l){
+ return {x,z,s:sin(a),c:cos(a),w,l,r:Math.sqrt(w*w+l*l)}
+}
+function rideBody101(x,z,yaw,i){
+ return body101(x,z,pi-yaw,i===3?.86:i===2?.5:.39,i===3?1.7:i===2?1.07:1)
+}
+function trafficBody101(v,x=v.x,z=v.z,a=v.yaw){
+ return body101(x,z,a,v.small?.5:v.van43?.8:.73,v.small?1:v.van43?1.72:1.43)
+}
+function point101(b,x,z,r=radius101){
+ const dx=x-b.x,dz=z-b.z,limit=b.r+r
+ if(dx*dx+dz*dz>=limit*limit)return false
+ const u=Math.max(0,Math.abs(dx*b.c-dz*b.s)-b.w),v=Math.max(0,Math.abs(dx*b.s+dz*b.c)-b.l)
+ return u*u+v*v<r*r
+}
+// Separating axes of both oriented footprints, also for very thin walls.
+function boxes101(a,b){
+ const x=b.x-a.x,z=b.z-a.z
+ if(x*x+z*z>=(a.r+b.r)**2)return false
+ const m=Math.abs(a.c*b.c+a.s*b.s),n=Math.abs(a.s*b.c-a.c*b.s)
+ return Math.abs(x*a.c-z*a.s)<a.w+b.w*m+b.l*n&&Math.abs(x*a.s+z*a.c)<a.l+b.l*m+b.w*n&&
+ Math.abs(x*b.c-z*b.s)<b.w+a.w*m+a.l*n&&Math.abs(x*b.s+z*b.c)<b.l+a.l*m+a.w*n
+}
+function wallHit101(b,x,z,w,d){
+ const dx=x-b.x,dz=z-b.z,u=Math.abs(b.c),v=Math.abs(b.s)
+ return Math.abs(dx)<w+b.w*u+b.l*v&&Math.abs(dz)<d+b.l*u+b.w*v&&
+ Math.abs(dx*b.c-dz*b.s)<b.w+w*u+d*v&&Math.abs(dx*b.s+dz*b.c)<b.l+w*v+d*u
+}
+function walls101(b,skip=null){
+ for(const q of blockers){
+  if(q===skip?.wall||Math.abs(q.x-b.x)>b.r+q.w*.5||Math.abs(q.z-b.z)>b.r+q.d*.5)continue
+  if(q.walker45?point101(b,q.x,q.z):wallHit101(b,q.x,q.z,q.w*.5,q.d*.5))return true
+ }
+ for(const w of streetWalls)if(wallHit101(b,w[0],w[1],w[2]*.5,w[3]*.5))return true
+ if(game.area===0&&game.parts&&wallHit101(b,game.hx,game.hz,2,2))return true
+ if(busy.size)for(let x=Math.ceil(b.x-b.r-.5);x<=b.x+b.r+.5;x++)
+  for(let z=Math.ceil(b.z-b.r-.5);z<=b.z+b.r+.5;z++)
+   if(busy.has(x*256+z)&&wallHit101(b,x,z,.5,.5))return true
+ return false
+}
+function walkActive101(i){
+ const p=cityPeople[i]
+ return ways[i]&&p.day?.lane===ways[i]&&!(quality===0&&i%3===1)&&!p.wait101
+}
+function parked101(i){
+ const o=roadside[i]
+ if(fleetArea!==game.area||!o.visible||riding&&(motor||1)===i)return null
+ const {x,z}=o.position
+ if(!o.shape101||o.shape101.x!==x||o.shape101.z!==z||o.shape101.angle!==o.rotation.y){
+  o.shape101=rideBody101(x,z,pi-o.rotation.y,i);o.shape101.angle=o.rotation.y
+ }
+ return o.shape101
+}
+function carShape101(v){
+ const b=v.shape101
+ if(b&&v.x===b.x&&v.z===b.z&&v.yaw===b.angle)return b
+ v.shape101=trafficBody101(v);v.shape101.angle=v.yaw;return v.shape101
+}
+function actors101(b,skipRide=0,skipCar=null){
+ for(let i=1;i<4;i++){
+  const q=i===skipRide?null:parked101(i)
+  if(q&&boxes101(b,q))return true
+ }
+ for(const v of traffic){
+  if(v!==skipCar&&boxes101(b,carShape101(v)))return true
+  const bus=v.bus40
+  if(!bus)continue
+  for(const stop of bus.stops)if(stop.pole&&point101(b,stop.pole.position.x,stop.pole.position.z,.105))return true
+  if(v!==skipCar)for(const p of [bus.p,bus.out])if(p.contact101&&point101(b,p.contact101.x,p.contact101.z))return true
+ }
+ for(const q of corners40)if(point101(b,q.x,q.z,q.seller?.49:radius101))return true
+ for(let i=0;i<cityPeople.length;i++)if(walkActive101(i)){
+  const p=cityPeople[i]
+  if(point101(b,p.walkX43,p.walkZ43))return true
+ }
+ return false
+}
+function playerHit101(x,z,r=radius101){
+ return riding?point101(rideBody101(game.x,game.z,game.yaw,motor||1),x,z,r):
+  (x-game.x)**2+(z-game.z)**2<(r+radius101)**2
+}
+function pedestrianHit101(x,z,self=null,skipCar=null,skipPerson=null){
+ for(let i=1;i<4;i++){
+  const b=parked101(i)
+  if(b&&point101(b,x,z))return true
+ }
+ for(const v of traffic){
+  if(v!==skipCar&&point101(carShape101(v),x,z))return true
+  if(!v.bus40)continue
+  for(const q of v.bus40.stops)if(q.pole&&(q.pole.position.x-x)**2+(q.pole.position.z-z)**2<.24)return true
+  for(let j=0;j<2;j++){
+   const p=j?v.bus40.out:v.bus40.p
+   if(p!==self&&p.contact101&&(p.contact101.x-x)**2+(p.contact101.z-z)**2<.61)return true
+  }
+ }
+ for(const q of corners40)if((q.x-x)**2+(q.z-z)**2<(q.seller?.78:.61))return true
+ for(const p of people)if(p!==skipPerson&&(p.root.position.x-x)**2+(p.root.position.z-z)**2<.61)return true
+ for(let i=0;i<cityPeople.length;i++){
+  const p=cityPeople[i]
+  if(p!==self&&walkActive101(i)&&(p.walkX43-x)**2+(p.walkZ43-z)**2<.61)return true
+ }
+ return false
+}
+// A blocked walker waits or turns back. New arrivals find a clear place on
+// their own lane before they become collidable, including after a tier switch.
+function lane101(p,w,len,old){
+ if(p.wait101&&game.seconds<p.retry101)return false
+ if(old===w.d&&!p.wait101&&p.checked101===w&&p.tier101===quality&&p.epoch101===routeEpoch101)return true
+ p.tier101=quality;p.epoch101=routeEpoch101;p.checked101=w
+ const [x,z,dx,dz]=w.lane
+ const clear=d=>{
+  const u=x+dx*d/len,v=z+dz*d/len
+  return !sweep101(u,v,.4)&&!kerb101(u,v)&&!playerHit101(u,v)&&!pedestrianHit101(u,v,p)
+ }
+ if(!clear(w.d)){
+  if(old!=null&&!p.wait101&&clear(old)){
+   w.d=old;w.dir*=-1;w.rest=.36
+  }else{
+   let d=0
+   for(;d<=len;d+=.31)if(clear(d))break
+   if(d>len){p.wait101=true;p.retry101=game.seconds+.54;return false}
+   w.d=d
+  }
+ }
+ p.wait101=false
+ return true
+}
+function movingHit101(v,x,z,a){
+ const b=trafficBody101(v,x,z,a)
+ if(riding?boxes101(b,rideBody101(game.x,game.z,game.yaw,motor||1)):point101(b,game.x,game.z))return true
+ return actors101(b,0,v)||walls101(b)
+}
+
+// Keep the static navigation grid intact. Mark only the small, occupied
+// footprints on a reusable overlay when a route needs recalculating.
+let occupied101=new Uint8Array(),routeEpoch101=0
+function overlay101(w,h,x0,z0){
+ if(occupied101.length!==w*h)occupied101=new Uint8Array(w*h)
+ else occupied101.fill(0)
+ function stamp(x,z,r,b=null){
+  if(riding&&!motor)r+=.59
+  const left=Math.max(0,Math.ceil(2*(x-r-x0))),right=Math.min(w-1,Math.floor(2*(x+r-x0)))
+  const top=Math.max(0,Math.ceil(2*(z-r-z0))),bottom=Math.min(h-1,Math.floor(2*(z+r-z0)))
+  for(let i=top;i<=bottom;i++)for(let j=left;j<=right;j++){
+   const u=x0+.5*j,v=z0+.5*i
+   if(b?point101(b,u,v,riding&&!motor?1.1:.47):(x-u)**2+(z-v)**2<r*r)occupied101[i*w+j]=1
+  }
+ }
+ for(let i=1;i<=3;i++){const b=parked101(i);if(b)stamp(b.x,b.z,b.r+.5,b)}
+ for(const v of traffic){
+  const b=carShape101(v)
+  stamp(v.x,v.z,b.r+.5,b)
+  if(!v.bus40)continue
+  for(const q of v.bus40.stops)if(q.pole)stamp(q.pole.position.x,q.pole.position.z,.55)
+  for(const p of [v.bus40.p,v.bus40.out])if(p.contact101)stamp(p.contact101.x,p.contact101.z,.84)
+ }
+ for(const q of corners40)stamp(q.x,q.z,q.seller?.95:.84)
+ for(const p of people)stamp(p.root.position.x,p.root.position.z,.83)
+ for(let i=0;i<cityPeople.length;i++)if(walkActive101(i))stamp(cityPeople[i].walkX43,cityPeople[i].walkZ43,.84)
+ if(riding&&!motor){
+  function inflate(x,z,w,d){
+   const left=Math.max(0,Math.ceil((x-w*.5-1.1-x0)*2)),right=Math.min(w0-1,Math.floor((x+w*.5+1.1-x0)*2))
+   for(let i=Math.max(0,Math.ceil((z-d*.5-1.1-z0)*2));i<=Math.min(h-1,(z+d*.5+1.1-z0)*2);i++)if(right>=left)occupied101.fill(1,i*w0+left,i*w0+right+1)
+  }
+  const w0=w
+  for(const q of blockers)if(!q.walker45)inflate(q.x,q.z,q.w,q.d)
+  for(const q of streetWalls)inflate(...q)
+ }
+ return occupied101
+}
+// A turning vehicle sweeps a wider arc than its centre line.
+function sweep101(x,z,r){
+ for(const v of traffic){
+  const p=v.path,along=(x-p.x)*p.dx+(z-p.z)*p.dz
+  const side=Math.abs((x-p.x)*p.dz-(z-p.z)*p.dx)
+  const lateral=p.radius+(v.small?.5:.8)
+  if(side>=lateral+r&&along>1.75&&along<p.len-1.75)continue
+  const end=Math.min(Math.abs(along),Math.abs(along-p.len))
+  if(end*end+side*side<((v.small?1.59:2.55)+r)**2||along>=0&&along<=p.len&&side<lateral+r)return true
+ }
+ return false
+}
+
+// Keep the wheels clear when collecting a bicycle beside a resident or stall.
+function mount101(){
+ const g=game
+ for(const d of [0,.5,1,1.45,1.8]){
+  for(let i=0;i<(d?8:1);i++){
+   const dx=d*sin(g.yaw+i*pi/4),dz=-d*cos(g.yaw+i*pi/4)
+   if(d&&[.25,.5,.75,1].some(k=>!free(g.x+dx*k,g.z+dz*k)||pedestrianHit101(g.x+dx*k,g.z+dz*k)))continue
+   for(const turn of [0,pi/2,pi/4,-pi/4]){
+    if((mode==="xxDrop"||mode==="xxPack")&&Math.hypot(g.x+dx-xaiExtras[mode==="xxDrop"?game.progress+1:1][0],g.z+dz-xaiExtras[mode==="xxDrop"?game.progress+1:1][1])>1.93)continue
+    if(!clearRide(g.x+dx,g.z+dz,g.yaw+turn,1,true)||people.some(p=>Math.hypot(p.root.position.x-g.x-dx,p.root.position.z-g.z-dz)<1.44))continue
+    g.x+=dx;g.z+=dz;g.yaw+=turn
+    return true
+   }
+  }
+ }
+ return false
+}
+
+function kerb101(x,z){
+ for(const car of traffic){
+  if(!car.bus40)continue
+  for(const q of car.bus40.stops){
+   const dx=x-q.x,dz=z-q.z
+   if(Math.abs(dx*q.ax+dz*q.az)>.8)continue
+   const u=(dx*q.fx+dz*q.fz)*(q.side||1)
+   if(u>=-1.69&&u<=q.run+.8)return true
+  }
+ }
+ return false
+}
+
 
 // The borrowed stage is rebuilt with a distinct skyline and street furniture.
 function districtDetail(id,accent){
@@ -8273,8 +8499,8 @@ function dismount(){
  const c=cos(g.yaw),s=sin(g.yaw)
  for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-1.98],[0,1.98]]){
   const x=g.x+u*c+v*s,z=g.z+u*s-v*c
-  if(!free(x,z)||seaAt(g.area,x,z)||traffic.some(t=>t.model.visible&&Math.hypot(x-t.x,z-t.z)<1.95))continue
-  if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
+  if(!free(x,z)||seaAt(g.area,x,z)||pedestrianHit101(x,z)||playerHit101(x,z))continue
+  if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)||pedestrianHit101(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
   exit=[x,z];break
  }
  if(!exit)return note(L('Não há espaço para sair. Desloca o veículo.','No room to exit. Move the vehicle.'))
@@ -8283,17 +8509,24 @@ function dismount(){
  noiseHit(.18,.07,500)
 }
 function layoutFleet(){
- const g=game,[tx,tz]=locations()[5],spots=[]
- fleetArea=g.area
+ const g=game,targets=locations(),[tx,tz]=targets[5],spots=[]
+ for(let k=1;k<=3;k++)roadside[k].visible=false
+ fleetArea=g.area;routeEpoch101++
  for(const i of [3,2,1]){
   const obj=roadside[i],p=g.parked.find(p=>p[0]===i&&p[1]===g.area)
   obj.visible=false
-  function place(x,z,yaw){
-   if(!clearRide(x,z,yaw,i)||spots.some(q=>Math.hypot(x-q[0],z-q[1])<2.23))return false
+  if(riding&&(motor||1)===i)continue
+  function place(x,z,yaw,saved=false){
+   const b=rideBody101(x,z,yaw,i)
+   if(!clearRide(x,z,yaw,i,true))return false
+   if(riding?boxes101(b,rideBody101(g.x,g.z,g.yaw,motor||1)):point101(b,g.x,g.z))return false
+   if(!saved&&kerb101(x,z))return false
+   if(!saved&&targets.some(([u,w])=>point101(b,u,w,1.45)))return false
+   if(!saved&&traffic.some(v=>routeGap43(v.path,x,z)<(v.small?.53:.83)+b.w))return false
    obj.position.set(x,0,z);obj.rotation.y=pi-yaw;obj.visible=true;spots.push([x,z]);return true
   }
-  if(p&&place(...p.slice(2)))continue
-  outer:for(let d=0;d<14;d++)for(const side of [-3.4,3.4,6,-6,8.6,-8.6]){
+  if(p&&place(...p.slice(2),true))continue
+  outer:for(let d=0;d<14;d++)for(const side of [-3.4,3.4,6,-6,8.6,-8.6,10.5,-10.5,12,-12]){
    const inlandBay=g.area===1
    if(place(tx+(inlandBay?-7-d:side),tz+(inlandBay?side:-(g.area===0?9:3)-d),inlandBay?-pi/2:0))break outer
   }
@@ -8304,7 +8537,12 @@ function nearestRide(){
  let best=2.85,found=0
  for(const [i,obj] of roadside.entries())if(obj?.visible){
   const d=Math.hypot(obj.position.x-game.x,obj.position.z-game.z)
-  if(d<best){found=i;best=d}
+  if(d<best){
+   const dx=obj.position.x-game.x,dz=obj.position.z-game.z
+   let clear=true
+   for(let k=1;k<=8;k++)if(!free(game.x+dx*k/9,game.z+dz*k/9)){clear=false;break}
+   if(clear){found=i;best=d}
+  }
  }
  return found
 }
@@ -8326,7 +8564,7 @@ function fleetAct(a){
  if((mode!=='roadside'&&!direct)||!i||i!==nearestRide())return
  if(a==='drive'&&!owns(i)&&!hired(i))return
  const {position:p,rotation:r}=roadside[i],y=pi-r.y
- if(!clearRide(p.x,p.z,y,i))return
+ if(!clearRide(p.x,p.z,y,i,true))return
  if(a==='rent'&&!owns(i)&&!hired(i)){if(!charge(hireFees[i]))return;g.rental=i;g.leaseArea=g.area}
  if(!owns(i)&&!hired(i)&&g.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
  g.x=p.x;g.z=p.z;g.yaw=y;rideSelect(i)
@@ -8825,7 +9063,7 @@ const ways=[],cityPeople=[]
 function layWalks(a){
  const [cx,cz]=centre(a)
  ways.length=0;placeCorners40(a)
- for(const p of cityPeople)p.root.visible=p.shade.visible=false
+ for(const p of cityPeople){p.wait101=false;p.root.visible=p.shade.visible=false}
  if(mode==='create')return
  const prior=riding;riding=false
  const clear=(x,z)=>free(x,z)&&!seaAt(a,x,z)&&!([14,15].includes(a)&&isRoom(x,z))&&!entrances.some(p=>Math.hypot(x-p[0],z-p[1])<1.08)
@@ -8886,11 +9124,14 @@ function footTraffic(dt){
  const g=game,active=['play','phone','quick','conduct','streetChat','ferry','map','book'].includes(mode)
  for(let i=0;i<cityPeople.length;i++){
   const p=cityPeople[i],w=ways[i]
+  if(mode==="quick"&&!p.root.visible)continue
   p.root.visible=p.shade.visible=false
   if(!active||!w||submerged||quality===0&&i%3===1)continue
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
   const oldDay=p.day,oldD=oldDay?.d
-  const routine=localRoutine(p,i,len,dt),{d,dir,rest,job}=routine,t=g.seconds+i
+  const routine=localRoutine(p,i,len,dt)
+  if(!lane101(p,routine,len,routine===oldDay?oldD:null,dt))continue
+  const {d,dir,rest,job}=routine,t=g.seconds+i
   if(routine!==oldDay){routine.step46=i*1.73;routine.mix46=0;routine.at46=-1}
   if(mode==='play'&&dt>0){
    const delta=routine===oldDay?Math.abs(d-oldD):0
@@ -8899,7 +9140,7 @@ function footTraffic(dt){
   }
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
-  if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
+  if(dist>(quality===0?14:26)||dist<.52||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz))continue
   if(queue49(px,pz)||corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   if(routine.met48)returnHello48(p,routine,dist,g.seconds)
@@ -8948,7 +9189,7 @@ for(let i=0;i<11;i++)b(.26*sin(13*i),i*.14,.18*cos(i),.06,.07,.066,0xa2eeee)
 flush(mist,mat,false);mist.visible=ripplesOut.visible=false
 const easeWave=v=>v*v*(3-2*v)
 function stepAllowed(x,z){
- if(!free(x,z))return false
+ if(!free(x,z)||pedestrianHit101(x,z))return false
  if(swimming()&&depthMix>.025&&!seaAt(game.area,x,z)){
   if(submerged)setDiving(false)
   return false
@@ -9442,7 +9683,7 @@ function planTraffic(a){
    if(!clear)start=i+1
    else if(i-start>best){best=i-start;first=start*.5}
   }
-  const margin=small?1.6:2.97,len=best*.5-2*margin
+  const margin=small?1.6:a===15?3.85:2.97,len=best*.5-2*margin
   if(len<3.4)return
   const path={x:x+(first+margin)*dx,z:z+(first+margin)*dz,len,dx,dz,radius}
   const span=2*(len+pi*radius)
@@ -9481,14 +9722,7 @@ function mustYield(v,x,z,extra=0){
  const a=sin(v.yaw),b=cos(v.yaw),lead=dx*a+dz*b
  return lead>0&&lead<reach&&Math.abs(dx*b-dz*a)<width
 }
-function roadOccupied(x,z){
- for(const v of traffic){
-  const dx=x-v.x,dz=z-v.z
-  if(!v.model.visible||Math.hypot(dx,dz)>=Math.hypot(game.x-v.x,game.z-v.z))continue
-  if(Math.abs(dx*sin(v.yaw)+dz*cos(v.yaw))<(v.small?1.1:1.7)+(motor===3?1.15:.56)&&Math.abs(dx*cos(v.yaw)-dz*sin(v.yaw))<(v.small?.5:.84)+(motor===3?.7:.31))return true
- }
- return false
-}
+
 let roadAudio=null
 function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
@@ -9534,6 +9768,10 @@ function streetCycle(dt){
   if(bus&&!bus.boarding&&dt>0&&left<=dt*v.speed+.002){
    v.s=bus.next.s;v.speed=0;bus.boarding=.001
   }else v.s=(v.s+dt*v.speed)%span
+  if(v.s!==prev&&movingHit101(v,...roadPose(path,v.s))){
+   v.s=prev;v.speed=0
+   if(bus&&bus.boarding===.001)bus.boarding=0
+  }
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
   const ease=-Math.expm1(-dt*7)
@@ -17398,7 +17636,9 @@ function frame(ms){
    if(mode==='play'&&dist>2.25)p.pace+=dt
    const phase=p.pace*(p.route?.rate||.63)
    const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(p.route?.radius||(i===3?1.94:2.49))
-   if(Math.hypot(hero.root.position.x-p.root.position.x,hero.root.position.z-z)>.84)p.wall.z=p.root.position.z=z
+   const x=p.root.position.x
+   if(!playerHit101(x,z)&&!pedestrianHit101(x,z,null,null,p)&&!walls101(body101(x,z,0,.31,.31),p))p.wall.z=p.root.position.z=z
+   else if(mode==='play'&&dist>2.25)p.pace-=dt
    const dz=p.root.position.z-old
    p.stride+=Math.abs(dz)*3.5
    p.blend+=(Math.min(1,Math.abs(dz)/Math.max(.001,dt*1.42))-p.blend)*(1-Math.exp(-9*dt))

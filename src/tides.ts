@@ -10,7 +10,7 @@ for(let i=0;i<11;i++)b(.26*sin(13*i),i*.14,.18*cos(i),.06,.07,.066,0xa2eeee)
 flush(mist,mat,false);mist.visible=ripplesOut.visible=false
 const easeWave=v=>v*v*(3-2*v)
 function stepAllowed(x,z){
- if(!free(x,z))return false
+ if(!free(x,z)||pedestrianHit101(x,z))return false
  if(swimming()&&depthMix>.025&&!seaAt(game.area,x,z)){
   if(submerged)setDiving(false)
   return false
