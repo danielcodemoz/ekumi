@@ -1,7 +1,7 @@
-name: EKUMI 1.0 Windows
+name: EKUMI 1.0.1 Windows
 on:
   push:
-    branches: [codex/ekumi-1-0-oficial, main]
+    branches: [codex/ekumi-estacao-101, main]
     paths: ['tests/webview-prerequisite.ps1', 'desktop/ekumi.iss', 'desktop/cover.cjs', 'tests/installer.ps1', '.github/workflows/ekumi-setup.yml']
   workflow_dispatch:
 permissions:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
-      - name: Verify the JavaScript build and compile the 1.0 game
+      - name: Verify the JavaScript build and compile the 1.0.1 game
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -29,7 +29,7 @@ jobs:
           if ($LASTEXITCODE) {exit 1}
           git diff --exit-code --stat -- dist/game.js dist/jogar.html
           if ($LASTEXITCODE) {throw 'Stale generated game'}
-          if ((Get-FileHash dist/game.js).Hash -ne 'C98921D834AE3EA8CC37E8765D380E85BA516BEE826DBEFEA3BBC7ACF3F3616F') {throw 'Unexpected game revision'}
+          if ((Get-FileHash dist/game.js).Hash -ne '26E8D0871043E57C0C099D5557435A8D86B73E31F863C0141AA157EADA070E35') {throw 'Unexpected game revision'}
           if ((Get-FileHash dist/steps.js).Hash -ne '0738FB53A65B7C842C7DB2E1F8DE7D0F17429836FEC870C7A8F1DAC487AAEE62') {throw 'Unexpected street audio revision'}
           node tests/soundscape.cjs
           if ($LASTEXITCODE) {exit 1}
@@ -62,8 +62,8 @@ jobs:
           $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path out/EKUMI-Setup.exe).Path)
           $revision = @($info.FileMajorPart,$info.FileMinorPart,$info.FileBuildPart,$info.FilePrivatePart) -join '.'
           Write-Output "Setup binary version $revision / text version [$($info.FileVersion)]"
-          if ($revision -ne '1.0.0.5' -or $info.FileVersion -match 'RC[0-9]') {throw 'Wrong setup version'}
-          Write-Output 'PASS official Windows setup 1.0.0.5'
+          if ($revision -ne '1.0.1.0' -or $info.FileVersion -match 'RC[0-9]') {throw 'Wrong setup version'}
+          Write-Output 'PASS official Windows setup 1.0.1.0'
       - name: Test the interactive installer in both languages
         timeout-minutes: 8
         shell: pwsh
@@ -97,7 +97,7 @@ jobs:
             for ($n=0;$n -lt 100 -and !(Test-Path $db);$n++) {Start-Sleep -Milliseconds 500}
             Start-Sleep -Seconds 4
             if ($game.HasExited -or !(Test-Path $db) -or (Get-Item $db).Length -lt 4096) {throw 'Game startup failed'}
-            Write-Output 'PASS installed 1.0, shortcuts and profile'
+            Write-Output 'PASS installed 1.0.1, shortcuts and profile'
           } finally {
             if (!$game.HasExited) { $game.Kill(); $game.WaitForExit() }
           }
@@ -119,9 +119,9 @@ jobs:
         run: |
           $hash = (Get-FileHash out/EKUMI-Setup.exe).Hash
           $release = @'
-          # EKUMI 1.0 · A Carruagem Zero
+          # EKUMI 1.0.1 · A Carruagem Zero
 
-          De Entreáguas a Maputo, segue a pista de uma mala misteriosa ao longo de cinco actos. Explora 24 zonas, resolve 40 missões e conhece as histórias locais de Moçambique.
+          A estação das 05h17, o diário de partidas, a criação da personagem, o rádio e o álbum de créditos renovam os cinco menus. A versão 1.0.1 mantém as partidas da versão 1.0. De Entreáguas a Maputo, segue a pista de uma mala misteriosa ao longo de cinco actos. Explora 24 zonas, resolve 40 missões e conhece as histórias locais de Moçambique.
 
           [Jogar no navegador](https://ekumi.danielpro.dev/jogar.html) · [Conhecer o jogo e guardar a edição offline](https://ekumi.danielpro.dev/)
 
@@ -134,14 +134,14 @@ jobs:
           Podes jogar em português ou inglês, sem conta. O progresso fica no dispositivo.
           '@
           $notes = $release + [Environment]::NewLine + [Environment]::NewLine + "SHA-256  $hash"
-          gh release create v1.0.0 out/EKUMI-Setup.exe --latest --target $env:GITHUB_SHA --title 'EKUMI 1.0 · A Carruagem Zero' --notes "$notes"
+          gh release create v1.0.1 out/EKUMI-Setup.exe --latest --target $env:GITHUB_SHA --title 'EKUMI 1.0.1 · A Carruagem Zero' --notes "$notes"
           if ($LASTEXITCODE) {exit 1}
-          $published = gh release view v1.0.0 --json tagName,isDraft,isPrerelease,assets | ConvertFrom-Json
-          if ($LASTEXITCODE -or $published.isDraft -or $published.isPrerelease -or $published.tagName -ne 'v1.0.0' -or $published.assets.Count -ne 1 -or $published.assets[0].name -ne 'EKUMI-Setup.exe') {throw 'Expected official release with one installer'}
+          $published = gh release view v1.0.1 --json tagName,isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -or $published.isDraft -or $published.isPrerelease -or $published.tagName -ne 'v1.0.1' -or $published.assets.Count -ne 1 -or $published.assets[0].name -ne 'EKUMI-Setup.exe') {throw 'Expected official release with one installer'}
           $latest = gh api repos/danielcodemoz/ekumi/releases/latest --jq '.tag_name'
-          if ($LASTEXITCODE -or $latest -ne 'v1.0.0') {throw 'Unexpected latest release'}
-          Write-Output 'PASS v1.0.0 public, stable, latest, one installer'
-          curl.exe -fsSL --retry 4 --retry-all-errors 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0/EKUMI-Setup.exe' -o public.exe
+          if ($LASTEXITCODE -or $latest -ne 'v1.0.1') {throw 'Unexpected latest release'}
+          Write-Output 'PASS v1.0.1 public, stable, latest, one installer'
+          curl.exe -fsSL --retry 4 --retry-all-errors 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.1/EKUMI-Setup.exe' -o public.exe
           if ($LASTEXITCODE -or (Get-FileHash public.exe).Hash -ne $hash) {throw 'Public executable mismatch'}
           Write-Output "PUBLIC SHA256 $hash"
           Write-Output "PUBLIC BYTES $((Get-Item public.exe).Length)"

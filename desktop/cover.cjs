@@ -42,7 +42,7 @@ async function artwork(page, folder) {
     }
     c.drawImage(logo,36,32,262,80.45)
     c.font='bold 14px "Segoe UI",Arial';c.fillStyle=gold
-    c.fillText('1.0',310,108)
+    c.fillText('1.0.1',310,108)
     for(let i=0;i<3;i++)rect(38+12*i,445,7,7,[fire,gold,mint][i])
     c.font='bold 12px "Segoe UI",Arial';c.fillStyle=mint;c.fillText('DanielPro',82,453)
     c.fillStyle='#fff1d0';c.font='bold 13px "Segoe UI",Arial';c.textAlign='right'

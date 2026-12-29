@@ -16974,13 +16974,76 @@ const line=(name,v)=>'<div class="line"><strong>'+name+'</strong><div class="cho
 const key=k=>'<kbd>'+k+'</kbd> '
 const playLabel=()=>L('Começar a aventura','Start adventure')
 const lang=()=>btn('lang',en?'PT · <u>EN</u>':'<u>PT</u> · EN','language')
-function menu(){
- const any=slots.some(Boolean)
- return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
- (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
- btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v1.0 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+// Title art uses original-image coordinates. All animated nodes leave the DOM on play.
+const signs101={
+ continue:'M7 3h10q3 0 3 4v9q0 2-2 2H6q-2 0-2-2V7q0-4 3-4ZM4 11h16M7 14h1m8 0h1M8 18l-4 4m12-4 4 4M9 6h6',
+ new:'M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4ZM15 6v2m0 3v2m0 3v2M7 12h4m-2-2v4',
+ slots:'M3 7h18v13H3ZM8 7V4h8v3M7 7v13m10-13v13',
+ settings:'M9 3l1-1h4l1 3 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 3h-4l-1-3-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ credits:'M12 2l3.1 6.4L22 9.5l-5 5 1.2 7-6.2-3.4-6.2 3.4L7 14.5l-5-5 6.9-1.1Z'
 }
+function departure101(action,name,first=false){
+ const icon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+signs101[action]+'"/></svg>'
+ return btn(action,icon+'<span>'+name+'</span>',first?'lit':'')
+}
+const station101='<div aria-hidden="true" class="platform101"><div class="vista101">'+
+ '<div class="dial101"><i></i><i></i><i></i></div><div class="mist101"></div>'+
+ '<div class="express101"><svg viewBox="0 0 260 134" fill="none">'+
+ '<path fill="#2f313c" d="M10 27L56 17 256 82V104L55 130 4 120Z"/><path fill="#14504e" d="M9 22L55 18 256 82V100L55 120 4 111Z"/>'+
+ '<path fill="#ecb976" d="M8 31L54 26 256 84V97L54 102 7 94Z"/><path fill="#312239" d="M12 39L51 36 50 60H11Z"/>'+
+ '<path fill="#fa923b" d="M61 39L250 84V91L60 68Z"/><path stroke="#302839" stroke-width="5" d="M81 39V77M105 46V80M125 51V80M143 56V84M159 58V86M173 68V89M186 68V91M198 68V96M209 72V96M220 76V96M230 78V95"/>'+
+ '<path fill="#0f4647" d="M6 74H53V99H6Z"/><path stroke="#fdbc52" stroke-width="3" d="M4 103L53 112 248 99"/><g fill="#fff0a2"><circle cx="15" cy="86" r="5"/><circle cx="44" cy="86" r="5"/><circle cx="32" cy="27" r="5"/></g></svg></div>'+
+ '<i class="lamp101"></i><i class="dust101"></i></div></div>'
+function menu(){
+ const recent=lastSlot44()
+ const station=recent?region(slots[recent].area):'Entreáguas'
+ return station101+'<main class="board101"><div class="name101">'+logo+weave+
+ '<div>'+L('A Carruagem Zero','Carriage Zero')+'</div></div><div class="flaps101">'+
+ (recent?departure101('continue',L('Continuar','Continue'),true):'')+
+ departure101('new',L('Novo jogo','New game'),!recent)+
+ departure101('slots',L('Partidas','Saved games'))+departure101('settings',L('Definições','Settings'))+
+ departure101('credits',L('Créditos','Credits'))+'</div><div class="stop101">'+station+' &nbsp;·&nbsp; 05h17</div></main>'+
+ lang()+'<div class="where version101">v1.0.1</div>'
+}
+function album101(){
+ return '<div class="prints101" aria-hidden="true">'+['Beira','Maputo · CFM','Inhambane'].map(name=>'<figure><div></div>'+name+'</figure>').join('')+'</div>'
+}
+const tuner101='<div aria-hidden="true" class="tuner101"><i></i><div><b>RÁDIO MARÉ</b><span>88 · 92 · 96 · 100 · 104 · 108</span></div><i></i></div>'
+const island101='<div class="island101" aria-hidden="true"><span>EKUMI &nbsp; · &nbsp; 05h17</span><i></i></div>'
+// A single distant horn, only within the title screen after a user gesture.
+let platformSound101=null
+function hush101(){
+ if(!platformSound101)return
+ for(const source of platformSound101){source.stop();source.disconnect()}
+ platformSound101=null
+}
+function arrive101(){
+ if(mode!=='title'||!ctx||!ambience47||!ambientVol||!audible47()||platformSound101)return
+ platformSound101=[]
+ const now=ctx.currentTime
+ for(const hz of [291,368,437]){
+  const source=ctx.createOscillator(),g=ctx.createGain()
+  source.frequency.setValueAtTime(hz,now)
+  source.frequency.linearRampToValueAtTime(hz*.983,now+1.8)
+  g.gain.setValueAtTime(0,now)
+  g.gain.linearRampToValueAtTime(.016,now+.18)
+  g.gain.exponentialRampToValueAtTime(.0001,now+1.8)
+  source.connect(g).connect(ambience47);source.start(now);source.stop(now+1.82)
+  platformSound101.push(source)
+ }
+}
+addEventListener('blur',hush101)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush101()})
+addEventListener('keydown',e=>{
+ if(mode!=='title'||album49||e.altKey||e.ctrlKey||e.metaKey)return
+ if(!['ArrowDown','ArrowUp'].includes(e.key))return
+ e.preventDefault()
+ const rows=Array.from(ui.querySelectorAll('.board101 button'))
+ const pos=rows.indexOf(document.activeElement)
+ if(rows.length)rows[pos<0?0:(pos+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length].focus()
+ arrive101()
+})
+
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
 let createRot=.35
@@ -17029,6 +17092,7 @@ function options45(){
  line(L('Sensibilidade da câmara','Look sensitivity'),[L('Baixa','Low'),L('Normal','Normal'),L('Alta','High')].map((v,i)=>btn('rate45'+i,v,[.6,1,1.45][i]===lookRate45?'on':'')).join(''))
 }
 function show(next){
+ if(next!=='title')hush101()
  const sameMenu=mode==='settings'&&next==='settings'
  const oldScroll=sameMenu?document.querySelector('.panel')?.scrollTop:0
  const focusId=sameMenu?document.activeElement?.dataset?.act:''
@@ -17073,7 +17137,7 @@ function show(next){
  else if(next==='create'){
   rebuildHero(s)
   html=panel(L('Cria a tua personagem','Create your character'),
-   line(L('Nome','Name'),choices('nickname',['Mika','Nélia','Isac','Yasmin']))+
+   island101+line(L('Nome','Name'),choices('nickname',['Mika','Nélia','Isac','Yasmin']))+
    line(L('Modelo','Model'),choices('model',[L('Rapaz','Male'),L('Rapariga','Female')]))+
    line(L('Tom de pele','Skin tone'),colors('skin',skins))+
    line(L('Penteado','Hair'),choices('hair',[L('Curto','Short'),L('Puff','Puff'),L('Tranças','Braids'),L('Dois puffs','Twin puffs')]))+
@@ -17095,10 +17159,10 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 1.0 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=album101()+panel(L('Créditos','Credits'),'<h2>EKUMI · 1.0.1 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
-  if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
+  if(next==='settings')html+=panel(L('Definições','Settings'),tuner101+line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
   if(next==='pause')html+=panel(L('Pausa','Paused'),'<p>'+money()+' · '+Math.floor(s.seconds/60)+' min</p>'+btn('play',L('Continuar','Continue'),'full gold')+row(btn('save',L('Guardar','Save')),btn('export'+slot,L('Exportar','Export')))+row(btn('settings',L('Definições','Settings')),btn('reset',L('Voltar ao cais','Return to pier')))+btn('leave',L('Guardar e ir ao menu','Save and quit to menu'),'full'))
   if(next==='map')html+=panel(region(),mapView(),'center mapbox')
   if(next==='bag')html+=panel(L('Mochila','Bag'),row(btn('z-pack',L('Provisões','Supplies')),btn('w-craft',L('Fabricar','Craft')),btn('shop-closet',L('Roupa','Clothing')))+btn('l-equipment',L('Utensílios','Tools'),'full')+line(L('Saldo','Balance'),money())+(s.stalls65.some(f=>f.owned)?line(L('Caixas das lojas','Shop tills'),(till65(s,0)+till65(s,1))+' MT'):'')+line(L('Cestos de manga','Mango baskets'),s.cargo?'2':s.harvest===2?'1':'0')+(s.boats60||s.boards60>=0?line(L('Maré Viva','Maré Viva'),s.boats60+'/3 · '+prices60())+'<p class="mini">'+goal60()+'</p>':'')+line(L('Peixes vendidos','Fish sold'),s.catchCount)+line(L('Madeira recolhida','Timber collected'),s.beach)+line(L('Entregas concluídas','Deliveries completed'),s.jobs)+line(L('Peças disponíveis','Building pieces'),s.bought?6-s.parts:0)+(s.blue?'<p>'+L('Cor · Azul do Índico','Colour · Indian Ocean blue')+'</p>':'')+'<p>'+targetText()+'</p>'+btn('roam',s.roam?L('Mostrar missão','Track quest'):L('Explorar sem missão','Explore freely'),'full')+row(back(),btn('map',L('Ver no mapa','View map'),'gold')))
@@ -17112,7 +17176,9 @@ function show(next){
  if(next==='play'&&arrival46&&!building)html+=arrival46
  arrival46=''
  ui.classList.toggle('exchange57',!!conversation57())
+ ui.dataset.screen=next
  ui.innerHTML=html
+ if(next==='title')arrive101()
  if(sameMenu){
   const panel45=document.querySelector('.panel')
   if(panel45){
