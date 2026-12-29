@@ -1,8 +1,8 @@
-name: EKUMI Windows Setup
+name: EKUMI RC3 installer review
 on:
   push:
-    branches: [main, codex/ekumi-single-setup]
-    paths: ['desktop/ekumi.iss', '.github/workflows/ekumi-setup.yml']
+    branches: [codex/ekumi-rc3]
+    paths: ['desktop/ekumi.iss', 'desktop/cover.cjs', 'tests/installer.ps1', '.github/workflows/ekumi-setup.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 17
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,56 +32,17 @@ jobs:
             choco install innosetup -y --no-progress --version=6.4.3
             if ($LASTEXITCODE) {throw 'Inno Setup unavailable'}
           }
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if ($LASTEXITCODE) {exit 1}
+          node desktop/cover.cjs
+          if ($LASTEXITCODE) {exit 1}
           $script = Resolve-Path desktop/ekumi.iss
           [IO.File]::WriteAllText($script.Path,[IO.File]::ReadAllText($script.Path),[Text.UTF8Encoding]::new($true))
-          & $compiler /Qp desktop/ekumi.iss
+          & $compiler /Q desktop/ekumi.iss
           if ($LASTEXITCODE -or !(Test-Path out/EKUMI-Setup.exe)) {throw 'Setup compilation failed'}
-      - name: Install, launch silently, reinstall and uninstall on the disposable runner
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--mute-audio --enable-unsafe-swiftshader --use-angle=swiftshader --disable-background-networking'
-          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $env:RUNNER_TEMP 'ekumi-check'
-          $folder = "$env:LOCALAPPDATA\Programs\EKUMI"
-          $db = "$env:APPDATA\dev.danielpro.ekumi\ekumi.sqlite"
-          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'EKUMI.lnk'
-          $desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'EKUMI.lnk'
-          if ((Test-Path $folder) -or (Test-Path $db)) {throw 'Expected a clean runner'}
-          function Invoke-SetupCheck($exe, $lang) {
-            $proc = Start-Process -FilePath $exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LANG=$lang" -WindowStyle Hidden -PassThru -Wait
-            if ($proc.ExitCode -ne 0) {throw "Installer error $($proc.ExitCode)"}
-          }
-          Invoke-SetupCheck 'out/EKUMI-Setup.exe' 'pt'
-          if ((Get-FileHash "$folder\EKUMI.exe").Hash -ne (Get-FileHash package/EKUMI.exe).Hash) {throw 'Game mismatch'}
-          foreach ($path in @($link,$desktop,"$folder\THREE-LICENSE.txt")) {if (!(Test-Path $path)) {throw "Missing $path"}}
-          if (Test-Path "$folder\portatil.txt") {throw 'Unexpected portable mode'}
-          $game = Start-Process -FilePath "$folder\EKUMI.exe" -WorkingDirectory $folder -WindowStyle Hidden -PassThru
-          try {
-            for ($n=0;$n -lt 100 -and !(Test-Path $db);$n++) {Start-Sleep -Milliseconds 500}
-            Start-Sleep -Seconds 4
-            if ($game.HasExited -or !(Test-Path $db) -or (Get-Item $db).Length -lt 4096) {throw 'Game startup failed'}
-            Write-Output 'PASS installed RC2, shortcuts and profile'
-          } finally {
-            if (!$game.HasExited) { $game.Kill(); $game.WaitForExit() }
-          }
-          $hash = (Get-FileHash $db).Hash
-          Invoke-SetupCheck 'out/EKUMI-Setup.exe' 'en'
-          if ((Get-FileHash $db).Hash -ne $hash) {throw 'Profile changed'}
-          Invoke-SetupCheck "$folder\unins000.exe" 'en'
-          foreach ($path in @($link,$desktop,"$folder\EKUMI.exe")) {if (Test-Path $path) {throw "Unexpected $path"}}
-          if ((Get-FileHash $db).Hash -ne $hash) {throw 'Profile changed after uninstall'}
-          Write-Output 'PASS PT/EN reinstall and uninstall, profile intact'
-      - name: Release the tested installer and verify the public file
-        if: github.ref == 'refs/heads/main'
+      - name: Test the interactive installer in both languages
+        timeout-minutes: 4
         shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $hash = (Get-FileHash out/EKUMI-Setup.exe).Hash
-          $notes = "Instalador por utilizador, sem assinatura digital. Requer Windows x64 e WebView2. Se o WebView2 faltar, o instalador pede autorização para o instalar pela Internet. Para passar da edição portátil, exporta a partida e importa-a em Partidas." + [Environment]::NewLine + [Environment]::NewLine + "SHA-256  $hash"
-          gh release create v1.0.0-rc2-setup out/EKUMI-Setup.exe --prerelease --target $env:GITHUB_SHA --title 'EKUMI 1.0 RC2 · Instalador Windows x64' --notes "$notes"
-          if ($LASTEXITCODE) {exit 1}
-          curl.exe -fsSL --retry 4 --retry-all-errors 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2-setup/EKUMI-Setup.exe' -o public.exe
-          if ($LASTEXITCODE -or (Get-FileHash public.exe).Hash -ne $hash) {throw 'Public executable mismatch'}
-          Write-Output "PUBLIC SHA256 $hash"
-          Write-Output "PUBLIC BYTES $((Get-Item public.exe).Length)"
+          SHOW_WIZARD: '1'
+        run: ./tests/installer.ps1
