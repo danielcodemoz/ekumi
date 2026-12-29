@@ -51,13 +51,22 @@ try {
   } else {
     Invoke-GameButton 'Continuar|Continue'
   }
-  Start-Sleep -Seconds 2
   if ($Stage -eq 'resume') {
-    $null=$shell.AppActivate($game.Id)
-    [System.Windows.Forms.SendKeys]::SendWait('v')
-    Start-Sleep -Milliseconds 800
+    Invoke-GameButton 'V *1P'
+    Invoke-GameButton 'V *3P' -CheckOnly
+  } elseif ($Stage -eq 'reopen') {
+    Invoke-GameButton 'V *3P' -CheckOnly
   }
-  [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+  Invoke-GameButton '^Pausa$|^Pause  Invoke-GameButton 'Guardar e ir ao menu|Save and quit to menu'
+  Invoke-GameButton 'Continuar|Continue' -CheckOnly
+  Start-Sleep -Seconds 1
+} finally {
+  if (!$game.HasExited) {
+    $null=$game.CloseMainWindow()
+    if (!$game.WaitForExit(5000)) {$game.Kill(); $game.WaitForExit()}
+  }
+}
+
   Invoke-GameButton 'Guardar e ir ao menu|Save and quit to menu'
   Invoke-GameButton 'Continuar|Continue' -CheckOnly
   Start-Sleep -Seconds 1
