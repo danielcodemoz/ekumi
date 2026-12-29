@@ -210,7 +210,14 @@ function localRoutine(p,i,len,dt){
  if(!w||w.lane!==ways[i]){
   w=p.day={lane:ways[i],d:(i*3.63+.4)%len,dir:i%2?1:-1,rest:0,job,name:streetNames18[(i+game.area*5)%24]}
  }
+ if(w.friend80===undefined)w.friend80=streetNames18.indexOf(w.name)
  const working=job===shift
+ // Familiar neighbours wait briefly at the end of a route, away from traffic.
+ if(w.schedule80!==shift){
+  w.schedule80=shift
+  w.parcel80=shift===1&&job%2===1||shift===0&&job===0
+  w.home80=shift===3&&job!==3
+ }
  const pace=([1.02,1.31,.81,1.12][shift]+.05*(i%4))*(1+.26*Math.max(0,storm38.value-.37))
  if(mode==='play'&&dt){
   if(yield42(w,len,dt))return w
@@ -224,6 +231,11 @@ function localRoutine(p,i,len,dt){
    if(w.d===0||w.d===len){
     w.dir*=-1
     w.rest=storm38.value>.37?.55+.12*(i%4):working?1.12:shift===2?6+i%6:shift===3&&w.d===0?9+i%5:2.14+.34*(i%5)
+    if(storm38.value<=.37){
+     if(w.parcel80&&w.d===len)w.rest+=1.6
+     if(w.home80&&w.d===0)w.rest+=3
+     if(w.friend80>=0&&bond80(w.friend80)>=2)w.rest+=1.5
+    }
    }
   }
  }
@@ -238,5 +250,5 @@ function neighbourCard(p){
   L('Vou a caminho de casa. Ainda quero passar por ','On my way home. I still want to stop by ')+hallName()+'.'
  ]
  return panel(w.name+' · '+shiftText(),speech((w.met48?L('Que bom ver-te outra vez! ','Good to see you again! '):'')+(storm38.value>.37?L('Vou apressar o passo antes que a chuva aperte.','I’ll hurry before the rain gets heavier.'):words[shiftNow()]))+
- invitations70(p)+(w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
+ colleague80(p)+invitations70(p)+(w.met48?'':btn('rua-hello48',L('Cumprimentar','Say hello'),'full'))+'<p class="mini">'+(hasPrint()?L('Já tens o nosso postal!','You have our postcard!'):hallName()+' · '+quarters[a][2])+'</p>'+row(closeCard(),btn('hall-local',L('Mostrar no mapa','Show on map'),'gold')),'dialog')
 }

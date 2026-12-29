@@ -503,3 +503,12 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
 }
 
 @media(max-aspect-ratio:29/25){body:has(.flat75) #note{top:3dvh;bottom:auto;z-index:150;width:max-content;max-width:90vw}}
+
+.jobs80{--shade:#23515d;--pop:#ffce69;background:linear-gradient(150deg,#123f49,#091d2c);border:1px solid #aee9d055;border-bottom:4px solid var(--pop)}
+.jobs80 i{display:inline-block;width:.84em;height:.84em;transform:rotate(45deg);margin-right:.53em;box-shadow:0 0 0 1px #ffffff65;border-radius:.16em}
+.jobs80 .strip80{display:flex;gap:.34em;align-items:center;flex-wrap:wrap}
+.jobs80 .chip80{font-size:.86em;background:#ffffff10;white-space:nowrap;border:1px solid #ffffff24;padding:.46em .6em;border-radius:.4em}
+.jobs80 .ok80{background:#37a49155}
+.jobs80 strong{flex:2;text-align:center;font-size:.89em}
+.jobs80 .pair75 button{padding-left:.44em;padding-right:.44em}
+@media(max-aspect-ratio:29/25){.jobs80{max-height:52dvh}.jobs80 h2{font-size:1.42em}.jobs80 .state75{margin:.38em 0}.jobs80 p{font-size:.91em}}

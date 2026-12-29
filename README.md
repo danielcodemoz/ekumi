@@ -1,6 +1,28 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.75 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.80 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.80 · Ofícios do bairro
+
+Em **O → Ofícios do bairro** (ou **Lojas** no ecrã táctil), escolhe um posto de trabalho. A deslocação até à bancada é temporária. Ao saíres, voltas à zona onde estavas. Podes trabalhar a solo desde o início.
+
+| Posto | Pedidos | Remuneração por turno |
+| --- | --- | ---: |
+| Mercado da Baixa · Maputo | Junta as frutas pedidas em qualquer ordem. | 18 MT |
+| Cais de carga · Beira | Segue a ordem dos volumes na guia. | 23 MT |
+| Casa da Capulana · Pemba | Repete duas vezes o motivo de três cores. | 28 MT |
+
+Prepara três pedidos para receber o pagamento. Selecciona as peças pelos botões ou com **1**, **2** e **3**. Usa **Backspace** para desfazer e **Enter** para entregar. **Esc** permite abandonar o turno sem pagamento ou continuar. Pedidos incompletos não são guardados. Os valores são em moeda da partida.
+
+### Amizades e horários
+
+Cumprimenta um morador na rua. Na conversa seguinte, escolhe **Trabalhar em conjunto** para abrir o posto associado à pessoa. Também podes escolher um colega com as setas do painel de trabalho. Alguém que esteja de visita fica indisponível até te despedires ou terminar o arrendamento.
+
+Cada turno em conjunto vale um ponto de amizade. A primeira merenda partilhada em casa vale mais um. Com dois pontos, os turnos seguintes com essa pessoa rendem mais 5 MT. Aos três pontos, tornam-se amigos próximos. Podes consultar o nível durante a conversa e na visita.
+
+Os moradores fazem pausas nas rotas para descarregar volumes, regressar a casa e cumprimentar amigos. As fachadas das lojas variam entre prédios com platibandas, palas e protecções solares. O motor pode excluir da renderização os prédios que ficam fora do campo de visão. A galeria inclui os três novos postos.
+
+As partidas antigas mantêm os contactos e o saldo. A contagem dos turnos e das merendas começa nesta versão.
 
 ## 0.75 · Casas com vista
 

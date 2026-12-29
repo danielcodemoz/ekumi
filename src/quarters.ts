@@ -55,6 +55,7 @@ function dressStreets(){
  function tile(u,v,w,d,y,col,hex){const [x,z]=local(u,v);ground(x,z,north?w:d,north?d:w,y,col,hex)}
  function solid(x,z,w,d){streetWalls.push([x,z,w,d]);streetMap.push([x,z,w,d,'#ba6545'])}
  function shop(u,v,w,d,i,levels,face){
+  const start80=batch.length
   const [x,z]=local(u,v)
   const front=face,rx=cos(front),rz=-sin(front),tone=tiles[(a+i)%6]
   function part(xx,y,zz,ww,h,dd,c){b(x+xx*rx-zz*rz,y,z+zz*rx+xx*rz,ww,h,dd,c,front)}
@@ -85,13 +86,36 @@ function dressStreets(){
   }
   part(0,1.15,d/2+.18,1.35,2.3,.13,0x704334)
   part(.45,1.17,d/2+.28,.1,.22,.09,gold)
+  // Vary the street profile without adding new material passes.
+  const style=(i+a)%3
+  if(style===0){
+   part(0,h+.46,.04,w*.78,.26,d*.78,cream)
+   part(0,h+.87,d*.37,w*.42,.71,.48,tone)
+   part(0,h+1.27,d*.37,w*.47,.12,.61,cream)
+   for(let k=-1;k<2;k++)part(k*w*.114,h+.87,d*.37+.255,w*.061,.47,.045,ink)
+  }else if(style===1){
+   for(let k of [-1,1])part(k*w*.43,h*.5,d*.5+.11,.29,h+.34,.35,tone)
+   part(0,h+.55,0,w*1.05,.14,d*1.12,cream)
+   for(let k=-2;k<=2;k++)part(k*w*.2,h+.42,d*.47,.097,.23,.26,ink)
+  }else{
+   for(let k of [-1,1])for(let j=0;j<4;j++)part(k*w*(.23+.056*j),1.71,d*.5+.38,.082,1.49,.088,cream)
+  }
   for(let k=-4;k<=4;k++){
-   part(k*w*.103,2.55,d/2+.62,w*.104,.13,1.32,k%2?tone:cream)
-   part(k*w*.103,2.44,d/2+1.2,w*.104,.22,.09,k%2?tone:cream)
+   const shade=style===1?ink:k%2?tone:cream
+   part(k*w*.103,2.55,d/2+.62,w*.104,.13,1.32,shade)
+   part(k*w*.103,2.43,d/2+1.2,w*.104,style===2&&k%2?.38:.22,.09,style===1?gold:shade)
   }
   dressFront(part,a,w,h,d,tone)
   facade43(part,a,w,d,h,levels,i,tone)
   register43(x,z,front,w,d,levels,i)
+  if(a>=5){
+   // Give each frontage a tight frustum bound instead of drawing the whole district.
+   const groundBatch=batch
+   batch=groundBatch.splice(start80)
+   const mesh=flush(streetShell)
+   mesh.computeBoundingSphere()
+   batch=groundBatch
+  }
   const wsign=Math.min(4.36,w*.84)
   streetLabel(x-rz*(d/2+.17),3.11,z+rx*(d/2+.17),wsign,()=>businessNames()[i],front)
   entrances.push([x-rz*(d/2+1.1),z+rx*(d/2+1.1),i])
@@ -285,7 +309,7 @@ function footTraffic(dt){
   routine.at46=g.seconds
   const clock=performance.now()*.001+i
   p.pose(routine.step46,routine.mix46,0,0,clock,flinch&&p===rebuff?3:near?1:0,talking)
-  p.package.visible=shiftNow()===1&&job%2===1||shiftNow()===0&&job===0
+  p.package.visible=!!routine.parcel80&&!(rest&&d===len)
   if(p.package.visible){
    for(let n=0;n<2;n++){p.arms[n].rotation.x=-.56;p.elbows[n].rotation.x=-.98;p.arms[n].rotation.z=n?.13:-.13}
   }else if(storm38.value>.37&&!talking&&dist<9&&!routine.caution){
@@ -293,7 +317,7 @@ function footTraffic(dt){
    p.head.rotation.x+=.24*wet;p.body.rotation.x+=.08*wet
    p.arms[0].rotation.x-=1.18*wet;p.elbows[0].rotation.x-=1.27*wet
    p.arms[0].rotation.z-=.3*wet
-  }else if(near||talking){
+  }else if(near||talking||dist<4.2&&routine.friend80>=0&&bond80(routine.friend80)>=2&&!riding){
    p.arms[1].rotation.z=.46+.14*sin(clock*5)
    p.elbows[1].rotation.x=-1.19-.16*cos(clock*3.4)
   }else if(rest&&shiftNow()===2){p.arms[0].rotation.x=-1.26;p.head.rotation.x=.19+.12*sin(t*2)}
