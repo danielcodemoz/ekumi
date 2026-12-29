@@ -1,0 +1,60 @@
+param([ValidateSet('create','resume','reopen')][string]$Stage)
+$ErrorActionPreference='Stop'
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {throw 'Requires disposable Windows VM'}
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--mute-audio --disable-background-networking --enable-unsafe-swiftshader --use-angle=swiftshader --force-renderer-accessibility'
+$env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP ('ekumi-web-'+$Stage)
+$folder=Join-Path $env:LOCALAPPDATA 'Programs\EKUMI'
+$game=Start-Process -FilePath (Join-Path $folder 'EKUMI.exe') -WorkingDirectory $folder -PassThru -WindowStyle Hidden
+try {
+  for ($n=0;$n -lt 100;$n++){
+    $game.Refresh()
+    if ($game.HasExited) {throw 'Game stopped'}
+    if ($game.MainWindowHandle -ne [IntPtr]::Zero) {break}
+    Start-Sleep -Milliseconds 300
+  }
+  $root=[Windows.Automation.AutomationElement]::FromHandle($game.MainWindowHandle)
+  $button=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
+  function Invoke-GameButton([string]$Label,[switch]$CheckOnly) {
+    $deadline=[DateTime]::UtcNow.AddSeconds(30)
+    do {
+      $controls=$root.FindAll([Windows.Automation.TreeScope]::Descendants,$button)
+      foreach ($control in $controls) {
+        if ($control.Current.Name -match $Label) {
+          if (!$CheckOnly) {
+            $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Milliseconds 600
+          }
+          Write-Output "PASS game button $Label"
+          return
+        }
+      }
+      Start-Sleep -Milliseconds 350
+    } while ([DateTime]::UtcNow -lt $deadline)
+    Write-Output ('Game controls '+(($controls | ForEach-Object {$_.Current.Name} | Select-Object -First 16) -join ', '))
+    throw "Missing $Label"
+  }
+  if ($Stage -eq 'create') {
+    Invoke-GameButton 'Novo jogo|New game'
+    Invoke-GameButton 'Rapariga|Female'
+    Invoke-GameButton 'Come.ar a aventura|Start adventure'
+    Invoke-GameButton 'Investigar|Investigate'
+  } else {
+    Invoke-GameButton 'Continuar|Continue'
+  }
+  Start-Sleep -Seconds 2
+  if ($Stage -eq 'resume') {
+    $root.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('v')
+    Start-Sleep -Milliseconds 800
+  }
+  [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+  Invoke-GameButton 'Guardar e ir ao menu|Save and quit to menu'
+  Invoke-GameButton 'Continuar|Continue' -CheckOnly
+  Start-Sleep -Seconds 1
+} finally {
+  if (!$game.HasExited) {
+    $null=$game.CloseMainWindow()
+    if (!$game.WaitForExit(5000)) {$game.Kill(); $game.WaitForExit()}
+  }
+}

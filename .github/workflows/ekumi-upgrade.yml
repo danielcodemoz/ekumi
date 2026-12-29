@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/ekumi-preflight]
-    paths: ['tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
+    paths: ['tests/installed-ui.ps1', 'tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
 permissions:
   contents: read
 jobs:
@@ -17,8 +17,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.1'
-      - name: Check a real offline game through both installed releases
-        run: |
-          npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund playwright-core@1.56.1
-          if ($LASTEXITCODE) {exit 1}
-          node tests/installed-upgrade.cjs
+      - name: Create and resume a game via the Windows accessibility controls
+        run: node tests/installed-upgrade.cjs
