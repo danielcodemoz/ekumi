@@ -57,16 +57,7 @@ try {
   } elseif ($Stage -eq 'reopen') {
     Invoke-GameButton 'V *3P' -CheckOnly
   }
-  Invoke-GameButton '^Pausa$|^Pause  Invoke-GameButton 'Guardar e ir ao menu|Save and quit to menu'
-  Invoke-GameButton 'Continuar|Continue' -CheckOnly
-  Start-Sleep -Seconds 1
-} finally {
-  if (!$game.HasExited) {
-    $null=$game.CloseMainWindow()
-    if (!$game.WaitForExit(5000)) {$game.Kill(); $game.WaitForExit()}
-  }
-}
-
+  Invoke-GameButton '^(Pausa|Pause)$'
   Invoke-GameButton 'Guardar e ir ao menu|Save and quit to menu'
   Invoke-GameButton 'Continuar|Continue' -CheckOnly
   Start-Sleep -Seconds 1
