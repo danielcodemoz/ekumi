@@ -52,6 +52,38 @@ const scenarios=async()=>{
  assert(ctx&&ambience47&&rainGain47);assert.equal(workerJobs,1)
  assert.equal(songs47.length,2);assert.notDeepEqual(Array.from(songs47[0].getChannelData(0).slice(0,500)),Array.from(songs47[1].getChannelData(0).slice(0,500)))
  console.log('PASS worker, ten finite audio channels, two original tunes')
+ // Check the actual sound functions against offline Web Audio and TTS doubles.
+ for(const kind of ['hammer','in','out']){
+  for(let take=0;take<3;take++){
+   const clip=contactClipRC3(kind,take),y=clip.getChannelData(0)
+   assert.equal(contactClipRC3(kind,take),clip)
+   assert(y[0]===0);assert(Math.abs(y.at(-1))<1e-5)
+   let peak=0,energy=0
+   for(const value of y){assert(Number.isFinite(value));peak=Math.max(peak,Math.abs(value));energy+=value**2}
+   assert(peak<.7&&energy>0)
+  }
+ }
+ hammer();splashRC3(true);splashRC3(false)
+ assert.equal(contactBankRC3.size,9)
+ const savedMode=mode,savedGame=game,originalNearest=nearest,oldVolume=effectsVol
+ const spoken=[]
+ window.speechSynthesis={getVoices:()=>[{lang:'pt-PT',localService:true}],speak:item=>spoken.push(item),cancel:noop}
+ window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+ mode='mpArchive';game={...savedGame,reports:22,reel:1};nearest=()=>2
+ effectsVol=0;archiveAction('listen');assert.equal(spoken.length,0)
+ effectsVol=.24;archiveAction('listen');archiveAction('listen')
+ assert.equal(spoken.length,2);assert.equal(spoken[1].volume,.24)
+ spoken[0].onend();assert.equal(archiveReading,spoken[1])
+ audioFocusRC3(false)
+ for(const node of [score,ambience47,radio47,effects])assert.equal(node.gain.value,0)
+ assert(!archiveReading)
+ archiveAction('listen');assert.equal(spoken.length,2)
+ const serial=contactTakeRC3
+ hammer();splashRC3(true);assert.equal(contactTakeRC3,serial)
+ mode=savedMode;game=savedGame;nearest=originalNearest;effectsVol=oldVolume
+ delete window.speechSynthesis;delete window.SpeechSynthesisUtterance
+ audioFocusRC3(true);assert.equal(effects.gain.value,effectsVol)
+ console.log('PASS RC3 contact buffers, narration volume, delayed callbacks, focus and mute')
  travel(0);setMix();assert(water.gain.value>0)
  travel(4);setMix();assert.equal(water.gain.value,0)
  passingSound({x:game.x+3,z:game.z,speed:2},3)

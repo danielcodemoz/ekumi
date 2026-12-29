@@ -1097,7 +1097,7 @@ function say40(text,volume=.56,street=false){
  volume*=street?ambientVol:effectsVol
  if(!volume)return false
  const synth=window.speechSynthesis
- if(!synth||!sound||document.hidden||!window.SpeechSynthesisUtterance)return false
+ if(!synth||!audible47()||!window.SpeechSynthesisUtterance)return false
  const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(en?'en':'pt'))
  if(!voice)return false
  stopVoice40()
@@ -2772,7 +2772,7 @@ function renderMusic(){
  return {L,R,sr}
 }
 let ctx,score,water,effects,musicVol=.56,ambientVol=.66,effectsVol=.77,footTimer=0
-try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(a&&a.length===3&&a.every(n=>n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
+try{const a=JSON.parse(localStorage.getItem('ekumi.levels')||'null');if(Array.isArray(a)&&a.length===3&&a.every(n=>Number.isFinite(n)&&n>=0&&n<=1))[musicVol,ambientVol,effectsVol]=a}catch{}
 // Build the score and all long buffers off the animation thread when possible.
 // Only float arrays cross the worker boundary. No external audio is fetched.
 function renderLayers47(){
@@ -2789,17 +2789,24 @@ function renderLayers47(){
    a[i]=((low-deep)*(.059+.164*w)+deep*.36+n*.01*w)*Math.min(1,i/6000,(len-i)/6000)
   }
   const r=rain[side]
-  let air=0,rumble=0
+  let air=0,rumble=0,roof=0
   for(let i=0;i<r.length;i++){
    const n=rnd()*2-1
-   air+=.49*(n-air);rumble+=.026*(air-rumble)
-   r[i]=(.102*air+.062*rumble+.019*n)*Math.min(1,i/320,(r.length-i)/320)
+   air+=.37*(n-air);rumble+=.026*(air-rumble);roof+=.091*(air-roof)
+   const swell=.97+.066*Math.sin(2*Math.PI*i/r.length*2+side*.48)
+   r[i]=(.095*air+.082*rumble+.009*n+.057*roof)*swell
   }
   // Scattered drops on sheet metal.
-  for(let j=0;j<117;j++){
-   const start=Math.floor(rnd()*(r.length-1320)),pitch=.19+rnd()*.41,amp=.034+rnd()*.043
-   for(let k=0;k<1280;k++)r[start+k]+=amp*Math.sin(k*pitch)*Math.exp(-k/176)*Math.min(k/18,1)
+  for(let j=0;j<146;j++){
+   const start=Math.floor(rnd()*(r.length-1320)),pitch=.109+rnd()*.48,amp=.022+rnd()*.04
+   for(let k=0;k<1280;k++)r[start+k]+=amp*Math.sin(k*pitch*(1+k*.0001))*Math.exp(-k/148)*Math.min(k/21,1)
   }
+  // Overlap the tail into the start, avoiding a rhythmic dip every five seconds.
+  for(let k=0;k<600;k++){
+   const u=k/600
+   r[k]=r[k]*Math.sqrt(u)+r[r.length-600+k]*Math.sqrt(1-u)
+  }
+  rain[side]=r.slice(0,-600)
  }
  return {sr,sea,rain}
 }
@@ -2857,6 +2864,12 @@ let ambience47,rainGain47,rainEQ47,radio47,songs47=[],tuned47=0,playing47=null
 function inRoom47(){
  return !!streetRoom&&['arcade','retail','exhibit','postcard','radio47','board47'].includes(mode)
 }
+let focusedRC3=true
+function audible47(){return sound&&focusedRC3&&!document.hidden}
+function audioFocusRC3(focus){
+ focusedRC3=focus
+ setMix()
+}
 function gain47(node,value,fade=.18){
  if(!node||node.mix47===value)return
  node.mix47=value;node.gain.setTargetAtTime(value,ctx.currentTime,fade)
@@ -2886,7 +2899,7 @@ function streetMix47(){
  if(!ctx||!ambience47)return
  const room=inRoom47(),street=mode==='play',outside=street||mode==='sailing'||mode==='passage'||mode==='ckDrive'
  const night=sky.material.uniforms.night.value,wet=storm38.value
- const enabled=sound&&!document.hidden
+ const enabled=audible47()
  const crowd=room?(shopId===12?.07:[3,4,5].includes(shopId)?.37:.14):street&&!submerged?crowdDistance47():0
  const tune=room&&shopId!==12&&enabled&&musicVol>0?tuned47:0
  selectSong47(tune)
@@ -2905,10 +2918,21 @@ function crowdDistance47(){
  return .68*clamp(1-d/13,0,1)
 }
 function setMix(){
- const audible=sound&&!document.hidden
+ const audible=audible47()
  if(mode!=='play'||!audible){muteStreet();hushRide()}
  if(!audible){stopVoice40();if(typeof stopArchive==='function')stopArchive()}
  if(!ctx)return
+ if(!audible){
+  // A hidden window must be silent immediately, including a radio fade in progress.
+  for(const node of [score,effects,ambience47,radio47]){
+   if(!node)continue
+   node.gain.cancelScheduledValues?.(ctx.currentTime)
+   node.gain.setValueAtTime(0,ctx.currentTime)
+   node.mix47=0
+  }
+  selectSong47(0)
+  return
+ }
  const room=inRoom47(),music=mode==='title'||mode==='create'?.69:room?(shopId!==12&&tuned47?0:.14):mode==='pause'?.09:mode==='play'?.39:.21
  gain47(score,audible?musicVol*music:0,.1)
  gain47(effects,audible?effectsVol:0,.05)
@@ -2916,8 +2940,8 @@ function setMix(){
  streetMix47()
 }
 function initSound(){
- if(ctx){if(sound&&!document.hidden&&ctx.state==='suspended')ctx.resume().catch(()=>{});return}
- if(!sound)return
+ if(ctx){if(audible47()&&ctx.state==='suspended')ctx.resume().catch(()=>{});return}
+ if(!audible47())return
  try{
   ctx=new AudioContext();loadFootsteps()
   const gain=(parent=ctx.destination)=>{const g=ctx.createGain();g.gain.value=0;g.connect(parent);return g}
@@ -2928,14 +2952,14 @@ function initSound(){
  }catch{ctx?.close?.();ctx=null}
 }
 function noiseHit(dur,level,hz){
- if(!ctx||!effects||!sound)return
+ if(!ctx||!effects||!audible47())return
  const data=ctx.createBuffer(1,Math.floor(ctx.sampleRate*dur),ctx.sampleRate),p=data.getChannelData(0)
  for(let j=0;j<p.length;j++)p[j]=(Math.random()-.5)*2*Math.pow(1-j/p.length,3)*Math.min(1,j/72)
  let s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain()
  f.type='lowpass';f.frequency.value=hz;g.gain.value=level;s.buffer=data;s.connect(f).connect(g).connect(effects);s.start()
 }
 function tone(hz,duration,vol,delay=0,bend=1,out=effects){
- if(!ctx||!effects||!sound)return
+ if(!ctx||!effects||!audible47())return
  let osc=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime+delay
  osc.frequency.setValueAtTime(hz,now);osc.frequency.exponentialRampToValueAtTime(hz*bend,now+duration)
  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(vol,now+.006);g.gain.exponentialRampToValueAtTime(.0001,now+duration)
@@ -3003,7 +3027,7 @@ function footClip(floor,take){
 const previousTake=[-1,-1]
 let footSide=0
 function stepSound(x,z,landing=false,inside=false){
- if(!ctx||!sound||!effects||document.hidden||!effectsVol||(inside?mode!=='arcade':mode!=='play')||riding)return
+ if(!ctx||!audible47()||!effects||!effectsVol||(inside?mode!=='arcade':mode!=='play')||riding)return
  const floor=inside?(shopId===12?'stone':'wood'):surface(x,z),side=footSide
  const take=(previousTake[side]+1+Math.floor(Math.random()*2))%3
  previousTake[side]=take;footSide=1-side
@@ -3017,8 +3041,67 @@ function stepSound(x,z,landing=false,inside=false){
  }else src.connect(gain).connect(effects)
  src.start()
 }
-function hammer(){noiseHit(.145,.21,1800);tone(183,.2,.158,0,.65);tone(470,.135,.05,.042,.73)}
+// Short mono effects are cached per variant. No per-frame synthesis or network calls.
+const contactBankRC3=new Map()
+function contactClipRC3(kind,take){
+ const key=kind+take
+ if(contactBankRC3.has(key))return contactBankRC3.get(key)
+ const sr=24000,hit=kind==='hammer',enter=kind==='in'
+ const b=ctx.createBuffer(1,Math.floor(sr*(hit?.39:enter?.74:.53)),sr),y=b.getChannelData(0)
+ let seed=1031+take*417+(hit?1:enter?2:3)
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const pitch=1+(take-1)*.038
+ if(hit){
+  // A hard contact followed by the body of the wood, the head and a light rebound.
+  const modes=[[142,.104,26],[303,.076,35],[513,.068,43],[913,.039,37],[2371,.035,15],[3427,.017,19]]
+  for(const [hz,amp,damping] of modes){
+   const step=2*Math.PI*hz*pitch/sr
+   for(let i=0;i<y.length;i++)y[i]+=amp*Math.sin(i*step)*Math.exp(-damping*i/sr)
+  }
+  let wood=0
+  for(let i=0;i<2200;i++){
+   const n=rnd()*2-1
+   wood+=.39*(n-wood)
+   const strike=.31*wood*Math.exp(-i/269)+.112*(n-wood)*Math.exp(-i/78)
+   y[i]+=strike;y[i+661]+=.105*strike;y[i+1267]+=.13*strike
+  }
+ }else{
+  // The water is displaced first. Smaller impacts and bubbles follow at different depths.
+  let body=0,mid=0,foam=0
+  for(let i=0;i<y.length;i++){
+   const t=i/sr,n=rnd()*2-1
+   mid+=.45*(n-mid);body+=.106*(mid-body);foam+=.034*(body-foam)
+   const swell=(1-Math.exp(-114*t))*Math.exp(-(enter?8:12)*t)
+   const spray=Math.max(0,t-.07)
+   y[i]=(.68*body+.31*foam)*swell+.19*(mid-body)*spray*20*Math.exp(-10*spray)
+  }
+  for(let j=0;j<(enter?43:26);j++){
+   const delay=rnd()**2*(enter?.58:.39),k=Math.floor(delay*sr)
+   const hz=(165+rnd()**2*1730)*pitch*(enter?1:1.32),amp=(.016+.046*rnd())*(1-delay)
+   const decay=38+hz*.043
+   for(let i=0;i<Math.min(2800,y.length-k);i++){
+    const t=i/sr
+    y[i+k]+=amp*(1-Math.exp(-1250*t))*Math.exp(-t*decay)*Math.sin(2*Math.PI*hz*t*(1+t*4.7))
+   }
+  }
+ }
+ for(let i=0;i<y.length;i++)y[i]*=(hit?1:.72)*Math.min(1,i/15,(y.length-1-i)/480)
+ contactBankRC3.set(key,b)
+ return b
+}
+let contactTakeRC3=0
+function contactRC3(kind){
+ if(!ctx||!effects||!audible47()||!effectsVol)return
+ const s=ctx.createBufferSource()
+ s.buffer=contactClipRC3(kind,contactTakeRC3++%3)
+ s.playbackRate.value=.977+.046*Math.random()
+ s.connect(effects);s.onended=()=>s.disconnect();s.start()
+}
+function hammer(){contactRC3('hammer')}
+function splashRC3(enter){contactRC3(enter?'in':'out')}
 document.addEventListener('visibilitychange',setMix)
+addEventListener('blur',()=>audioFocusRC3(false))
+addEventListener('focus',()=>audioFocusRC3(true))
 addEventListener('pointerdown',initSound)
 addEventListener('keydown',initSound)
 
@@ -3027,29 +3110,38 @@ addEventListener('keydown',initSound)
 let voices,lastAmbience=0
 function crowd47(){
  const rate=16000,len=rate*15,l=new Float32Array(len),r=new Float32Array(len)
- for(let j=0;j<9;j++){
-  const tone=95+Math.random()*132,side=Math.random()*.68+.16
-  let start=Math.random()
-  while(start<14.6){
-   const dur=.094+Math.random()*.23,base=tone*(.82+.32*Math.random())
-   const f1=[350,520,690,420,600][Math.floor(Math.random()*5)],f2=900+Math.random()*830
-   const slope=Math.random()*.26-.13
-   for(let n=1;n<=13;n++){
-    let f=base*n,a=.021*(.55/n+Math.exp(-(((f-f1)/115)**2))+.41*Math.exp(-(((f-f2)/210)**2)))/Math.sqrt(n)
-    if(a<.0008)continue
-    for(let k=0;k<dur*rate;k++){
-     const t=k/rate,u=t/dur,i=Math.floor(start*rate)+k
-     const v=a*Math.sin(2*Math.PI*f*t*(1+slope*u))*Math.sin(Math.PI*u)
-     l[i]+=v*side;r[i]+=v*(1-side)
-    }
+ // Unintelligible conversation. Each group has its own rhythm and distance.
+ let seed=479
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const tau=2*Math.PI/rate
+ for(let j=0;j<18;j++){
+  const fundamental=91+rnd()*130,pan=.14+rnd()*.72
+  const level=(.014+.0098*rnd())*(j<4?1:.78)
+  let start=rnd()*.84
+  while(start<15){
+   const dur=.065+rnd()*.19,n=Math.round(dur*rate),first=Math.floor(start*rate)
+   const hz=fundamental*(.88+.27*rnd()),inflection=(rnd()-.58)*.24
+   const vowel=335+480*rnd(),high=920+1060*rnd(),strength=level*(.34+.66*rnd())
+   const breath=rnd()<.28
+   let phase=0,air=0,deep=0
+   for(let i=0;i<n;i++){
+    const u=i/n,k=(first+i)%len,noise=rnd()*2-1
+    air+=.57*(noise-air);deep+=.17*(air-deep)
+    phase+=tau*hz*(1+inflection*u+.045*noise)
+    const throat=phase/(2*Math.PI)%1
+    const colour=Math.sin(throat*2*Math.PI*vowel/hz)+.43*Math.sin(throat*2*Math.PI*high/hz)
+    const envelope=Math.min(1,u*6,(1-u)*4)
+    const voice=.47*Math.sin(phase)+colour*(1-throat)**2
+    const out=strength*envelope*((breath?.19:1.42)*voice+(breath?1.96:.69)*(air-deep)+1.18*deep)
+    l[k]+=out*(1-pan);r[k]+=out*pan
    }
-   start+=dur+.01+(Math.random()<.24?Math.random()*1.24:0)
+   start+=dur+.008+rnd()*.035+(rnd()<.32?.14+rnd()*1.4:0)
   }
  }
  return [l,r]
 }
 function streetCue47(){
- if(!ctx||!ambience47||!sound||document.hidden||!ambientVol||mode!=='play'||submerged||storm38.value>.7)return
+ if(!ctx||!ambience47||!audible47()||!ambientVol||mode!=='play'||submerged||storm38.value>.7)return
  const a=game.area,night=sky.material.uniforms.night.value>.53
  const call=(freq,sec,amp,delay,bend)=>tone(freq,sec,amp,delay,bend,ambience47)
  if(night){
@@ -9229,7 +9321,7 @@ function stepAllowed(x,z){
 function waterPose(dt){
  const g=game,wet=swimming(),t=g.seconds
  if(wet!==wasWet){
-  noiseHit(.48,.17,wet?1320:1980)
+  splashRC3(wet)
   if(!wet&&submerged)setDiving(false)
   wasWet=wet;strokeClock=0
  }
@@ -9314,7 +9406,7 @@ function beginMotor(id){
  rideMix={bus,sources,main,road,id,prev:0}
 }
 function vehicleAudio(dt,speed){
- if(!ctx||!effects||!sound||!riding||document.hidden||motor&&(!game.fuel||!game.condition))return hushRide()
+ if(!ctx||!effects||!audible47()||!effectsVol||!riding||motor&&(!game.fuel||!game.condition))return hushRide()
  const id=motor||1
  if(rideMix&&rideMix.id!==id)hushRide()
  if(!rideMix)beginMotor(id)
@@ -9756,7 +9848,7 @@ function mustYield(v,x,z,extra=0){
 let roadAudio=null
 function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
- if(!sound||!ambientVol||!ctx||!ambience47||!v||submerged||document.hidden||mode!=='play'||range>17)return muteStreet()
+ if(!audible47()||!ambientVol||!ctx||!ambience47||!v||submerged||mode!=='play'||range>17)return muteStreet()
  if(!roadAudio){
   const bus=ctx.createGain(),src=ctx.createBufferSource(),pan=ctx.createStereoPanner?.()||ctx.createGain(),buf=ctx.createBuffer(1,24000,24000)
   bus.gain.value=0
@@ -13837,7 +13929,7 @@ function archivePage(){
   if(g.archive===7)body+='<b>'+L('O que falta na emissão?','What is missing from the broadcast?')+'</b>'+go('all',L('A hora da primeira partida','First departure time'))+go('bank',L('O pedido da segunda margem','The request from the other bank'),true)
  }else if(g.reel<4){
   body=box('<b>'+L('Segunda margem','Other bank')+' · '+g.reel+' / 3</b>«'+archiveLines()[g.reel-1]+'»')
-  if(sound&&window.speechSynthesis&&window.SpeechSynthesisUtterance)body+=go('listen',L('Ouvir leitura','Listen to narration'))
+  if(effectsVol>0&&audible47()&&window.speechSynthesis&&window.SpeechSynthesisUtterance)body+=go('listen',L('Ouvir leitura','Listen to narration'))
   body+=go('next',g.reel===3?L('Ouvir a Elisa','Ask Elisa'):L('Continuar','Continue'),true)+go('pause',L('Pausar e guardar','Pause and save'))
  }else if(!g.voiceChoice){
   body=box(L('Elisa · «Foi a Rosa quem cortou o último pedido. Quando o combustível acabou, a rede falhou. A família pediu para escolher as palavras.»','Elisa · “Rosa cut the final request. The network failed when fuel ran out. The family wants to choose the words.”'))
@@ -13848,9 +13940,9 @@ function archivePage(){
  }
  return panel(L('M31 · Arquivo sonoro','M31 · Sound archive'),body+row(closeCard()))
 }
-let archiveReading=false
+let archiveReading=null
 function stopArchive(){
- if(archiveReading){window.speechSynthesis.cancel();archiveReading=false}
+ if(archiveReading){archiveReading=null;window.speechSynthesis.cancel()}
 }
 function archiveAction(a){
  const g=game
@@ -13864,12 +13956,14 @@ function archiveAction(a){
   else return
  }else if(g.reel<4){
   if(a==='pause')return keep()
-  if(a==='listen'&&sound&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  if(a==='listen'&&effectsVol>0&&audible47()&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
    const line=new window.SpeechSynthesisUtterance(archiveLines()[g.reel-1])
    line.lang=en?'en-GB':'pt-PT';line.rate=.93
    const voice=window.speechSynthesis.getVoices().find(v=>v.localService&&v.lang.startsWith(en?'en':'pt'))
    if(!voice)return note(L('A leitura requer uma voz local neste idioma.','Narration requires a local voice in this language.'))
-   line.voice=voice;archiveReading=true;line.onend=()=>archiveReading=false;window.speechSynthesis.speak(line);return
+   line.voice=voice;line.volume=effectsVol;archiveReading=line
+   line.onend=line.onerror=()=>{if(archiveReading===line)archiveReading=null}
+   window.speechSynthesis.speak(line);return
   }
   if(a!=='next')return
   g.reel++
