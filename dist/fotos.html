@@ -1,58 +1,33 @@
-<!doctype html><html lang="pt-MZ"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EKUMI · Avenidas do Índico</title>
+<!doctype html>
+<html lang="pt-MZ">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07383a"><title>EKUMI · Avenidas do Índico</title>
+<link rel="icon" href="icon.png"><link rel="stylesheet" href="costa.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#082d30;color:#fffae5;font:16px system-ui,sans-serif}main{width:min(1300px,92%);margin:auto;padding:32px 0 56px}
-canvas,#ui,#importer,#note,body>div{display:none!important}
-header,footer,section,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header{border-bottom:1px solid #527372;padding-bottom:20px}strong{letter-spacing:4px}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:clamp(34px,5vw,68px);letter-spacing:-.055em;margin:35px 0 10px}nav{margin:0 0 25px;color:#b9d9d0}
-article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 22px}article a{display:block;scroll-margin:10px}img{width:100%;aspect-ratio:16/9;background:#113b3c;display:block;border-radius:4px}section{padding-top:10px}b{font-size:20px}span,header a{color:#ffcc62;font-weight:650}article a:target,article:not(:has(:target)) a:first-child{grid-column:1/-1;order:-1}footer{margin-top:40px;border-top:1px solid #527372;padding-top:20px;color:#add7cc}button{font:inherit;color:#102f32;font-weight:650;border:0;border-radius:5px;padding:12px 18px;background:#ffcc62;cursor:pointer}
-@media(max-width:810px){article{grid-template-columns:1fr}body{font-size:14px}}
-/* EKUMI · mesmos tons e recortes dos botões, inclusive nos painéis internos. */
-*{scrollbar-width:thin;scrollbar-color:#ffbf34 #052f32}
-@supports selector(::-webkit-scrollbar){
- html,body,body *{scrollbar-color:auto!important;scrollbar-width:auto!important}
- ::-webkit-scrollbar{width:12px;height:12px;background:#052f32}
- ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:#052f32;border-radius:6px}
- ::-webkit-scrollbar-thumb{border:2px solid #052f32;border-radius:6px;background:linear-gradient(90deg,#ffce58 0 65%,#f39a24 65%)}
- ::-webkit-scrollbar-thumb:hover{background:#ffe292}
- ::-webkit-scrollbar-thumb:active{background:#f69e26}
- ::-webkit-scrollbar-button{display:none;width:0;height:0}
-}
-@media(forced-colors:active){*{scrollbar-color:auto!important}}</style></head><body>
-<main><header><a href="./"><strong>‹ EKUMI · 1.0</strong></a><a href="./jogar.html">Jogar ↗</a></header>
-<h1>Avenidas do Índico</h1>
-<nav>Dezasseis vistas do jogo <small id="status49">A preparar as imagens em 3D…</small></nav>
-<article>
-<a id="baixa" download="EKUMI-100-Baixa.png"><img alt="Maputo · Chapa a caminho dos CFM"><section><b>Chapa dos CFM</b><span>A preparar…</span></section></a>
-<a id="praca" download="EKUMI-100-Praca.png"><img alt="Maputo · Vendedora junto ao Mercado Central"><section><b>À porta do Mercado Central</b><span>A preparar…</span></section></a>
-<a id="mercado" download="EKUMI-100-Mercado.png"><img alt="Maputo · Mercado da Baixa"><section><b>Mercado da Baixa</b><span>A preparar…</span></section></a>
-<a id="cais" download="EKUMI-100-Cais.png"><img alt="Beira · Cais de carga"><section><b>Cais de carga</b><span>A preparar…</span></section></a>
-<a id="capulana" download="EKUMI-100-Capulana.png"><img alt="Pemba · Casa da Capulana"><section><b>Casa da Capulana</b><span>A preparar…</span></section></a>
-<a id="baia" download="EKUMI-100-Baia.png"><img alt="Maputo · Varanda da Baía"><section><b>Varanda da Baía</b><span>A preparar…</span></section></a>
-<a id="farol" download="EKUMI-100-Farol.png"><img alt="Beira · Casa do Farol"><section><b>Casa do Farol</b><span>A preparar…</span></section></a>
-<a id="sumos" download="EKUMI-100-Sumos.png"><img alt="Manga e Lima · Banca de sumos"><section><b>Manga &amp; Lima</b><span>A preparar…</span></section></a>
-<a id="costura" download="EKUMI-100-Costura.png"><img alt="Fio de Ouro · Casa de costura"><section><b>Fio de Ouro</b><span>A preparar…</span></section></a>
-<a id="estaleiro" download="EKUMI-100-Estaleiro.png"><img alt="Maré Viva · O casco da Andorinha"><section><b>Estaleiro</b><span>A preparar…</span></section></a>
-<a id="lota" download="EKUMI-100-Lota.png"><img alt="Lota · A cooperativa e a transportadora"><section><b>Lota</b><span>A preparar…</span></section></a>
-<a id="macuti" download="EKUMI-100-Macuti.png"><img alt="Macúti · Espuma junto ao navio encalhado"><section><b>Macúti</b><span>A preparar…</span></section></a>
-<a id="beira" download="EKUMI-100-Beira.png"><img alt="Beira · A vendedora na paragem do chapa"><section><b>Beira</b><span>A preparar…</span></section></a>
-<a id="maputo" download="EKUMI-100-Maputo.png"><img alt="Maputo · O chapa numa rua molhada"><section><b>Maputo</b><span>A preparar…</span></section></a>
-<a id="nampula" download="EKUMI-100-Nampula.png"><img alt="Nampula · Desembarque na paragem"><section><b>Nampula</b><span>A preparar…</span></section></a>
-<a id="pemba" download="EKUMI-100-Pemba.png"><img alt="Pemba · Ao fim da tarde"><section><b>Pemba</b><span>A preparar…</span></section></a>
-</article>
-<footer>Daniel Marcos · DanielPro<button type="button" id="offline49">Guardar o jogo offline</button></footer></main>
-<div id="ui"></div><div id="note"></div><input id="importer" type="file" hidden>
-<script>
-window.addEventListener('error',()=>{document.getElementById('status49').textContent='Verifica se o navegador suporta WebGL e volta a abrir a galeria.'})
-</script>
-<script src="guardar.js"></script>
-<script src="three.min.js"></script><script src="game.js"></script>
-<script>
-if(typeof gallery49!=='function'&&navigator.serviceWorker?.controller){
- document.getElementById('status49').textContent='A actualizar o jogo. Se a galeria não abrir, selecciona Jogar e volta aqui.'
- navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
- navigator.serviceWorker.getRegistration().then(reg=>reg?.update()).catch(()=>{})
-}
-</script>
+body{background:radial-gradient(ellipse at 60% 20%,#105557,transparent 48%),#042d30}
+header{padding:22px 0;border-bottom:1px solid #fff3;justify-content:space-between}
+main{padding:40px 0 0}main h1{font-size:clamp(36px,5vw,68px);line-height:1.06;margin:12px 0 24px;letter-spacing:-.055em}main .kicker{color:var(--gold)}
+#stage .arrows button{font-size:24px;font-weight:800}#stage{position:relative;max-width:min(100%,112vh);margin:auto}
+#zoom{display:block;aspect-ratio:16/9;overflow:hidden;cursor:zoom-in;clip-path:var(--cut);background:#17484a;width:100%}
+#main{display:block;width:100%;height:100%;object-fit:cover}
+#caption{justify-content:space-between;gap:10px;flex-wrap:wrap;padding:18px 0 26px}#caption b{font-size:20px}
+#caption a{color:var(--gold);font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grid button{display:block;text-align:left;padding:5px;border:2px solid transparent;clip-path:var(--cut);font-size:15px}
+.grid img{width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:6px}
+.grid button[aria-pressed=true]{background:var(--gold);color:var(--sea)}
+.grid button:hover{border-color:var(--gold)}
+footer .row{justify-content:space-between;padding:30px 0;gap:14px}
+@media(max-width:750px){main{padding-top:26px}.grid{grid-template-columns:1fr 1fr;gap:4px}#caption b{font-size:16px}.arrows button{width:36px;height:36px}.arrows{gap:3px}.grid button{font-size:13px}.brand{font-size:19px}}
+</style></head>
+<body>
+<header class="row wrap"><a href="./#cidades" class="brand"><img src="icon.png" width="38" height="38" alt="">‹ EKUMI</a><a class="btn gold" href="jogar.html">▶ Jogar agora</a></header>
+<main class="wrap"><div class="kicker">16 capturas do jogo &nbsp; / &nbsp; 4K</div><h1>Avenidas do Índico</h1>
+<div id="stage">
+<a id="zoom" target="_blank" rel="noopener" aria-label="Abrir em 4K"><img id="main" alt="" sizes="(max-width:740px) 95vw, min(87vw,118vh)"></a>
+<div class="arrows"><button id="pause"><span aria-hidden="true">Ⅱ</span></button><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Seguinte">→</button></div>
+<div class="row" id="caption"><b id="label"></b><a id="save" download>↓ Descarregar em 4K</a></div>
+</div><div class="grid" id="all"></div></main>
+<footer><div class="wrap row"><a href="./">‹ Voltar ao início</a><button id="offline49">Guardar o jogo offline</button></div></footer>
+<script src="guardar.js"></script><script src="viagem.js"></script><script src="album.js"></script>
 </body></html>

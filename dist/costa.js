@@ -8,31 +8,33 @@ const ports=[
 ]
 let current=0,en=false
 try{en=localStorage.getItem('ekumi.site.lang')==='en'}catch{}
+const resetTimer=slideshow(el('scene'),el('pause'),step=>select(current+step),()=>en)
+function go(n){select(n);resetTimer()}
 const stopButtons=ports.map(([name],n)=>{
- const b=document.createElement('button');b.textContent=name;b.onclick=()=>select(n);el('stops').append(b);return b
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>go(n);el('stops').append(b);return b
 })
 function select(n){
  current=(n+ports.length)%ports.length
  const [name,photo,pt,eng]=ports[current],img=el('town')
- if(img.getAttribute('src')!==photo+'.webp'){
-  img.src=photo+'.webp';img.classList.remove('arrive');void img.offsetWidth;img.classList.add('arrive')
- }
- img.alt=name;el('name').textContent=name;el('desc').textContent=en?eng:pt
+ photoSwap(img,photo,name)
+ el('expand').href='fotos.html#'+photo
+ el('expand').ariaLabel=(en?'View in 4K · ':'Ver em 4K · ')+name
+ el('name').textContent=name;el('desc').textContent=en?eng:pt
  el('idx').textContent='0'+(current+1)+' / 05'
  stopButtons.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===current)))
 }
-el('prev').onclick=()=>select(current-1)
-el('next').onclick=()=>select(current+1)
+el('prev').onclick=()=>go(current-1)
+el('next').onclick=()=>go(current+1)
 let start
 el('scene').addEventListener('touchstart',e=>start=e.touches[0].clientX,{passive:true})
-el('scene').addEventListener('touchend',e=>{if(start==null)return;const dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>60)select(current+(dx<0?1:-1));start=null})
+el('scene').addEventListener('touchend',e=>{if(start==null)return;const dx=e.changedTouches[0].clientX-start;if(Math.abs(dx)>60)go(current+(dx<0?1:-1));start=null})
 function language(){
  document.documentElement.lang=en?'en':'pt-MZ'
  document.querySelectorAll('[data-en]').forEach(o=>{o.dataset.pt??=o.innerHTML;o.innerHTML=en?o.dataset.en:o.dataset.pt})
  el('language').innerHTML=el('language').querySelector('svg').outerHTML+(en?'PT / <b>EN</b>':'<b>PT</b> / EN')
  el('next').ariaLabel=en?'Next':'Seguinte';el('prev').ariaLabel=en?'Previous':'Anterior'
  document.querySelector('.close').ariaLabel=en?'Close':'Fechar'
- select(current)
+ select(current);resetTimer()
 }
 el('language').onclick=()=>{en=!en;try{localStorage.setItem('ekumi.site.lang',en?'en':'pt')}catch{}language()}
 language()

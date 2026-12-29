@@ -92,3 +92,29 @@ dialog{background:var(--sea);color:var(--cream);border:none;border-top:6px solid
  ::-webkit-scrollbar-button{display:none;width:0;height:0}
 }
 @media(forced-colors:active){*{scrollbar-color:auto!important}}
+
+#ajuda{position:relative;isolation:isolate;background-color:#ffefc9}
+#ajuda:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff0cb55,#fff0cbdf 13%,#fff0cbb8 35%,transparent 56%),url(rota.svg) center bottom/cover no-repeat;z-index:-1;opacity:.69}
+.guide .market{position:relative}.guide .faq{padding-bottom:14px}
+.photo{z-index:0;cursor:zoom-in}.where,.van{pointer-events:none}.where{z-index:1}
+.photo:after{background:linear-gradient(18deg,#001d29eb 1%,#001d2970 30%,transparent 56%)}.photo img{object-position:50% 37%}
+#pause{font-size:22px;font-weight:900;font-family:Arial,sans-serif}
+@keyframes arrive{from{opacity:.74;transform:scale(1.025)}to{opacity:1;transform:scale(1)}}
+@media(max-width:740px){
+ #ajuda:before{background:linear-gradient(#ffedc9 0,#ffedc9c9 40%,transparent 80%),url(rota.svg) 76% bottom/auto 76% no-repeat}
+ .photo:after{background:linear-gradient(0deg,#012530 5%,#00162491 35%,transparent 69%)}.photo img{object-position:49% center}
+ .van{bottom:28%}.scene{height:460px}
+}
+
+.scene .photo {z-index:0}.scene .van{z-index:1}.scene .where{z-index:2}
+@media(max-width:740px){
+ .scene{height:auto;aspect-ratio:auto;padding-bottom:0}.scene .photo{display:block;position:relative;width:100%;aspect-ratio:1.54;inset:auto}
+ .scene .photo:after{background:linear-gradient(0deg,#001c2533,transparent 40%)}
+ .scene .photo img{object-position:52% center}
+ .scene .where{position:relative;bottom:auto;left:0;max-width:none;margin-top:10px;min-height:142px}
+ .scene .where p{max-width:100%;margin:6px 0 0;padding:0}
+ .scene .van{width:47%;right:-7%;top:0;bottom:auto;margin-top:46%}
+ .scene .arrows{top:10px;right:10px;gap:4px}.scene .arrows button{width:33px;height:34px}.scene .arrows button svg{width:19px}
+ .scene .where h3{margin:0 0 8px;max-width:100%}
+ .scene .where span{font-size:12px}.stops{margin-top:6px}
+}
