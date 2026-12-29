@@ -302,7 +302,7 @@ function act(a){
  }
  switch(a){
  case 'continue':{const recent=lastSlot44();return recent?start(recent):show('slots')}
- case 'lang':en=!en;prefs();return show('title')
+ case 'lang':en=!en;refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('title')
  case 'en':case 'pt':en=a==='en';refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
  case 'settings':returnMode=mode;return show(a)
@@ -336,7 +336,7 @@ function act(a){
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
- case 'reset':surfaceNow();park();if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
+ case 'reset':returnToPier();clearEntry();align46();return keep()
  case 'save':return save(true)
  case 'leave':save();return show('title')
  case 'put':case 'turn':case 'undo':case 'exitbuild':return editBuild(a)

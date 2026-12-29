@@ -9,7 +9,7 @@ const server=http.createServer((req,res)=>{
 server.listen(0,'127.0.0.1',async()=>{
  let b
  try{
- b=await chromium.launch({executablePath:process.env.CHROME_EXE,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+ b=await chromium.launch({executablePath:process.env.CHROME_EXE,headless:true,args:['--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
  const ctx=await b.newContext({viewport:{width:1056,height:624},acceptDownloads:true})
  const p=await ctx.newPage(),errors=[]
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})

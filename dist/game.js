@@ -2443,7 +2443,7 @@ function requestValue(request){return new Promise((res,rej)=>{request.onsuccess=
 const records44=Array.from({length:4},()=>({raw:null,previous:null,locked:false,dirty:false,reason:''}))
 let importing44=false,pending44=0
 function parse44(data){
- if(typeof data!=='string'||data.length>65536)return null
+ if(typeof data!=='string'||data.length>65536||new TextEncoder().encode(data).length>65536)return null
  try{
   const raw=JSON.parse(data.replace(/^\uFEFF/,''))
   if(!valid(raw))return null
@@ -2458,7 +2458,7 @@ function updateErrors44(){
 function slotKey44(i){return 'previous.'+i}
 function read44(i,previous=false){
  const key=previous?slotKey44(i):i
- if(native)return previous?null:native('read_slot',{slot:i})
+ if(native)return native('read_slot',{slot:i,previous})
  if(localFallback)return localStorage.getItem('ekumi.'+key)
  return requestValue(db.transaction('saves').objectStore('saves').get(key))
 }
@@ -2470,11 +2470,11 @@ async function readRecord44(i){
   r.locked=r.raw!==null&&!slots[i]
   r.reason=r.locked?'invalid':''
  }catch{r.locked=true;r.reason='read'}
- if(!native)try{
+ try{
   const data=await read44(i,true)
   r.previous=parse44(data)
   // A temporary IndexedDB outage may have left an earlier local save.
-  if(!localFallback&&r.raw===null&&!r.previous){
+  if(!native&&!localFallback&&r.raw===null&&!r.previous){
    r.previous=parse44(localStorage.getItem('ekumi.'+i))
   }
   if(!slots[i]&&r.previous){r.locked=true;if(!r.reason)r.reason='backup'}
@@ -2496,7 +2496,7 @@ function stale44(){
  const e=new Error('save changed');e.stale44=true;return e
 }
 function commit44(i,data,old,backup){
- if(native)return native('write_slot',{slot:i,data})
+ if(native)return native('write_slot',{slot:i,data,expected:old,backup}).catch(e=>{throw e==='stale44'?stale44():e})
  if(localFallback){
   if(localStorage.getItem('ekumi.'+i)!==old)throw stale44()
   if(backup)localStorage.setItem('ekumi.'+slotKey44(i),old)
@@ -2522,7 +2522,7 @@ async function write(i,s,replace=false){
  const r=records44[i]
  if(r.reason==='read'||r.locked&&!replace)throw Error('locked')
  const data=JSON.stringify(s)
- if(data.length>65536)throw Error('size')
+ if(data.length>65536||new TextEncoder().encode(data).length>65536)throw Error('size')
  const prior=r.raw===null?null:parse44(r.raw)
  // Pausing and losing focus in the same instant should not evict the backup.
  const backup=!!prior&&JSON.stringify({...prior,updated:s.updated})!==data
@@ -2581,7 +2581,33 @@ function free(x,z){
  if(occupied(x,z))return false
  return !blockers.some(r=>Math.abs(x-r.x)<r.w/2+.29&&Math.abs(z-r.z)<r.d/2+.29)
 }
-function recover(){if(!free(game.x,game.z)){if(town())return townSpawn();game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}}
+// Traffic restarts at different positions after loading. Move only a blocked player,
+// and only at entry time. Never run the search in the per-frame movement path.
+function clearEntry(){
+ const g=game
+ if(riding||!pedestrianHit101(g.x,g.z))return
+ const wet=swimming()
+ for(let ring=1;ring<=16;ring++){
+  const d=ring*.25
+  for(let i=0;i<24;i++){
+   const a=i*pi/12,x=g.x+d*cos(a),z=g.z+d*sin(a)
+   if(seaAt(g.area,x,z)!==wet||!free(x,z)||pedestrianHit101(x,z))continue
+   let clear=true
+   for(let j=1;j<ring;j++)if(!free(g.x+(x-g.x)*j/ring,g.z+(z-g.z)*j/ring)){clear=false;break}
+   if(clear){g.x=x;g.z=z;return}
+  }
+ }
+ returnToPier()
+}
+function returnToPier(){
+ surfaceNow();park();building=false;fleetArea=-1
+ if(town())townSpawn()
+ else {game.x=inland()?-36:0;game.z=inland()?20:22;game.yaw=inland()?-pi/2:0}
+}
+function recover(){
+ if(!free(game.x,game.z))returnToPier()
+ clearEntry()
+}
 function targetText(){return waypoint>=0?L('Segue a linha amarela. Toca para rever a missão.','Follow the yellow line. Tap to review your mission.'):game.tracking?sideText():taskText()}
 function actionText(i){
  if(endHere41())return game.reports===30?'M39 · '+title39():game.reports===31?'M40 · '+title40():endGoal41(game)[3]
@@ -5146,6 +5172,7 @@ function vehiclePose(dt,speed,r){
   if(out.hidden===riding)out.hidden=!riding
   if(riding){
    const value=(braking()?L('Travão · ','Brake · '):throttle<-.01?'R · ':'')+Math.round(speed*3.6)+' km/h'
+   if(motor)return value
    if(out.textContent!==value)out.textContent=value
   }
  }
@@ -8497,7 +8524,7 @@ function dismount(){
  // Search both doors, then the rear and front. Never drop a rider in traffic.
  let exit=null
  const c=cos(g.yaw),s=sin(g.yaw)
- for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-1.98],[0,1.98]]){
+ for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-2.2],[0,2.2]]){
   const x=g.x+u*c+v*s,z=g.z+u*s-v*c
   if(!free(x,z)||seaAt(g.area,x,z)||pedestrianHit101(x,z)||playerHit101(x,z))continue
   if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)||pedestrianHit101(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
@@ -8577,7 +8604,7 @@ flush(cockpit,mat,false)
 for(let i=0;i<12;i++)b(.118*cos(i*pi/6),.118*sin(i*pi/6),0,.023,.072,.023,0x362823,0,i*pi/6)
 b(0,0,0,.211,.029,.025,0x473332);b(0,0,.012,.06,.046,.022,gold)
 flush(steering,mat,false);cockpit.visible=false
-function fleetTick(dt){
+function fleetTick(dt,speedKmh=null){
  cockpit.visible=motor===3&&game.first
  steering.rotation.z=-turnInput*.7
  const g=game
@@ -8588,7 +8615,10 @@ function fleetTick(dt){
  g.fuel=Math.max(0,g.fuel-speed*dt*(motor===3?.048:.028))
  g.condition=Math.max(0,g.condition-speed*dt*.012)
  const s=by('speedo')
- if(s)s.textContent+=' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
+ if(s&&speedKmh!==null){
+  const value=speedKmh+' · '+(g.fuel&&g.condition?L('Comb. ','Fuel ')+Math.ceil(g.fuel)+'% · '+L('Motor ','Engine ')+Math.ceil(g.condition)+'%':L('F → O · Oficina / combustível','F → O · Service / fuel'))
+  if(s.textContent!==value)s.textContent=value
+ }
 }
 
 // Two low-poly roaming species. Danger requires close contact and stops at the shoreline.
@@ -17125,7 +17155,7 @@ function act(a){
  }
  switch(a){
  case 'continue':{const recent=lastSlot44();return recent?start(recent):show('slots')}
- case 'lang':en=!en;prefs();return show('title')
+ case 'lang':en=!en;refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('title')
  case 'en':case 'pt':en=a==='en';refreshStreetSigns();refreshWords();cityPlaques.forEach(update=>update());prefs();return show('settings')
  case 'sound':sound=!sound;initSound();prefs();return show('settings')
  case 'settings':returnMode=mode;return show(a)
@@ -17159,7 +17189,7 @@ function act(a){
   const path=findRoute(chosen),[x,z]=path[1]||locations()[chosen]
   s.yaw=Math.atan2(x-s.x,s.z-z);return show('play')
  }
- case 'reset':surfaceNow();park();if(town()){townSpawn();building=false;return keep()} {const land=inland();s.x=land?-36:0;s.z=land?20:22;s.yaw=land?-pi/2:0;building=false;}save();return show('play')
+ case 'reset':returnToPier();clearEntry();align46();return keep()
  case 'save':return save(true)
  case 'leave':save();return show('title')
  case 'put':case 'turn':case 'undo':case 'exitbuild':return editBuild(a)
@@ -17549,10 +17579,10 @@ function advance(dt){
  const land=stomp>0&&!riding?sin(pi*stomp/.155):0
  hero.pose(step,walkMix*(1-air*.68),speedBlend,air,g.seconds,air>.45?3:sprint&&walkMix>.2||riding||swimming()?2:0,false,land,bank)
  if(riding)hero.root.rotation.y=pi-g.yaw
- cyclePose();vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
+ cyclePose();const speedKmh=vehiclePose(dt,dt?travel/dt:0,r);hero.body.position.y+=jump-.05*land
  hero.spot.scale.setScalar(1-jump*.25)
  playerCamera45(g,deck,dt)
- waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
+ waterPose(dt);flutter();beiraFrame();fieldFrame(dt);camera.updateMatrixWorld();updateHints();blockAim();workTick(dt);fleetTick(dt,speedKmh);vehicleAudio(dt,dt?travel/dt:0);surround(dt);marketSound(dt)
 }
 let count44=0,since44=0
 function measure44(ms){
