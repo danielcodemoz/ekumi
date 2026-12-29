@@ -1,4 +1,4 @@
-const VERSION='ekumi-52d4975fae18',FILES=["./","./big.png","./fotos.html","./game.js","./icon.png","./ilha.webp","./index.html","./jogar.html","./manifest.webmanifest","./steps.js","./style.css","./THREE-LICENSE.txt","./three.min.js"];
+const VERSION='ekumi-3a31c8949718',FILES=["./","./banca.webp","./beira.webp","./big.png","./capulana.webp","./chapa.webp","./costa.css","./costa.js","./fotos.html","./game.js","./guardar.js","./icon.png","./ilha.webp","./index.html","./jogar.html","./manifest.webmanifest","./maputo.webp","./mika.webp","./nampula.webp","./pemba.webp","./steps.js","./style.css","./THREE-LICENSE.txt","./three.min.js","./travessia.webp"];
 // Finish the full offline download first. Never navigate an active game.
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(VERSION)

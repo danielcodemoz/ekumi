@@ -1,4 +1,61 @@
 <!doctype html>
-<html lang="pt-MZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#07363a"><title>EKUMI • A Carruagem Zero</title><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"></head>
-<body><div id="ui"></div><div id="note" role="status"></div><input type="file" id="importer" accept=".json" hidden>
-<script src="three.min.js"></script><script>window.onerror=function(msg,src,l){console.error(msg,l);if(!document.querySelector('#ui').children.length)document.getElementById('ui').innerHTML='<section class="panel center">EKUMI<br>Activa a aceleração gráfica e o WebGL no navegador.<br>Enable hardware acceleration and WebGL.</section>'}</script><script src="steps.js"></script><script src="game.js"></script></body></html>
+<html lang="pt-MZ"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#073639">
+<title>EKUMI · A Carruagem Zero</title>
+<meta name="description" content="Uma aventura 3D em Moçambique. Descobre a história da Carruagem Zero, viaja de chapa e conhece as pessoas por trás das 40 missões de EKUMI.">
+<link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="ilha.webp" as="image"><link rel="stylesheet" href="costa.css">
+</head><body>
+<header class="hero" id="inicio">
+<nav class="wrap"><a class="brand" href="#inicio"><img src="icon.png" width="40" height="40" alt="">Daniel<span>Pro</span></a>
+<div class="links"><a href="#aventura"><span data-en="Story">O jogo</span></a><a href="#cidades"><span data-en="Cities">Cidades</span></a><a href="fotos.html"><span data-en="Gallery">Galeria</span></a><a href="#ajuda"><span data-en="How to play">Como jogar</span></a></div>
+<button class="language" id="language" aria-label="English / Português"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/><path d="M3 12h18"/></svg><b>PT</b> / EN</button></nav>
+<div class="heroBody wrap"><div class="copy">
+<h1><svg role="img" class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg><small><span data-en="Carriage Zero">A Carruagem Zero</span></small></h1>
+<p><span data-en="One land. A thousand stories.<br>Your life.">Uma terra. Mil histórias.<br>A tua vida.</span></p>
+<div class="actions"><a class="btn gold" href="./jogar.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3L21 12L6 21Z" fill="currentColor" stroke="none"/></svg><span data-en="Play now">Jogar agora</span></a><button class="btn sea" id="download"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-en="Download">Descarregar</span></button></div>
+</div></div>
+<div class="base wrap"><a href="#aventura"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6 6-6M6 13l6 6 6-6"/></svg><span data-en="Explore">Explorar</span></a><span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1116 0Z"/><circle cx="12" cy="10" r="2.6"/></svg> <span data-en="Island of Mozambique">Ilha de Moçambique</span></span></div>
+</header>
+<div class="weave"></div>
+<main>
+<section class="paper pad" id="aventura">
+<div class="wrap story">
+<div class="collage">
+<figure class="post back"><img loading="lazy" src="travessia.webp" alt="Inhambane"><figcaption>Inhambane</figcaption></figure>
+<figure class="post front"><img loading="lazy" src="maputo.webp" alt="Maputo"><figcaption>Maputo &nbsp; · &nbsp; CFM</figcaption></figure>
+<img class="person float" src="mika.webp" alt="" loading="lazy">
+<svg class="stamp" viewBox="0 0 110 110" aria-hidden="true"><circle cx="55" cy="55" r="49"/><circle cx="55" cy="55" r="44" stroke-dasharray="2 3"/><path d="M19 47h72M19 65h72"/><text x="55" y="42">EKUMI</text><text x="55" y="61">05h17</text><text x="55" y="81">MZ</text></svg>
+</div>
+<div class="narrative"><div class="kicker"><span data-en="Act I &nbsp; / &nbsp; Entreáguas">Acto I &nbsp; / &nbsp; Entreáguas</span></div>
+<h2><span data-en="A whistle<br>without rails.">Um apito<br>sem carris.</span></h2>
+<p><span data-en="It’s 05:17. A train whistles in a village that has never had tracks. A fishing net brings up a suitcase with Rosa’s handwriting. She vanished twelve years ago. The tag is dated today.">São 05h17. Um comboio apita numa vila onde nunca houve carris. No cais, uma rede de pesca traz uma mala com a letra de Rosa. Ela desapareceu há doze anos. A etiqueta tem a data de hoje.</span></p>
+<p><span data-en="On your first solo assignment for Rádio Maré, follow the trail from town to town. Whose voice will you put on air?">Na tua primeira reportagem a solo para a Rádio Maré, segues a pista de cidade em cidade. A quem vais dar voz?</span></p>
+<div class="stats"><div><b>05</b><span data-en="Acts">Actos</span></div><div><b>24</b><span data-en="Areas">Zonas</span></div><div><b>40</b><span data-en="Missions">Missões</span></div></div>
+</div></div></section>
+<section class="ports pad" id="cidades">
+<div class="wrap">
+<div class="row"><div><div class="kicker"><span data-en="In-game screenshots">Capturas reais do jogo</span></div><h2><span data-en="From stop to stop.">De chapa em chapa.</span></h2></div>
+<a class="textLink" href="fotos.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="16" cy="9" r="2"/><path d="M2 17l6-6 9 9"/></svg><span data-en="See all 16 images">Ver as 16 imagens</span><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></div>
+<div class="scene" id="scene">
+<div class="photo"><img id="town" src="beira.webp" loading="lazy" alt="Beira"></div>
+<img src="chapa.webp" class="van float" id="van" loading="lazy" alt="">
+<div class="where" aria-live="polite"><span id="idx">01 / 05</span><h3 id="name">Beira</h3><p id="desc"></p></div>
+<div class="arrows"><button id="prev" aria-label="Anterior"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button><button id="next" aria-label="Seguinte"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg></button></div></div>
+<div class="stops" id="stops"></div>
+</div></section>
+<section class="paper pad" id="ajuda"><div class="wrap guide">
+<div class="faq"><div class="kicker"><span data-en="Travel guide">Guia de viagem</span></div><h2><span data-en="How to play.">Como jogar.</span></h2>
+<details open><summary><span data-en="How do I move?">Como me desloco?</span></summary><p><span data-en="Use W A S D or the arrow keys. E lets you talk and interact, F gets you in and out of vehicles, and V switches cameras. On a touchscreen, use the on-screen controls.">Usa W A S D ou as setas. E permite falar e interagir, F entra e sai dos veículos e V muda a câmara. No ecrã táctil, usa os controlos do jogo.</span></p></details>
+<details><summary><span data-en="Where do I find my next mission?">Onde vejo a próxima missão?</span></summary><p><span data-en="Press J for your journal and M for your map. The hint button shows your next lead.">Abre o diário com J e o mapa com M. O botão Pista mostra o próximo passo da investigação.</span></p></details>
+<details><summary><span data-en="How do I take my progress with me?">Como levo a minha partida comigo?</span></summary><p><span data-en="Choose Export in Saved games. On another device or in the offline edition, import the JSON file into an empty slot.">Em Partidas, escolhe Exportar. No outro dispositivo ou na versão offline, escolhe Importar num espaço vazio e selecciona o ficheiro JSON.</span></p></details>
+<div class="actions"><a class="btn gold" href="./jogar.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3L21 12L6 21Z" fill="currentColor" stroke="none"/></svg><span data-en="Play now">Jogar agora</span></a></div></div>
+<div class="market"><figure class="post"><img loading="lazy" src="capulana.webp" alt="Pemba"><figcaption>Pemba &nbsp; · &nbsp; <span data-en="Capulana House">Casa da Capulana</span></figcaption></figure><img class="seller float" src="banca.webp" alt="" loading="lazy"></div>
+</div></section>
+</main><div class="weave"></div>
+<footer><div class="wrap row"><a href="#inicio" aria-label="EKUMI"><svg role="img" class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg></a><span>© 2026 Daniel Marcos &nbsp; · &nbsp; DanielPro</span><a href="#inicio"><span data-en="Back to top">Voltar ao topo</span> ↑</a></div></footer>
+<dialog id="offline"><button class="close" aria-label="Fechar"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button><div class="kicker">EKUMI &nbsp; / &nbsp; 1.0</div><h2><span data-en="Play offline.">Jogar offline.</span></h2>
+<p><span data-en="Save the full game as one HTML file. Open it in a browser with WebGL to play offline without installing anything.">Guarda o jogo completo num ficheiro HTML. Abre-o num navegador com WebGL para jogar sem Internet, sem instalação.</span></p>
+<p><span data-en="Already playing? Export your save in Saved games and import it into the downloaded game.">Já tens uma partida? Exporta-a em Partidas e importa-a no ficheiro que descarregares.</span></p>
+<button class="btn gold" id="offline49"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-en="Download HTML">Descarregar HTML</span> · 2 MB</button><small id="notice" role="status"></small></dialog>
+<script src="guardar.js"></script><script src="costa.js"></script></body></html>
