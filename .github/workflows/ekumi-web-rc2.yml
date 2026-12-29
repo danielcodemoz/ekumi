@@ -31,6 +31,8 @@ jobs:
                curl -fsSL --max-time 15 "$root/sw.js" -o worker && cmp -s dist/sw.js worker &&
                curl -fsSL --max-time 15 "$root/steps.js" -o sounds && cmp -s dist/steps.js sounds &&
                curl -fsSL --max-time 15 "$root/game.js" -o game && cmp -s dist/game.js game; then
+              curl -fsSL --max-time 20 -I "$root/" | head -n 1
+              grep -m 1 -o '<title>[^<]*</title>' home
               echo "PASS deployed site, cache and game"
               exit 0
             fi

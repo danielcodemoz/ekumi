@@ -1,8 +1,8 @@
-name: EKUMI installed RC2 to RC3
+name: EKUMI upgrades to 1.0
 on:
   workflow_dispatch:
   push:
-    branches: [codex/ekumi-preflight, codex/ekumi-rua-download]
+    branches: [codex/ekumi-1-0-publico]
     paths: ['tests/installed-ui.ps1', 'tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
 permissions:
   contents: read
@@ -10,6 +10,12 @@ jobs:
   upgrade:
     runs-on: windows-2025
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        previous: ['RC2', 'RC3.1']
+    env:
+      UPGRADE_FROM: ${{ matrix.previous }}
     steps:
       - uses: actions/checkout@v4
         with:
