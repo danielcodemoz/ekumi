@@ -971,6 +971,7 @@ function lights43(){
  const g=game,night=sky.material.uniforms.night.value,far=quality===0?625:2025
  if(night>.04)publicLight43(night,far)
  if(active50)chiveve51(night)
+ else lamp85(night)
  for(const v of traffic){
   if(!v.model.visible||(v.x-g.x)**2+(v.z-g.z)**2>far)continue
   if(night<.04&&!v.brake43&&!v.blink43)continue
@@ -10435,7 +10436,7 @@ const haze53=new T.Color(0x8797b1)
 
 // Paint the fixed markings at load, including worn paths through the stripes.
 // No canvas work is done on movement or changes in the weather.
-function pavement53(){
+function pavement53(capital=false){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=2048
  const c=canvas.getContext('2d')
  let state=854
@@ -10459,11 +10460,19 @@ function pavement53(){
   c.lineWidth=.024;c.strokeStyle='#201f2a45';c.stroke()
   c.lineWidth=.009;c.strokeStyle='#aca18b63';c.stroke()
  }
+ if(capital){
+  for(let j=0;j<37;j++){
+   const z=64+j
+   if(j%2&&Math.abs(z-69)>1.83&&Math.abs(z-86.2)>1.83)rect(0,z,.094,.96,'#eedec2')
+  }
+  for(const z of [71.8,83.62,95.2])for(let j=-3;j<=3;j++)rect(j*.72,z,.392,1.12,'#efe8d4')
+ }else{
  for(let j=0;j<16;j++){
   const z=67+j*2.1
   if(Math.abs(z-72)>1.38&&Math.abs(z-92)>1.38)rect(0,z,.108,.951,'#d6cbbb')
  }
  for(const z of [72,92])for(let j=-4;j<=4;j++)rect(j*.55,z,.318,1.56,'#eddfc5')
+ }
  for(const side of [-1,1]){
   rect(side*2.62,83,.054,38,'#d8b372')
   for(let i=0;i<5;i++)rect(side*(2.8-.027*i),83,.067,38,'#17152a37')
@@ -10533,7 +10542,7 @@ function pavement53(){
     #include <opaque_fragment>`)
  }
  const road=new T.Mesh(new T.PlaneGeometry(5.6,38),material)
- road.rotation.x=-pi/2;road.position.set(0,.035,83)
+ road.rotation.x=-pi/2;road.position.set(0,capital?.038:.035,83)
  road.renderOrder=-.5;road.userData.coach=coach;road.receiveShadow=true;road.visible=false;road.name='Calçada e asfalto'
  scene.add(road)
  return road
@@ -14073,12 +14082,21 @@ function baixaTown(){
   for(const k of [-1,0,1])b(x+k*w*.45,y*.52,z+.105,.055,y*1.02,.08,col)
   b(x,y,z+.109,w,.08,.09,col);arch(x,y,z+.16,w*.51,ivory)
  }
+ const trees85=[]
  function tree(x,z,h){
   wall(x,z,.43,.45)
   b(x,h*.46,z,.39,h*.95,.37,wood)
-  for(let j=0;j<7;j++){
+  for(let j=0;j<5;j++){
    const a=j*2.4
-   b(x+1.04*cos(a),h+.58*sin(a*2),z+1.04*sin(a),2.45,1.32,2.48,[leaf,0x447f49,0x82a541][j%3],a)
+   b(x+.56*cos(a),h-.62,z+.56*sin(a),.183,1.67,.184,wood,-a,-.79)
+   const tx=x+.93*cos(a),ty=h+.29*sin(a*2),tz=z+.93*sin(a)
+   b(tx,ty,tz,.99,.72,1.18,[leaf,0x447f49,0x82a541][j%3],a,.29,a*.48)
+   trees85.push([tx,ty,tz])
+  }
+  trees85.push([x,h+.63,z])
+  for(let j=0;j<5;j++){
+   const a=j*2.4
+   b(x+.165*cos(a),.17,z+.165*sin(a),.19,.41,.18,wood,-a,.64)
   }
  }
  // Pavement, zebras, striped kerbs, cross streets.
@@ -14217,6 +14235,7 @@ function baixaTown(){
   sign(x,2.45,z-.735,'01  •  CHAPA','01  •  BUS',2.58,'#145287')
  }
  refreshStreetSigns();flush()
+ baixa85(trees85)
  const supper=group(scene,11.85,0,82.91)
  b(0,.87,0,4.04,.14,.97,wood)
  for(let s of [-1,1])b(1.73*s,.45,0,.16,.86,.73,wood)
@@ -14548,7 +14567,7 @@ function coastFinish(level){
 let renderBudget=1,frameCount=0,budgetTime=0,fastWindows=0,slowWindows=0
 function paceLight(ms){
  // Account for repeated stalls without reacting to a tab change or a single outlier.
- const dense=game?.area===23&&!building&&!submerged
+ const dense=(game?.area===23||game?.area===16||game?.area===6)&&!building&&!submerged
  if(mode!=='play'||quality===0||ms>(dense?600:180)||ms<=0){frameCount=budgetTime=fastWindows=slowWindows=0;return}
  budgetTime+=dense?Math.min(ms,88):ms;frameCount++
  const city=game?.area>=2&&!building&&!submerged
@@ -14742,7 +14761,7 @@ function surface50(actor=false,tone55=-1){
 }
 // White first row for unprinted surfaces. The other rows are a repeating
 // zigzag, a floral border print and the minibus route sign.
-let fabric50
+let fabric50,letter85,routeName85
 function cloth50(){
  if(fabric50)return fabric50
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2048
@@ -14767,9 +14786,15 @@ function cloth50(){
   c.fillStyle='#f37724';c.beginPath();c.arc(x,y,6,0,pi*2);c.fill()
  }
  for(const y of [259,482,499]){c.fillStyle='#ffc249';c.fillRect(0,y,512,7)}
- c.fillStyle='#ffc144';c.fillRect(0,0,512,256)
- c.fillStyle='#281b22';c.font='900 174px Arial';c.textAlign='center'
- c.fillText('BAIXA',256,190,464)
+ // Redraw only on a route change. The atlas is shared by the entire fleet.
+ letter85=name=>{
+  c.save();c.setTransform(2,0,0,1.6,0,0)
+  c.fillStyle='#ffc144';c.fillRect(0,0,512,256)
+  c.fillStyle='#281b22';c.font='900 174px Arial';c.textAlign='center'
+  c.fillText(name,256,190,464);c.restore()
+  if(fabric50)fabric50.map.needsUpdate=true
+ }
+ letter85(routeName85||'BAIXA')
  // Use the free strip above the neutral swatch for the fleet number
  // and coach windows. The existing route board still occupies the top.
  c.fillStyle='#fff5d8';c.fillRect(0,884,512,59)
@@ -15169,9 +15194,9 @@ function figure50(p){
 
 // A pooled body shell. The original independently animated door, step,
 // lights, contact shadow and steering remain in the traffic simulation.
-function chapa50(){
+function chapa50(line=0){
  const {oval,profile,block,finish,coach}=surface50()
- const enamel=0xffecd0,petrol=0x037777,rubber=0x192336,chrome=0xb0b9ae
+ const enamel=0xffecd0,petrol=[0x037777,0x264d90,0xa13424][line%3],rubber=0x192336,chrome=0xb0b9ae
  block(0,.698,0,1.62,.766,3.38,enamel,.084)
  block(0,.612,0,1.635,.166,3.399,petrol,.017)
  block(0,.462,0,1.633,.034,3.386,0x307976)
@@ -15351,7 +15376,7 @@ function conversation57(){
 }
 function renderStreet57(){
  const p=conversation57()
- if(guest57&&guest57!==p&&!active50&&!locals57)pedestrian50(guest57,false)
+ if(guest57&&guest57!==p&&!active50&&!locals57&&!avenue85)pedestrian50(guest57,false)
  guest57=p
  if(!p){renderer.render(scene,camera);return}
  if(!active50&&!locals57)pedestrian50(p,true)
@@ -15373,9 +15398,9 @@ function pedestrian50(p,on){
  if(!p)return
  const pos=p.root.position
  const distance=(pos.x-game.x)**2+(pos.z-game.z)**2
- const range=quality===2?8:6.5
+ const range=quality===2?7.6:5.9
  const close=!!(on&&p.root.visible&&(mode==='streetChat'&&speaker===p||distance<(range+(p.body.userData.styled50?1:0))**2))
- contacts55(p,on&&active50)
+ contacts55(p,on&&(active50||avenue85))
  const far=!!(on&&!close&&p.root.visible&&p!==hero&&!p.corner40)
  if((close||far)&&p.identity57!==p.day?.name){
   if(p.skin50)retire57(p)
@@ -15403,6 +15428,10 @@ function pedestrian50(p,on){
   p.shade.position.y=y+.006
   p.spot.position.y=(y+.004)/p.root.scale.y
   // Leave the root (and all collision coordinates) intact.
+  p.skin50.userData.raise=y
+ }else if(avenue85&&close&&game.area===23&&pos.y<.1&&ax<4.22&&pos.z>64&&pos.z<102){
+  const y=ax<2.93?.042:ax<3.12?.132:.055
+  p.shade.position.y=y+.006;p.spot.position.y=(y+.004)/p.root.scale.y
   p.skin50.userData.raise=y
  }else{
   p.spot.position.y=.048
@@ -15440,29 +15469,36 @@ function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
  if(active50&&!on&&game?.area===16&&beiraWeather)setDistrictLight()
  tideLight53(on)
- if(foliage51)foliage51.visible=on
- // Outside Beira, reserve the portrait models for the conversation camera.
- // The walking view pays no additional skeleton or material cost.
+ const was85=avenue85
+ avenue85=!!(!reset&&!on&&quality>0&&game?.area>=4&&!building&&!submerged&&mode!=='create')
+ if(was85&&!avenue85&&!on&&game&&mode!=='create'&&!reset)setDistrictLight()
+ cityLight85(avenue85)
+ if(foliage51)foliage51.visible=on||avenue85&&game.area===23
+ const street=on||avenue85
+ if(street){
+  const name=on?'BAIXA':game.area===23?'CFM':game.area===6?'PRAIA':'CENTRO'
+  if(name!==routeName85){routeName85=name;letter85?.(name)}
+ }
  const town=!reset&&!on&&!!conversation57()
- if(!on&&!active50&&!locals57&&!town)return
+ if(!street&&!was85&&!active50&&!locals57&&!town)return
  locals57=town
  for(const p of grounded55){
   p.spot.layers.enable(0);p.shade.layers.enable(0)
  }
  grounded55.length=0
- if(!on&&contactBatch55)contactBatch55.visible=false
+ if(!street&&contactBatch55)contactBatch55.visible=false
  if(active50!==on)horizon50(on)
  active50=on
  if(on)ocean.geometry=shelfMesh55??(shelfMesh55=shelf55())
- for(const p of cast40)pedestrian50(p,on||town)
- for(const p of cityPeople)pedestrian50(p,on||town)
- pedestrian50(hero,on)
- for(const p of people)if(p.skin50||p.far55||p.root.position.z>60)pedestrian50(p,on)
+ for(const p of cast40)pedestrian50(p,street||town)
+ for(const p of cityPeople)pedestrian50(p,street||town)
+ pedestrian50(hero,street)
+ for(const p of people)if(p.skin50||p.far55||p.root.position.z>60||avenue85)pedestrian50(p,street)
  for(const v of cityFleet){
-  pedestrian50(v.passenger,on);pedestrian50(v.exit49,on)
-  const high=on&&v.model.visible&&v.model.position.distanceToSquared(camera.position)<324
+  pedestrian50(v.passenger,street);pedestrian50(v.exit49,street)
+  const high=street&&v.model.visible&&v.model.position.distanceToSquared(camera.position)<(v.skin50?.visible?289:225)
   if(high&&!v.skin50){
-   v.skin50=chapa50();v.model.add(v.skin50)
+   v.skin50=chapa50(cityFleet.indexOf(v));v.model.add(v.skin50)
    v.old50=v.model.children.filter(o=>o.isInstancedMesh||o.isMesh&&o!==v.skin50&&o.material!==contact38)
   }
   if(v.skin50){
@@ -15680,7 +15716,7 @@ function hands51(arm,i,grip){
 
 // Hand-painted leaf clusters. One atlas and one draw for the whole bank.
 // Geometry is part of the region and is released with the other north meshes.
-function canopy51(trees){
+function canopy51(trees,capital=false){
  let seed51=34563
  const random=()=>((seed51=Math.imul(seed51,1664525)+1013904223|0)>>>0)/4294967296
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512
@@ -15735,6 +15771,18 @@ function canopy51(trees){
    spray(x+.556*sin(a),y+h,z+.561*cos(a),1.07+random()*.47,.99+random()*.38,-a,random()*2.4-1.2,0,.62+h*.91+random()*.21)
   }
  }
+ if(capital){
+  for(const side of [-1,1]){
+   for(let j=0;j<25;j++){
+    const z=77.94+j*.168
+    spray(3.34*side,3.21+.17*sin(j*.49),z,.96,.82,-1.31+.61*random(),random()*6,j%4?1:0,.93)
+   }
+   for(let k=0;k<18;k++){
+    const z=88.07+.221*k
+    spray(3.68*side,2.63+.22*sin(k*.53),z,.714,.717,-1.1-random(),random()*5,k%3?0:1,.98)
+   }
+  }
+ }else{
  // Bougainvillea tumbles over the ochre awning.
  for(let i=0;i<24;i++){
   const z=85+i*.19
@@ -15747,6 +15795,7 @@ function canopy51(trees){
  for(let i=0;i<10;i++){
   const a=i*2.4
   spray(4.19+.14*sin(a),.77+random()*.32,88.66+.15*cos(a),.63,.58,a,.81*sin(i),i%2,1.18)
+ }
  }
  const g=new T.BufferGeometry()
  for(const [attr,data,n] of [['position',positions,3],['color',colors,3],['uv',uv,2]])g.setAttribute(attr,new T.Float32BufferAttribute(data,n))
@@ -16141,13 +16190,13 @@ function footlights55(){
  }
  function update(){
   batch.count=0
-  if(!active50){batch.visible=false;return}
+  if(!active50&&!avenue85){batch.visible=false;return}
   const len=Math.hypot(castX46,castZ46)||1,dx=castX46/len,dz=castZ46/len
   for(const p of grounded55){
    if(!p.root.visible)continue
    const {x,z}=p.root.position,scale=p.root.scale.y
    const base=p.skin50?.visible?p.skin50.userData.raise||0:0
-   const y=base?base+.006:.042
+   const y=base?base+.006:avenue85&&game.area===23?.062:.042
    const near=(camera.position.x-x)**2+(camera.position.z-z)**2<144
    const reach=scale*len
    if(p.shade.visible){
@@ -16190,6 +16239,17 @@ function contacts55(p,on){
 // scenery through a loose bounding sphere while on the northern street grid.
 // Keep the original geometry and layers for travel, photos and interiors.
 const hidden65=[],box65=new T.Box3(),clip65=new T.Frustum(),projection65=new T.Matrix4()
+const culled85=[],bounds85=new T.Sphere(new T.Vector3(),2.16)
+function cullWalkers85(group){
+ for(const p of group){
+  const o=p.root
+  if(!o.visible||o.parent!==scene)continue
+  bounds85.center.copy(o.position);bounds85.center.y+=1
+  if(!clip65.intersectsSphere(bounds85)){
+   o.visible=false;culled85.push(o)
+  }
+ }
+}
 let harbour65
 function drawTown65(){
  if(mode!=='play'||game.area<5||game.z<57||building||submerged||swimming())return renderStreet57()
@@ -16199,7 +16259,7 @@ function drawTown65(){
  clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  try{
   for(const m of scene.children){
-   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||m.userData.north||
+   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||
     (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
     m.count<6||!m.frustumCulled)continue
    if(m.matrixAutoUpdate)m.updateMatrix()
@@ -16207,18 +16267,125 @@ function drawTown65(){
     m.computeBoundingBox();m.userData.revision65=m.instanceMatrix.version
    }
    box65.copy(m.boundingBox).applyMatrix4(m.matrix)
-   const outside=box65.max.z<30||box65.max.x< -41||box65.min.x>43
+   const outside=!m.userData.north&&(box65.max.z<30||box65.max.x< -41||box65.min.x>43)
    // Keep nearby shadow casters even when just behind the camera.
    if(outside||((!m.castShadow||!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate)&&!clip65.intersectsBox(box65))){
     hidden65.push(m);m.layers.disable(0)
    }
   }
+  if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate){
+   cullWalkers85(cast40);cullWalkers85(cityPeople);cullWalkers85(people)
+  }
   renderStreet57()
  }finally{
+  for(const o of culled85)o.visible=true
+  culled85.length=0
   ocean.geometry=sea
   for(const m of hidden65)m.layers.enable(0)
   hidden65.length=0
  }
+}
+
+// The street model is independent of the Beira water, fog and lighthouse.
+let avenue85=false,road85=null,facade85=null
+function cityLight85(on){
+ const maputo=on&&game.area===23
+ if(road85){
+  road85.visible=maputo
+  facade85.visible=maputo
+ }
+ if(!on)return
+ const night=eveningLight.value,day=sunriseLight.value,rain=storm38.value
+ const amber=(1-day)*(1-night)
+ sun.intensity=(2.63+.26*amber-2.11*night)*(1-.51*rain)
+ rim.intensity=.94+.33*amber-.54*night-.21*rain
+ skylight.intensity=1.54+.19*day-.53*night+.25*rain
+ scene.fog.density=(maputo?.0164:dryMist)+rain*.009
+ shadeMat.opacity=.40*(1-.58*night)*(1-.58*rain)
+ if(!maputo||!road85)return
+ let d=625,best
+ for(const v of traffic){
+  if(!v.bus40||!v.model.visible)continue
+  const q=(v.x-camera.position.x)**2+(v.z-camera.position.z)**2
+  if(q<d){best=v;d=q}
+ }
+ const spot=road85.userData.coach.value
+ if(best)spot.set(best.x,best.z,cos(best.yaw),sin(best.yaw))
+ else spot.set(0,-300,1,0)
+}
+function lamp85(night){
+ if(!avenue85||game.area!==23)return
+ const dusk=(1-sunriseLight.value)*(.44+.56*night)
+ if(dusk<.04)return
+ for(const sign of [-1,1]){
+  for(let j=0;j<4;j++){
+   const z=78.48+.92*j
+   lit43(glass43,sign*3.928,1.77,z,pi/2,.58,1.3,.045,0xffba57,dusk*.75)
+  }
+  for(const z of [75.4,82.22,88.46,92.45]){
+   lit43(glass43,sign*3.72,2.87,z,0,.21,.29,.24,0xffd377,dusk)
+   lit43(pools43,sign*3.34,.109,z,0,2.02,1,3.03,0xff9c42,dusk*.72)
+  }
+ }
+ for(let k=-3;k<=3;k++)lit43(glass43,2.25*k,4.21,62.16,0,1.22,.69,.03,0xffcb71,dusk*.57)
+}
+function baixa85(trees){
+ const {profile,block,panel,streetGeometry}=surface50()
+ const ivory=0xffefcf,ink=0x173345,brass=0xd58528,cedar=0x813e29,mint=0x12716a
+ for(const sign of [-1,1]){
+  const yaw=sign<0?pi/2:-pi/2
+  const colour=sign<0?mint:0x225476
+  // Leave side streets, zebra crossings and all boarding points open.
+  for(const [z,n] of [[64,3],[71,13],[88,13]]){
+   for(let k=0;k<n;k++)panel(4,sign*3.66,.051,z+k+.5,1,1.12,pi/2,true)
+  }
+  for(let k=0;k<5;k++){
+   const z=77.955+k*.935
+   block(sign*3.95,1.57,z,.16,3.11,.126,ivory,.009)
+   block(sign*3.94,.285,z,.246,.57,.262,colour,.014)
+   if(k===4)continue
+   panel(1,sign*3.989,1.71,z+.47,.845,1.91,yaw)
+   panel(8,sign*3.963,.496,z+.47,.831,.39,yaw)
+   block(sign*3.89,2.65,z+.47,.23,.161,.88,ivory,.013)
+   block(sign*3.875,.766,z+.47,.25,.11,.88,ivory,.013)
+  }
+  // A deep cornice casts a band above the shop windows.
+  for(let j=0;j<11;j++)block(3.687*sign,3.14,77.91+j*.401,.96,.087,.402,j%2?ivory:colour,.006)
+  block(sign*3.239,3.02,79.922,.074,.195,4.43,colour,.012)
+  block(sign*3.235,2.91,79.922,.086,.042,4.44,brass,.005)
+  for(let j=0;j<6;j++){
+   const z=88.34+j*.657
+   panel(j%2?2:1,sign*3.763,1.535,z,.655,1.84,yaw)
+   panel(10,sign*3.75,.354,z,.654,.50,yaw)
+   block(sign*3.7,1.54,z-.318,.11,2.43,.066,ivory,.008)
+  }
+  for(const y of [.641,2.46])block(sign*3.68,y,90,.21,.116,4.12,ivory,.015)
+  for(const z of [75.4,82.22,88.46,92.45]){
+   const x=sign*3.72
+   profile(x,0,z,[[0,.111],[.29,.122],[.39,.061],[2.6,.045],[2.69,.159]],ink,8)
+   profile(x,0,z,[[2.69,.106],[3.01,.151]],0xffc55d,8)
+   profile(x,0,z,[[3.01,.175],[3.14,.068],[3.21,0]],ink,8)
+  }
+  // Decorative corbels and recessed balcony behind each bakery.
+  for(let j=0;j<4;j++){
+   const x=sign*(4.64+j*1.19)
+   block(x,1.32,87.848,1.14,2.59,.125,ivory,.006)
+   panel(2,x,1.54,87.747,.96,1.63,pi)
+   block(x,.62,87.72,1.18,.108,.31,cedar,.012)
+   block(x,2.55,87.77,1.17,.118,.34,colour,.008)
+  }
+  for(const z of [78.16,79.13,80.77,81.76]){
+   block(sign*3.50,3.26,z,.47,.196,.65,cedar,.027)
+  }
+ }
+ const surface=new T.MeshLambertMaterial({vertexColors:true,map:azulejo52()})
+ surface.onBeforeCompile=shadowFilter55
+ const face=facade85=new T.Mesh(streetGeometry(),surface)
+ face.name='Baixa · arcadas e calçada';face.receiveShadow=true;face.renderOrder=-1
+ scene.add(face)
+ const road=road85=pavement53(true)
+ road.addEventListener('removed',()=>{if(road85===road)road85=facade85=null})
+ canopy51(trees,true)
 }
 
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
@@ -16235,7 +16402,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.80 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.85 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -16351,7 +16518,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.80 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.85 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -17096,7 +17263,7 @@ function photograph49(shot){
  if(wet===2){weatherFrame38(10.2,4);climate38=1}
  streetLife40(.016);beiraFrame();streetFrame(10.2,.016);weatherFrame38(10.2,3);sunShade46()
  sky.position.copy(camera.position);coast(10.2);lights43()
- renderer.render(scene,camera)
+ drawTown65()
  mode='boot'
  return renderer.domElement
 }
@@ -17119,17 +17286,19 @@ function gallery49(){
  const status=by('status49')
  const shots=[
   [19],[20],[21],[17],[18],[15],[16],[13],[14],
+  [23,0,-1,2.65,7.6,1.53,50,1174,2],
+  [23,1,-1.18,1.72,6.82,1.41,53,1085,2,0.48,1.485,86],
   [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
   [16,1,-1.15,2.35,5.15,1.45,55,1030,2,1.08,1.374,90],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
-  [4,1,1.14,5.87,3.69,2.14,38,600,0],
-  [6,1,1.07,2.97,4.61,1.37,46,1066,0]
+  [4,1,0.86,4.57,4.13,1.43,51,900,0,0.82,1.32],
+  [6,1,-0.6,3.17,6.05,1.66,56,1046,0,-0.53,1.26]
  ]
- const first=Math.max(0,['mercado','cais','capulana','baia','farol','sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['mercado','cais','capulana','baia','farol','sumos','costura','estaleiro','lota','baixa','praca','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
   if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['mercado','cais','capulana','baia','farol','sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
+  const link=by(['mercado','cais','capulana','baia','farol','sumos','costura','estaleiro','lota','baixa','praca','macuti','beira','maputo','nampula','pemba'][j])
   try{
    const canvas=j<9?dockPhoto60(shots[j][0]):photograph49(shots[j])
    const ready=src=>{

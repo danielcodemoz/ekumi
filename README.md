@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.80 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.85 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.85 · Avenidas do Índico
+
+Na Baixa de Maputo, segue o chapa dos CFM até ao Mercado Central. As montras, os candeeiros, a calçada e os reflexos na estrada acompanham a hora e a chuva. Em Pemba, procura o chapa com o letreiro **Praia**. Na Beira continua a circular o da **Baixa**.
+
+As personagens e os chapas ganham detalhe à medida que se aproximam. As sombras de contacto são desenhadas em conjunto. Durante o jogo, a câmara dispensa grupos de objectos fora da vista e mantém os que projectam sombras nas actualizações do mapa de sombras. Se o tempo médio superar 46 ms de forma persistente, o motor pode baixar a escala interna até 68% em Maputo, na Beira e em Pemba e recupera-a gradualmente quando a carga diminui. O modo Leve continua disponível. As partidas da 0.80 mantêm o mesmo formato.
+
+A [galeria](dist/fotos.html#baixa) gera 16 vistas a 1920 × 1080. Para verificar a mudança de cidade, o modo Leve, as conversas e os ficheiros PNG, executa `node tests/macuti.cjs` e `node tests/galeria.cjs` após compilar.
 
 ## 0.80 · Ofícios do bairro
 

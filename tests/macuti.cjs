@@ -21,9 +21,25 @@ for(let cycle=0;cycle<2;cycle++){
  for(const city of route){
   travel(city);layoutFleet();show('play');game.first=true
   if(city!==16){
+   quality=2;fit()
    lights43();assert(!active50);assert.equal(bay53.value,0);assert.equal(remote50.length,0)
    assert(!locals57)
-   if(!locals57)for(const p of [...cast40,...cityPeople])assert(!p.skin50?.visible)
+   assert.equal(avenue85,city>=4)
+   if(!avenue85)for(const p of [...cast40,...cityPeople])assert(!p.skin50?.visible)
+   if(city===23){
+    assert.equal(routeName85,'CFM')
+    for(const m of [road85,facade85,foliage51]){
+     assert(m?.visible)
+     assert(m.geometry.attributes.position.array.every(Number.isFinite))
+    }
+   }else assert(!road85&&!facade85)
+   if(city===6){
+    assert.equal(routeName85,'PRAIA')
+    for(let i=0;i<120;i++)paceLight(55)
+    assert.equal(renderBudget,.68)
+    for(let i=0;i<3600;i++)paceLight(15)
+    assert.equal(renderBudget,1)
+   }
    const p=corners40[0]?.p
    if(p){
     game.x=p.root.position.x+.55;game.z=p.root.position.z+1.46
@@ -41,7 +57,10 @@ for(let cycle=0;cycle<2;cycle++){
      assert.equal(Math.floor(g.attributes.uv.getX(g.userData.portrait.start)*4),shape)
     }
     show('play');lights43();renderStreet57();assert(!guest57&&!locals57)
-    assert(!p.skin50.visible)
+    assert.equal(p.skin50.visible,city>=4)
+    quality=0;lights43();assert(!avenue85&&!p.skin50.visible);assert.equal(grounded55.length,0)
+    if(city===23)assert(!road85.visible&&!facade85.visible&&!foliage51.visible)
+    quality=2;lights43()
    }
    continue
   }
@@ -160,6 +179,11 @@ for(let cycle=0;cycle<2;cycle++){
   for(let i=0;i<150;i++)paceLight(24)
   assert.equal(renderBudget,.92)
   for(let i=0;i<960;i++)paceLight(15)
+  assert.equal(renderBudget,1)
+  // Sustained overload may use the same emergency scale as Maputo.
+  for(let i=0;i<116;i++)paceLight(52)
+  assert.equal(renderBudget,.68)
+  for(let i=0;i<3600;i++)paceLight(15)
   assert.equal(renderBudget,1)
   // Exercise the follow camera rig through a full stride and a quality switch.
   hero.root.visible=true;hero.root.position.copy(camera.position);hero.root.position.y=0
