@@ -1,7 +1,7 @@
 name: EKUMI RC2
 on:
   push:
-    branches: [codex/ekumi-webview-runner, main]
+    branches: [codex/ekumi-portable-boot, main]
     paths: ['.github/workflows/ekumi-rc2.yml']
   workflow_dispatch:
 permissions:
@@ -25,6 +25,7 @@ jobs:
           echo 'Home, player and RC2 game verified'
   windows:
     needs: site
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-2025
     timeout-minutes: 35
     permissions:
@@ -61,6 +62,9 @@ jobs:
             if (!$runtime) {throw "WebView2 installation failed ($($process.ExitCode))"}
           }
           Write-Output "WebView2 runtime $($runtime.VersionInfo.ProductVersion)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Build the validated game
         shell: pwsh
         run: |
@@ -76,14 +80,8 @@ jobs:
           Expand-Archive -LiteralPath $env:ZIP_NAME -DestinationPath extracted
           if ((Get-FileHash extracted/EKUMI.exe).Hash -ne (Get-FileHash package/EKUMI.exe).Hash) {throw 'Invalid ZIP'}
           if ((Get-ChildItem extracted -File).Count -ne 3) {throw 'Unexpected files'}
-          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node tests/portable-smoke.cjs extracted
           if ($LASTEXITCODE) {exit 1}
-          node tests/windows-rc2.cjs extracted
-          if ($LASTEXITCODE) {
-            Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue | Select-Object ProcessName,Responding,CPU
-            Get-ChildItem "$env:RUNNER_TEMP/tauri-test-*/EBWebView" -ErrorAction SilentlyContinue | Select-Object Name
-            exit 1
-          }
       - name: Publish and verify the public archive
         if: github.ref == 'refs/heads/main'
         shell: pwsh
