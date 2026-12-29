@@ -59,7 +59,10 @@ jobs:
           [IO.File]::WriteAllText($script.Path,[IO.File]::ReadAllText($script.Path),[Text.UTF8Encoding]::new($true))
           & $compiler /Q desktop/ekumi.iss
           if ($LASTEXITCODE -or !(Test-Path out/EKUMI-Setup.exe)) {throw 'Setup compilation failed'}
-          if ((Get-Item out/EKUMI-Setup.exe).VersionInfo.FileVersion -ne '1.0.0.5') {throw 'Wrong setup version'}
+          $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path out/EKUMI-Setup.exe).Path)
+          $revision = @($info.FileMajorPart,$info.FileMinorPart,$info.FileBuildPart,$info.FilePrivatePart) -join '.'
+          Write-Output "Setup binary version $revision / text version [$($info.FileVersion)]"
+          if ($revision -ne '1.0.0.5' -or $info.FileVersion -match 'RC[0-9]') {throw 'Wrong setup version'}
           Write-Output 'PASS official Windows setup 1.0.0.5'
       - name: Test the interactive installer in both languages
         timeout-minutes: 8
