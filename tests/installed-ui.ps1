@@ -49,6 +49,12 @@ try {
     Invoke-GameButton 'Come.ar a aventura|Start adventure'
     Invoke-GameButton 'Investigar|Investigate'
   } else {
+    if ($Stage -eq 'resume') {
+      foreach ($menu in @('Partidas|Saved games','Defini..es|Settings','Cr.ditos|Credits')) {
+        Invoke-GameButton $menu
+        Invoke-GameButton 'Voltar|Back'
+      }
+    }
     Invoke-GameButton 'Continuar|Continue'
   }
   if ($Stage -eq 'resume') {
