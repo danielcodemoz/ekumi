@@ -118,3 +118,16 @@ dialog{background:var(--sea);color:var(--cream);border:none;border-top:6px solid
  .scene .where h3{margin:0 0 8px;max-width:100%}
  .scene .where span{font-size:12px}.stops{margin-top:6px}
 }
+
+#watch{margin:16px 0 0;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px 6px 9px;background:#042e32e8;border:1px solid #fff3d04d;color:var(--cream);font:inherit;font-size:16px;font-weight:800;clip-path:var(--cut);cursor:pointer}
+#watch svg,#watch small,#trailer footer a:last-child{color:var(--gold)}
+#watch small{margin:0 0 0 3px;font-size:13px;font-variant-numeric:tabular-nums}
+#watch:hover,#watch:focus-visible{background:#075854;box-shadow:inset 0 0 0 2px var(--gold)}
+#trailer{width:min(94vw,1200px,calc((96dvh - 120px)*16/9));min-width:min(94vw,320px);padding:0;overflow:auto;border-radius:0}
+#trailer header,#trailer footer{display:flex;align-items:center;justify-content:space-between;padding:0 18px;gap:8px;min-height:48px;background:var(--sea);font-size:clamp(14px,1.6vw,20px)}
+#trailer footer{font-size:clamp(13px,1.2vw,16px);font-weight:800}
+#trailer .close{position:static;font:26px/1 Arial;width:40px;height:38px}
+#trailer video{background:#031c1f;width:100%;aspect-ratio:16/9;display:block;max-height:72dvh}
+#trailer p{padding:0 18px;font-size:15px}
+body:has(#trailer[open]){overflow:hidden}
+@media(max-width:650px){#watch{margin-top:9px;font-size:14px}}

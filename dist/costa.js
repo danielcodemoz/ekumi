@@ -33,7 +33,7 @@ function language(){
  document.querySelectorAll('[data-en]').forEach(o=>{o.dataset.pt??=o.innerHTML;o.innerHTML=en?o.dataset.en:o.dataset.pt})
  el('language').innerHTML=el('language').querySelector('svg').outerHTML+(en?'PT / <b>EN</b>':'<b>PT</b> / EN')
  el('next').ariaLabel=en?'Next':'Seguinte';el('prev').ariaLabel=en?'Previous':'Anterior'
- document.querySelector('.close').ariaLabel=en?'Close':'Fechar'
+ document.querySelectorAll('.close').forEach(b=>b.ariaLabel=en?'Close':'Fechar')
  select(current);resetTimer()
 }
 el('language').onclick=()=>{en=!en;try{localStorage.setItem('ekumi.site.lang',en?'en':'pt')}catch{}language()}
@@ -45,3 +45,15 @@ dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClien
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
  navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})
 }
+
+const trailer=el('trailer'),film=trailer.querySelector('video'),problem=trailer.querySelector('p')
+el('watch').onclick=()=>{
+ problem.hidden=true
+ trailer.showModal()
+ film.src=trailer.querySelector('a').href
+ film.play().catch(e=>{if(trailer.open&&e.name==='NotSupportedError')problem.hidden=false})
+}
+film.onerror=()=>{if(trailer.open)problem.hidden=false}
+trailer.querySelector('.close').onclick=()=>trailer.close()
+trailer.onclick=e=>{if(e.target===trailer&& !trailer.contains(document.elementFromPoint(e.clientX,e.clientY)?.parentElement))trailer.close()}
+trailer.onclose=()=>{film.pause();film.removeAttribute('src');film.load()}
