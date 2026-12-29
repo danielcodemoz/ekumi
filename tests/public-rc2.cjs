@@ -19,6 +19,19 @@ async function download(page, selector, name, expectedHash, bytes) {
   return file.path()
 }
 
+async function checkSetup(page, guide, lang) {
+  await guide.locator('input[type=range]').fill('15')
+  await page.waitForFunction(() => {
+    const ctx = document.querySelector('#downloadGuide canvas').getContext('2d')
+    const [r, g, b] = ctx.getImageData(42, 244, 1, 1).data
+    const [red, green, blue] = ctx.getImageData(175, 339, 1, 1).data
+    return r === 7 && g === 51 && b === 55 && red > 230 && green > 160 && blue < 100
+  })
+  const image = 'instalar-' + lang + '.jpg'
+  assert(await page.evaluate(name => performance.getEntriesByType('resource').some(item => item.name.endsWith('/' + name)), image))
+  assert.match(await guide.locator('.guideCaption p').innerText(), lang === 'pt' ? /atalho/ : /shortcut/)
+}
+
 async function main() {
   const browser = await chromium.launch({channel:'chrome', args:[
     '--mute-audio','--enable-unsafe-swiftshader','--use-angle=swiftshader'
@@ -33,14 +46,15 @@ async function main() {
     })
     assert.equal((await page.goto(root)).status(), 200)
     await page.click('#download')
-    assert.equal(await page.locator('#win64').getAttribute('href'), 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2-setup/EKUMI-Setup.exe')
-    const hash = 'CBBA77B7DE123A320B1429A3FA0C79B80F2968C73D7287AEED6D264F76FBFBE7'
+    assert.equal(await page.locator('#win64').getAttribute('href'), 'https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe')
+    const hash = '218E1AEAC25B034E86D2ED3FFA483BDE6852A11FD18F81A09EDDE69C88A149B1'
     assert.equal(await page.locator('#setupHash').textContent(), hash)
-    const path = await download(page, '#win64', 'EKUMI-Setup.exe', hash, 24298786)
+    const path = await download(page, '#win64', 'EKUMI-Setup.exe', hash, 25410146)
     const guide = page.locator('#downloadGuide')
     await guide.waitFor()
     await page.waitForFunction(() => Number(document.querySelector('#downloadGuide input').value)>0)
     await guide.locator('.guidePlay').click()
+    await checkSetup(page, guide, 'pt')
     await guide.locator('input[type=range]').fill('17')
     assert.match(await guide.locator('.guideCaption p').innerText(),/Iniciar/)
     await guide.locator('summary').click()
@@ -49,7 +63,7 @@ async function main() {
     await guide.locator('.close').click()
     await guide.waitFor({state:'detached'})
     console.log('PASS installer guide, SHA-256 verified in browser')
-    await download(page, '#offline49', 'EKUMI-1.0.html', 'EAAEFD58EA516EE24FF9225F920EB191998A5508AD9F7D35B02C828E7F52B1E3')
+    await download(page, '#offline49', 'EKUMI-1.0.html', '8650E87707C5415E3C6AE642345F99449AFFE39D70012A47F54EAE4D568228F3')
     await guide.waitFor()
     assert.match(await guide.locator('.guideCaption p').innerText(), /EKUMI-1.0.html/)
     await page.keyboard.press('Escape')
@@ -61,6 +75,7 @@ async function main() {
     await page.click('#showGuide')
     await guide.waitFor()
     assert.match(await guide.innerText(), /How to open the game/)
+    await checkSetup(page, guide, 'en')
     assert(await guide.evaluate(d => d.scrollWidth <= d.clientWidth))
     await guide.locator('.close').click()
     await page.click('#offline summary')
@@ -73,7 +88,14 @@ async function main() {
     for(const act of ['new','begin','play']) await page.click('[data-act="'+act+'"]')
     await page.waitForFunction(() => mode === 'play')
     await page.goto(root+'fotos.html')
-    await download(page, '#offline49', 'EKUMI-1.0.html', 'EAAEFD58EA516EE24FF9225F920EB191998A5508AD9F7D35B02C828E7F52B1E3')
+    await page.click('#pause')
+    await page.locator('#all button').last().click()
+    assert.match(await page.locator('#label').innerText(), /^16/)
+    await page.click('#pause')
+    await page.waitForFunction(() => document.querySelector('#label').innerText.startsWith('01'), null, {timeout:10000})
+    await page.click('#pause')
+    console.log('PASS gallery wraparound')
+    await download(page, '#offline49', 'EKUMI-1.0.html', '8650E87707C5415E3C6AE642345F99449AFFE39D70012A47F54EAE4D568228F3')
     await guide.waitFor()
     await guide.locator('.close').click()
     assert.deepEqual(errors, [])

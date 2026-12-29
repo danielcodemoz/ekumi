@@ -17,7 +17,7 @@
       t('Procura EKUMI-Setup.exe nas transferências do navegador.','Find EKUMI-Setup.exe in your browser downloads.'),
       t('Se o Edge indicar que o ficheiro é pouco frequente, confirma a origem. Em caso de dúvida, cancela.','If Edge flags an uncommon file, check its source. Cancel if you are unsure.'),
       t('Em «Ler todos os passos», compara o SHA-256 do instalador. Se for diferente, não abras o ficheiro.','Under “Read all steps”, check the installer SHA-256. If it differs, do not open the file.'),
-      t('Abre EKUMI-Setup.exe, escolhe o idioma e clica em Instalar. Se faltar o WebView2, liga-te à Internet.','Run EKUMI-Setup.exe, choose a language and select Install. If WebView2 is missing, connect to the internet.'),
+      t('Abre EKUMI-Setup.exe, escolhe se queres um atalho e clica em Instalar. Se faltar o WebView2, liga-te à Internet.','Run EKUMI-Setup.exe, choose whether to add a shortcut, then select Install. If WebView2 is missing, connect to the internet.'),
       t('Abre o EKUMI no menu Iniciar. Se usavas o ZIP, exporta a partida no jogo antigo e importa-a em Partidas.','Open EKUMI from the Start menu. If you used the ZIP, export your old save and import it in Saved games.')
     ] : [
       t('Procura EKUMI-1.0.html nas transferências do navegador.','Find EKUMI-1.0.html in your browser downloads.'),
@@ -61,7 +61,7 @@
           const file = picker.files[0]
           if (!file) {output.textContent='';return}
           const bad = t('O ficheiro não coincide. Não o abras.','File mismatch. Do not open it.')
-          if (file.size !== 24298786) {output.textContent=bad;return}
+          if (file.size !== 25410146) {output.textContent=bad;return}
           output.textContent = t('A verificar…','Checking…')
           try {
             const bytes = await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
@@ -74,6 +74,11 @@
       }
     }
     const canvas = find('canvas'), ctx = canvas.getContext('2d')
+    const wizard = windows ? new Image() : null
+    if (wizard) {
+      wizard.onload = () => {if (dialog.open) render()}
+      wizard.src = en() ? 'instalar-en.jpg' : 'instalar-pt.jpg'
+    }
     const button = find('.guidePlay'), range = find('input')
     let at = 0, last = -1, playing = !motion.matches, frame = 0, previous = 0
     function render() {
@@ -85,7 +90,7 @@
         range.setAttribute('aria-valuetext', steps[step])
       }
       range.value = at
-      if (ctx) draw(ctx, windows, step, at - step * stepTime, at)
+      if (ctx) draw(ctx, windows, step, at - step * stepTime, at, wizard)
     }
     function tick(now) {
       if (!dialog.open || document.hidden || !playing) return
@@ -140,7 +145,7 @@
     if (!menu || menu.open) openGuide(false)
   })
 
-  function draw(c, windows, step, seconds, time) {
+  function draw(c, windows, step, seconds, time, wizard) {
     const ink='#073337', cream='#fff1d0', mint='#a9eed6', gold='#ffc034', fire='#e85431'
     function box(x,y,w,h,colour) {
       c.fillStyle=colour
@@ -222,7 +227,7 @@
         panel(744,161,96,67,'#f1d59f'); text('•••',761,209,39)
         if(seconds<1.65){x=787;y=194}
       } else {
-        text(scene==='install'?'1.0 RC2':scene==='save'?'JSON':scene==='html'?'HTML':'DanielPro',116,316,36,'#0d6861',318)
+        text(scene==='install'?'1.0 RC3':scene==='save'?'JSON':scene==='html'?'HTML':'DanielPro',116,316,36,'#0d6861',318)
       }
       if(scene!=='edge'||seconds>=1.65) {
         const press=seconds>2.72 && seconds<2.99
@@ -232,6 +237,12 @@
         text(action,663,press?322:314,42,ink,290)
         c.textAlign='left'
       }
+    }
+    // Point at the real Install button. Keep the illustration above as the offline fallback.
+    if (scene==='install' && wizard?.naturalWidth) {
+      box(0,0,960,420,ink)
+      c.drawImage(wizard,120,0,720,420)
+      x=230; y=345
     }
     const move=ease((seconds-(scene==='edge' && seconds>=1.65?1.65:0))/(scene==='edge'?0.9:2.3))
     const fromX=scene==='edge'&&seconds>=1.65?787:533, fromY=fromX===787?194:336
