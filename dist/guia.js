@@ -61,7 +61,7 @@
           const file = picker.files[0]
           if (!file) {output.textContent='';return}
           const bad = t('O ficheiro não coincide. Não o abras.','File mismatch. Do not open it.')
-          if (file.size !== 25757193) {output.textContent=bad;return}
+          if (file.size !== 25758954) {output.textContent=bad;return}
           output.textContent = t('A verificar…','Checking…')
           try {
             const bytes = await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
@@ -230,7 +230,7 @@
         panel(744,161,96,67,'#f1d59f'); text('•••',761,209,39)
         if(seconds<1.65){x=787;y=194}
       } else {
-        text(scene==='install'?'1.0 RC3':scene==='save'?'JSON':scene==='html'?'HTML':'DanielPro',116,316,36,'#0d6861',318)
+        text(scene==='install'?'1.0':scene==='save'?'JSON':scene==='html'?'HTML':'DanielPro',116,316,36,'#0d6861',318)
       }
       if(scene!=='edge'||seconds>=1.65) {
         const press=seconds>2.72 && seconds<2.99

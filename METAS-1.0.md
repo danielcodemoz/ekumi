@@ -1,8 +1,29 @@
 # EKUMI 1.0 · A Carruagem Zero
 
-## 1.0 RC3 · 29 de Dezembro de 2026
+## Lançamento oficial · 29 de Dezembro de 2026
 
-Instala o jogo com [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3.1/EKUMI-Setup.exe) para Windows x64. O instalador usa uma cena da Ilha de Moçambique, o logótipo e as cores do EKUMI. Escolhe se queres o atalho. Para migrar de uma edição portátil, exporta a partida no jogo anterior e importa-a em **Partidas**.
+[Site oficial](https://ekumi.danielpro.dev/) · [Jogar no navegador](https://ekumi.danielpro.dev/jogar.html) · [Publicação v1.0.0](https://github.com/danielcodemoz/ekumi/releases/tag/v1.0.0)
+
+A edição oficial inclui 40 missões, cinco actos, 24 zonas e 30 histórias locais. O jogo e os sons mantêm o conteúdo da revisão aprovada em Dezembro. A janela de instalação e o guia de descarga identificam a edição como **EKUMI 1.0**.
+
+### Instalação e partidas
+
+- Para Windows x64, descarrega [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0/EKUMI-Setup.exe). O instalador é por utilizador e não tem assinatura digital. Compara o ficheiro no guia de descarga do site antes de o abrir. Se o WebView2 estiver em falta, o assistente pede autorização para o instalar pela Internet.
+- Para actualizar uma edição instalada, guarda a partida, fecha o jogo e executa o instalador na mesma conta do Windows. Usa **Continuar** para retomar o progresso.
+- Para migrar do ZIP portátil, do HTML autónomo ou de outro dispositivo, exporta a partida em **Partidas** e importa o JSON na edição de destino.
+
+### Ficheiros oficiais
+
+| Ficheiro | Bytes | SHA-256 |
+| --- | ---: | --- |
+| EKUMI-Setup.exe | 25 758 954 | `C9475CCD876BDBB38A949341C4DADEAC98D06D5B2833330F135A343BE71E9D31` |
+| EKUMI-1.0.html | 2 317 464 | `076582275F9F388831074609833845947226644728881D48D2036DD11026DAEC` |
+
+### Verificação
+
+Os [22 conjuntos de testes e os ensaios de áudio e toque](https://github.com/danielcodemoz/ekumi/actions/runs/52617409437) cobrem a campanha, a simulação, as partidas, os gestos e o processamento de som. Os testes de telemóvel usaram ecrãs simulados. A [verificação de Windows](https://github.com/danielcodemoz/ekumi/actions/runs/52617409352) utiliza uma máquina virtual descartável. As medições da sessão prolongada e da fluidez nas cidades constam do histórico abaixo.
+
+## Histórico · RC3 e RC3.1 de 29 de Dezembro de 2026
 
 - O som do martelo distingue o impacto e a ressonância. A entrada na água combina salpicos e bolhas. As conversas de fundo variam e a chuva muda de ciclo sem uma quebra de volume.
 - A narração respeita o volume dos efeitos. Ao perder o foco ou silenciar o jogo, o áudio pára. O fim de uma narração antiga já não desliga a actual.
