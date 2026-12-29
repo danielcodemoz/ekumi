@@ -1,6 +1,6 @@
 {
   "productName": "EKUMI",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "identifier": "dev.danielpro.ekumi",
   "build": {
     "frontendDist": "../dist"
@@ -9,7 +9,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "EKUMI  •  Ilha de Moçambique",
+        "title": "EKUMI  •  A Carruagem Zero",
         "width": 1280,
         "height": 760,
         "minWidth": 800,
