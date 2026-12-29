@@ -19,7 +19,7 @@ document.getElementById('offline49').onclick=async function(){
   }
   if(html.includes('<script src='))throw Error('bundle')
   const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
-  link.download='EKUMI-1.0.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);if(notice)notice.textContent=en?'Open EKUMI-1.0.html in your browser to play offline.':'Abre EKUMI-1.0.html no navegador para jogar sem Internet.'
+  link.download='EKUMI-1.0.html';link.click();document.dispatchEvent(new Event('ekumi:html-download'));setTimeout(()=>URL.revokeObjectURL(link.href),30000);if(notice)notice.textContent=en?'Open EKUMI-1.0.html in your browser to play offline.':'Abre EKUMI-1.0.html no navegador para jogar sem Internet.'
  }catch{const msg=en?'Download failed. Try again.':'Falha na transferência. Tenta novamente.';if(notice)notice.textContent=msg;else this.textContent=msg}
  finally{this.disabled=false;this.removeAttribute('aria-busy')}
 }
