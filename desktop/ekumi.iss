@@ -145,6 +145,9 @@ begin
       MsgBox(LocalText('Abre o EKUMI no menu Iniciar.', 'Open EKUMI in the Start menu.'), mbInformation, MB_OK);
 end;
 
+function GetSystemMetrics(what: Integer): Integer;
+  external 'GetSystemMetrics@user32.dll stdcall';
+
 procedure InitializeWizard;
 var
   W: Integer;
@@ -154,8 +157,8 @@ begin
   if WizardSilent then exit;
   ExtractTemporaryFile('ekumi-cover.bmp');
   W := ScaleY(820);
-  if W > Screen.Width - 40 then W := Screen.Width - 40;
-  if W * 478 div 820 > Screen.Height - 100 then W := (Screen.Height - 100) * 820 div 478;
+  if W > GetSystemMetrics(0) - 40 then W := GetSystemMetrics(0) - 40;
+  if W * 478 div 820 > GetSystemMetrics(1) - 100 then W := (GetSystemMetrics(1) - 100) * 820 div 478;
   WizardForm.ClientWidth := W;
   WizardForm.ClientHeight := Px(478);
   WizardForm.Color := Sea;
