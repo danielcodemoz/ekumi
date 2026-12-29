@@ -19,7 +19,7 @@ server.listen(0,'127.0.0.1',async()=>{
  const state=()=>p.evaluate(()=>({mode,game,stats:renderer.info.render.calls}))
  const key=k=>p.keyboard.press(k)
  const go=async z=>{await p.evaluate(z=>{for(let i=0;i<450&&Math.abs(game.z-z)>.17;i++){keys.add(game.z>z?'KeyW':'KeyS');advance(.05);keys.clear()}},z);let x=await state();console.log('walk',x.game.z,x.mode);assert(Math.abs(x.game.z-z)<.21)}
- await p.goto('http://127.0.0.1:'+server.address().port+'/')
+ await p.goto('http://127.0.0.1:'+server.address().port+'/jogar.html')
  await p.waitForSelector('[data-act=new]');await snap('title')
  const follow=async id=>p.evaluate(id=>{
    const path=findRoute(id)
