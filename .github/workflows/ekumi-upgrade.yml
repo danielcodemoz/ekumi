@@ -1,0 +1,21 @@
+name: EKUMI installed RC2 to RC3
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/ekumi-preflight]
+    paths: ['tests/installed-ui.ps1', 'tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Create and resume a game via the Windows accessibility controls
+        run: node tests/installed-upgrade.cjs
