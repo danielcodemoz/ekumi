@@ -84,7 +84,7 @@ function reelFish(){
  reeling=.001;landed=Math.abs(sin(cast))<.26
  noiseHit(.26,.09,930);const e=by('reelMsg');if(e)e.textContent=landed?L('Apanhaste um peixe!','You caught one!'):L('Escapou…','It got away…')
 }
-function fishHud(){return '<div class="cup"><span>'+L('Pesca à linha','Handline fishing')+' · 60 MT</span>'+closeCard()+'</div><div class="reel"><b id="reelMsg">'+L('Puxa na faixa verde','Pull in the green zone')+'</b><div class="waterline"><i id="float"></i></div>'+btn('pull',key('E')+L('Puxar','Pull'),'gold')+'</div>'}
+function fishHud(){return '<div class="cup"><span>'+L('Pesca à linha','Handline fishing')+' · '+fishPrice60(game)+' MT</span>'+closeCard()+'</div><div class="reel"><b id="reelMsg">'+L('Puxa na faixa verde','Pull in the green zone')+'</b><div class="waterline"><i id="float"></i></div>'+btn('pull',key('E')+L('Puxar','Pull'),'gold')+'</div>'}
 function castFrame(dt){
  const {root,cam,bob,rod,cord,fish,ripples}=fishSet
  castAge+=dt
@@ -100,7 +100,7 @@ function castFrame(dt){
  ripples.position.set(bob.position.x,.04,bob.position.z);ripples.scale.setScalar(.24+.88*((castAge*.97)%1));ripples.visible=u===1&&r<.22
  cam.aspect=camera.aspect;cam.position.set(.4,3.51,6.9+Math.max(0,1/cam.aspect-1)*1.87);cam.lookAt(0,.93,.1);cam.updateProjectionMatrix();renderer.render(root,cam)
  if(reeling&&(reeling+=dt)>1.65){
-  if(landed){game.catchCount++;game.coins+=60;chime(true)}
-  keep('play',landed?L('Peixe vendido · +60 MT','Fish sold · +60 MT'):L('Escapou!','It got away!'))
+  if(landed){game.catchCount++;game.coins+=fishPrice60(game);game.bonus60+=fishPrice60(game)-60;chime(true)}
+  keep('play',landed?L('Peixe vendido · +','Fish sold · +')+fishPrice60(game)+' MT':L('Escapou!','It got away!'))
  }
 }

@@ -5,7 +5,7 @@ const canvas=new Proxy({measureText:x=>({width:x.length*11})},{get:(o,k)=>o[k]||
 const element=()=>({getContext:()=>canvas,classList:{remove:noop,toggle:noop},style:{},dataset:{},addEventListener:noop})
 const elements={ui:element(),importer:element(),note:element()}
 elements.status49={id:'status49'}
-const cities=['macuti','beira','maputo','nampula','pemba']
+const cities=['estaleiro','lota','macuti','beira','maputo','nampula','pemba']
 for(const id of cities)elements[id]={img:{},span:{},querySelector(k){return this[k]}}
 const document={createElement:element,body:{prepend:noop},getElementById:id=>elements[id],documentElement:{},querySelector:()=>null,addEventListener:noop}
 const memory=new Map()
@@ -21,7 +21,7 @@ const scenarios=async()=>{
 
  const paint=[]
  const oldRender=renderer.render
- renderer.render=()=>{paint.push(region());assert.equal(camera.aspect,16/9)}
+ renderer.render=()=>{paint.push(mode==='arcade'?shopId:region());assert.equal(camera.aspect,16/9)}
  try{
 
   gallery49()
@@ -31,10 +31,10 @@ const scenarios=async()=>{
   assert(elements[id].href.startsWith('data:image/png'))
   assert.equal(elements[id].img.src,elements[id].href)
  }
- assert.equal(mode,'boot');assert.equal(elements.status49.textContent,'5 imagens · 1920 × 1080')
- assert.deepEqual(paint.slice(-5),['Maputo','Nampula','Pemba','Beira','Beira'])
+ assert.equal(mode,'boot');assert.equal(elements.status49.textContent,'7 imagens · 1920 × 1080')
+ assert.deepEqual(paint.slice(-7),['Maputo','Nampula','Pemba',13,14,'Beira','Beira'])
  await saveQueue
  assert.equal(memory.size,0)
- console.log('PASS five gallery views, selected city first, PNG links and unchanged save storage')
+ console.log('PASS seven gallery views, selected city first, PNG links and unchanged save storage')
 }
 eval(code+'\n;('+scenarios.toString()+')()').catch(e=>{console.error(e.stack);process.exitCode=1})

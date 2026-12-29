@@ -1,6 +1,19 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.57 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.60 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.60 · Maré Viva
+
+Em terra, abre **O → Estaleiro · Maré Viva**. No telemóvel, abre **Lojas** e escolhe o estaleiro. São três encomendas opcionais. A campanha principal continua no ponto onde a deixaste.
+
+1. Na **Bancada**, corta sobras gratuitamente quando o cursor passar na faixa verde, usa duas unidades de madeira da mochila ou compra as tábuas por 20 MT.
+2. No **Casco**, usa as setas, WASD ou os botões para encaixar cada tábua na marca dourada. Confirma com **E** ou **Fixar**. Cada encaixe fica guardado.
+3. Na **Lota**, fala com Zita e Ivo antes de escolheres. Cada entrega à cooperativa paga 60 MT e acrescenta 5 MT às vendas futuras de peixe. A transportadora paga 95 MT e reduz em 5 MT o preço de cada revisão futura. Os efeitos acumulam-se e cada entrega é definitiva.
+4. Para retomar, volta ao estaleiro em **O**. A mochila mostra os preços. O livro da lota conserva o destino de cada barco. Sair de um espaço devolve-te à rua sem alterar as coordenadas exteriores.
+
+O jogo aceita partidas anteriores. As capturas já vendidas não recebem prémios retroactivos. Os sete cenários de [fotos.html](dist/fotos.html) usam o motor 3D e não escrevem nas partidas.
+
+Após a compilação, `node tests/estaleiro.cjs` cobre os três barcos, o transporte dos preços para a pesca e a oficina, a retoma e a protecção contra pagamentos duplicados. `node tests/galeria.cjs` verifica os sete destinos.
 
 ## 0.57 · Conversas de rua
 
