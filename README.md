@@ -1,6 +1,12 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.55 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.56 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.56 · Gestos da Beira
+
+Em Médio e Alto, os braços das personagens próximas da Beira têm uma superfície contínua. O cotovelo acompanha a flexão do antebraço. Os pulsos seguem o ritmo da passada com um ligeiro atraso e os dedos fecham-se mais durante a corrida. A vendedora abre a mão ao acenar enquanto segura a cesta com a outra.
+
+Em primeira pessoa, as mãos descansam abertas e a direita fecha-se em torno do cabo quando o jogador equipa uma ferramenta. O relógio e a manga partilham a malha da mão esquerda. Mantêm-se os controlos e as partidas guardadas. O nível Leve conserva os modelos anteriores.
 
 ## 0.55 · Luz da Beira
 

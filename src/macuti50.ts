@@ -1,7 +1,7 @@
 // Macúti · a single indexed surface per actor or landmark. Rigid skinning
 // uses the original walking, talking and boarding joints without extra draws.
 function surface50(actor=false,tone55=-1){
- const positions=[],colors=[],uv=[],finishes=[],joints=[],weights=[],indices=[],seams=[]
+ const positions=[],colors=[],uv=[],finishes=[],joints=[],weights=[],indices=[],seams=[],rebase56=[]
  let bone=0,portrait=null
  const rgb=new T.Color()
  function profile(x,y,z,rings,tint,n=12,power=1,print=0,roll=0,yaw=0){
@@ -13,16 +13,17 @@ function surface50(actor=false,tone55=-1){
   const cr=cos(roll),sr=sin(roll),cy=cos(yaw),sy=sin(yaw)
   const curve=u=>Math.sign(u)*Math.pow(Math.abs(u),power)
   for(let k=0;k<rings.length;k++){
-   const [dy,w,d=w,offset=0,c=tint]=rings[k]
+   const [dy,w,d=w,offset=0,c=tint,dx=0,target=bone,shift=0]=rings[k]
    rgb.setHex(c)
    const v=(dy-rings[0][0])/(rings[rings.length-1][0]-rings[0][0])
    const first=positions.length/3
+   if(shift)rebase56.push([first,n,shift])
    for(let i=0;i<=n;i++){
     const a=i*2*pi/n-(print<0?pi:0)
     const fold=print>0?1+.033*sin(9*a+.4*v):1
     const lx=curve(sin(a))*w*fold,lz=curve(cos(a))*d*fold+offset
     const u=lx*cr-dy*sr
-    positions.push(x+cy*u+sy*lz,y+sr*lx+cr*dy,z+cy*lz-sy*u)
+    positions.push(x+dx+cy*u+sy*lz,y+sr*lx+cr*dy,z+cy*lz-sy*u)
     let ao=.79+.21*v
     const skin=actor&&c===tone55
     const gold=actor&&(c===0xffc453||c===0xffd762||c===0xf99830||c===0xffb544)
@@ -41,7 +42,7 @@ function surface50(actor=false,tone55=-1){
     else if(print===-1)uv.push(.125+clamp(a*.105,-.118,.118),clamp(dy*.431,.009,.192))
     else if(!print&&textile)uv.push(.015+.97*i/n,.21+.035*v)
     else uv.push(print?.012+.976*i/n:.5,print?.2+(print+.012+.976*v)/5:.248)
-    joints.push(bone,0,0,0);weights.push(1,0,0,0)
+    joints.push(target,0,0,0);weights.push(1,0,0,0)
     if(i<n&&k){
      const j=first+i-n-1
      if(rings[k-1][1]>1e-7)indices.push(j,j+1,j+n+1)
@@ -57,7 +58,7 @@ function surface50(actor=false,tone55=-1){
   // two hidden latitude bands, retaining the full head and fruit profiles.
   const smallCoil=actor&&bone===1&&n<=7&&Math.max(w,h,d)<.112
   const rings=[],steps=smallCoil?3:curl?5:Math.max(w,h,d)<.10?3:actor?4:5
-  if(steps===3&&bone!==1)n=Math.min(n,5)
+  if(steps===3&&(bone!==1||smallCoil||Math.max(w,h,d)<.047))n=Math.min(n,5)
   for(let i=0;i<=steps;i++){const a=pi*(i/steps-.5);rings.push([h*sin(a),w*cos(a),d*cos(a)])}
   profile(x,y,z,rings,c,n,1,0,roll,yaw)
  }
@@ -102,6 +103,12 @@ function surface50(actor=false,tone55=-1){
    v.fromBufferAttribute(normal,a).add(w.fromBufferAttribute(normal,b)).normalize()
    normal.setXYZ(a,v.x,v.y,v.z);normal.setXYZ(b,v.x,v.y,v.z)
   }
+  // Keep shared normals across the joint. Only now express each
+  // ring relative to its pivot for the single-matrix skin shader.
+  for(const [first,n,dy] of rebase56){
+   const a=g.attributes.position
+   for(let i=first;i<=first+n;i++)a.setY(i,a.getY(i)+dy)
+  }
   return g
  }
  // Quads face the street. Negative X walls use -pi/2. The bottom
@@ -132,7 +139,32 @@ function surface50(actor=false,tone55=-1){
   for(let i=0;i<uv.length;i+=2)if(uv[i+1]===.248)uv[i+1]=.125
   return finish()
  }
- return {profile,oval,block,finish,panel,coach,streetGeometry,joint:i=>bone=i}
+ // Sweep a rounded section down the finger. Parallel transport avoids
+ // twisting the knuckle normals where the fingertip turns under the palm.
+ function sweep56(path,tint,n=8,vertical=false){
+  rgb.setHex(tint)
+  const axis=new T.Vector3(vertical?0:1,vertical?1:0,0),v=new T.Vector3(),d=new T.Vector3()
+  for(let j=0;j<path.length;j++){
+   const [x,y,z,w,h=w,shade=1]=path[j]
+   const a=path[Math.max(0,j-1)],b=path[Math.min(j+1,path.length-1)]
+   d.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize()
+   axis.addScaledVector(d,-axis.dot(d)).normalize()
+   v.crossVectors(d,axis)
+   const base=positions.length/3
+   for(let i=0;i<n;i++){
+    const t=2*pi*i/n,u=w*cos(t),r=h*sin(t)
+    positions.push(x+axis.x*u+v.x*r,y+axis.y*u+v.y*r,z+axis.z*u+v.z*r)
+    colors.push(rgb.r*shade,rgb.g*shade,rgb.b*shade)
+    uv.push(.5,.248)
+    if(j){
+     const m=base+i,k=base+(i+1)%n
+     indices.push(m-n,k-n,m)
+     if(w)indices.push(k-n,k,m)
+    }
+   }
+  }
+ }
+ return {profile,oval,block,finish,sweep56,panel,coach,streetGeometry,joint:i=>bone=i}
 }
 // White first row for unprinted surfaces. The other rows are a repeating
 // zigzag, a floral border print and the minibus route sign.
@@ -216,8 +248,9 @@ function cloth50(){
   shadowFilter55(shader)
   // Every vertex has exactly one joint. Skip the other three texture
   // lookups and the weighted blend in the stock four-joint shader.
+  // Both rigs bind in identity space, so only the inverse is needed.
   shader.vertexShader=shader.vertexShader
-   .replace('#include <skinbase_vertex>', '\n#ifdef USE_SKINNING\nmat4 rigid50=bindMatrixInverse*getBoneMatrix(skinIndex.x)*bindMatrix;\n#endif\n')
+   .replace('#include <skinbase_vertex>', '\n#ifdef USE_SKINNING\nmat4 rigid50=bindMatrixInverse*getBoneMatrix(skinIndex.x);\n#endif\n')
    .replace('#include <skinnormal_vertex>', '\n#ifdef USE_SKINNING\nobjectNormal=mat3(rigid50)*objectNormal;\n#endif\n')
    .replace('#include <skinning_vertex>', '\n#ifdef USE_SKINNING\ntransformed=(rigid50*vec4(transformed,1.)).xyz;\n#endif\n')
   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
@@ -360,7 +393,7 @@ function figure50(p){
  joint(1)
  const face=seller?0:!model?(skin%2?1:3):hair%2?2:3
  const jaw=[.174,.207,.161,.194][face],cheek=face===2?.229:.244
- profile(0,0,0,[[-.009,.04,.078,.06],[.023,jaw*.67,.148,.061],[.073,jaw,.182,.048],[.135,cheek*.9,.221,.024],[.199,cheek,.236,.009],[.253,cheek,.229,.009],[.32,.239,.232],[.416,.214,.203],[.491,.141,.135],[.518,.001,.001]],skinTone,24,1,-1)
+ profile(0,0,0,[[-.009,.04,.078,.06],[.023,jaw*.67,.148,.061],[.073,jaw,.182,.048],[.135,cheek*.9,.221,.024],[.199,cheek,.236,.009],[.253,cheek,.229,.009],[.32,.239,.232],[.416,.214,.203],[.491,.141,.135],[.518,.001,.001]],skinTone,22,1,-1)
  for(const s of [-1,1]){
   oval(s*cheek,.196,-.003,.044,.069,.039,skinTone,-s*.13)
   oval(s*(cheek+.015),.19,.026,.018,.04,.013,0x873f30)
@@ -382,8 +415,8 @@ function figure50(p){
  }
  const cacao=0x301c26,lightHair=0x462a2a
  // A swept hairline at the temples, with a compact cap beneath the coils.
- oval(0,.38,-.048,.26,.178,.259,hairColor,0,14)
- oval(0,.268,-.135,.249,.225,.153,hairColor,0,12)
+ oval(0,.38,-.048,.26,.178,.259,hairColor,0,11)
+ oval(0,.268,-.135,.249,.225,.153,hairColor,0,10)
  for(const s of [-1,1])oval(s*.219,.295,.025,.039,.081,.098,cacao,-s*.24)
  if(seller){
   // Crossed folds and two loops in the tied lenço.
@@ -424,34 +457,59 @@ function figure50(p){
    }
   }
  }
+ const hands=p.body.userData.hands56=[]
  const bones=[p.body,p.head]
  for(let i=0;i<2;i++){
   const sign=i?1:-1
-  joint(bones.push(p.arms[i])-1)
-  profile(-sign*.012,0,0,[[-.411,.045,.046],[-.362,.069,.067],[-.301,.066,.061],[-.215,.078,.076],[-.094,.092,.088],[-.042,.068,.072]],skinTone,9)
+  const arm=p.arms[i],elbow=p.elbows[i]
+  const bend=group(arm,0,elbow.position.y,0)
+  const wrist=group(elbow,0,-.258,0)
+  const fingers=group(wrist,0,-.079,.003)
+  const upper=bones.push(arm)-1,lower=bones.push(elbow)-1,middle=bones.push(bend)-1
+  const palm=bones.push(wrist)-1,tips=bones.push(fingers)-1
+  hands.push({bend,wrist,fingers})
+  const wave=seller&&i===1
+  if(wave)p.wave54=wrist
+  // Model the entire arm in its straight rest pose. The middle ring
+  // follows the bisector of the elbow, even in a raised greeting.
+  const e=elbow.position.y
+  joint(upper)
+  profile(0,0,0,[
+   [e-.272,.037,.043,0,skinTone,0,lower,-e],
+   [e-.201,.049,.052,.003,skinTone,0,lower,-e],
+   [e-.117,.064,.067,.006,skinTone,sign*.004,lower,-e],
+   [e-.067,.069,.071,.004,skinTone,sign*.005,lower,-e],
+   [e,.061,.062,-.004,skinTone,0,middle,-e],
+   [e+.064,.067,.066,.002,skinTone,-sign*.004],
+   [-.204,.079,.077,.006,skinTone,-sign*.012],
+   [-.119,.088,.09,.001,skinTone,-sign*.021]
+  ],skinTone,11)
   profile(-sign*.044,0,0,[[-.164,.092,.092],[-.122,.108,.104],[-.041,.119,.123],[.041,.103,.096],[.072,.064,.064],[.078,.008,.012]],top,11,1,0,sign*.17)
   profile(-sign*.044,0,0,[[-.179,.098,.102],[-.167,.109,.107],[-.126,.113,.111]],0xffffff,10,1,seller?2:shirt%2+1,sign*.17)
-  joint(bones.push(p.elbows[i])-1)
-  profile(0,0,0,[[-.306,.039,.042],[-.231,.046,.05],[-.14,.058,.059],[-.063,.073,.069],[.005,.065,.062],[.045,.041,.04]],skinTone,9)
-  if(seller&&i===1){
-   // A separate wrist turns the open palm towards the street.
-   p.wave54=group(p.elbows[i],0,-.252,0)
-   joint(bones.push(p.wave54)-1)
-   oval(0,-.057,0,.035,.075,.072,skinTone)
-   oval(.003,-.067,.076,.021,.052,.023,skinTone,.08,6,-.3)
-   for(let j=0;j<4;j++){
-    const length=[.046,.058,.064,.055][j]
-    oval(0,-.104-length*.63,(j-1.5)*.039,.018,length,.016,skinTone,0,6)
-   }
-   joint(bones.indexOf(p.elbows[i]))
-  }else{
-   oval(0,-.3,.009,.047,.069,.06,skinTone)
-   oval(-sign*.034,-.306,.051,.024,.051,.024,skinTone,sign*.43)
-   for(let j=0;j<4;j++){
-    const length=[.039,.052,.057,.051][j]
-    oval(-sign*.009,-.34-length*.48,(j-1.5)*.027+.012,.02,length,.015,skinTone,-sign*.21,6)
-   }
+  joint(palm)
+  // Thenar pad and the broad knuckle line taper into the wrist.
+  const h=wave?1.12:1
+  profile(0,0,0,[[-.098,.012,.045*h,.004],[-.084,.027,.062*h,.003],
+   [-.054,.034,.063*h,.008],[-.027,.035,.052,.007],[.004,.038,.043],[.027,.03,.034]],skinTone,12,.88)
+  profile(0,0,0,[[-.119,.001,.001,.091*h,skinTone,-sign*.048],
+   [-.106,.016,.015,.088*h,skinTone,-sign*.046],
+   [-.081,.018,.019,.075*h,skinTone,-sign*.038],
+   [-.059,.024,.024,.052*h,skinTone,-sign*.024],
+   [-.025,.014,.019,.025,skinTone,-sign*.014]],skinTone,9)
+  joint(tips)
+  for(let j=0;j<4;j++){
+   // Pinky to index. The fingertips spread in an open palm and
+   // roll inwards towards the thumb when the hand is relaxed.
+   const len=[.068,.086,.095,.084][j]*h
+   const z=(j-1.5)*.029*h,spread=z*(wave?.46:.10)
+   const r=[.013,.0145,.015,.015][j]*h
+   const curl=sign*(wave?.006:.024-.004*j)
+   profile(0,0,z,[[-len,0,0,spread,skinTone,-curl],
+    [-len+.011,r*.84,r*.84,spread*.92,skinTone,-curl*.79],
+    [-len*.49,r,r,spread*.5,skinTone,-curl*.22],
+    [.004,r*1.09,r*1.09,0,skinTone,0]],skinTone,wave?10:8)
   }
+  joint(lower)
   if(dress||i===0){
    profile(0,0,0,[[-.257,.056,.058],[-.246,.059,.06],[-.224,.058,.06],[-.219,.052,.054]],dress?trim:0x282634,9)
    if(seller)oval(0,-.206,0,.064,.012,.064,0x098581,0,7)
@@ -466,7 +524,8 @@ function figure50(p){
   const shoe=seller?0xa74922:!p.role?p.style50.shoe:[0x953724,0xffdea0,0x0e4950,0xa52a41][shirt%4]
   profile(0,0,0,[[-.072,.08,.146,.045],[-.051,.098,.166,.048],[-.016,.094,.151,.041],[.01,.081,.097,-.004],[.048,.072,.077,-.014],[.067,.05,.064,-.022]],shoe,10,.77)
   profile(0,0,0,[[-.099,0,0],[-.098,.091,.161,.048],[-.079,.1,.17,.049],[-.06,.099,.168,.048]],seller?0x59231b:0xffe0ac,10,.73)
-  for(let k=0;k<3;k++)oval(0,.037-k*.018,.066+k*.031,.047,.009,.011,seller?trim:0xffefe1,0,6)
+  // Flat woven laces need only the upward facing strip.
+  for(let k=0;k<3;k++)profile(0,.037-k*.018,.066+k*.031,[[-.008,.046,.01],[.008,.046,.01]],seller?trim:0xffefe1,5,.51)
  }
  if(p.pack50){
   // Keep the backpack on its spring joint, with a woven rear pocket.
@@ -648,6 +707,30 @@ function chapa50(){
 }
 // Restore the original surface outside the district and on low graphics.
 // Distant people retain the inexpensive original rig.
+// Hands use the same step phase as the shoulder. The wrist trails
+// the arm, and the grip closes progressively when running.
+function gesture56(p,seller){
+ const beat=(mode==='streetChat'?performance.now()*.001:game.seconds)*6.5
+ for(let i=0;i<2;i++){
+  const {bend,wrist,fingers}=p.body.userData.hands56[i]
+  const e=p.elbows[i],sign=i?1:-1
+  bend.rotation.x=e.rotation.x*.5
+  if(seller&&i===0){
+   wrist.rotation.set(-.115,.36,.31)
+   fingers.rotation.z=.58
+  }else if(seller){
+   let lift=clamp((-e.rotation.x-.89)/.72,0,1)
+   lift=lift*lift*(3-2*lift)
+   wrist.rotation.set(-.12-lift*(.32-.079*cos(beat)),-.29-.75*lift,-.29+lift*(.29+.31*sin(beat-.37)))
+   fingers.rotation.z=-.56+lift*(.51+.042*sin(beat-.83))
+  }else{
+   const angle=e.rotation.x,lag=p.body.userData.swing56||0
+   const open=clamp((-angle-.94)*2.2,0,1)
+   wrist.rotation.set(.024+sign*lag+.09*angle+.087*open*sin(beat),-sign*(.14+.49*open),-sign*(.068+.15*open*sin(beat-.32)))
+   fingers.rotation.z=-sign*(.18+.16*clamp(-angle,0,1)+.31*(p.body.userData.run56||0))*(1-.85*open)
+  }
+ }
+}
 function pedestrian50(p,on){
  if(!p)return
  const pos=p.root.position
@@ -683,11 +766,8 @@ function pedestrian50(p,on){
   // Keep the left palm under the lip of the basket during the greeting.
   p.arms[0].rotation.z=-.16;p.arms[0].rotation.x=-.39;p.elbows[0].rotation.x=-.97
   p.tray40.position.set(0,.898,.412)
-  const lift=clamp((-p.elbows[1].rotation.x-.9)*1.5,0,1)
-  const beat=game.seconds*6.5
-  p.wave54.rotation.set(-.21*lift,-.94*lift,.32*lift*sin(beat))
-  p.wave54.rotation.x+=.073*lift*cos(beat)
  }else if(p.tray40)p.tray40.position.set(0,.94,.49)
+ if(close)gesture56(p,p.corner40==='stall')
  if(p.body.userData.styled50===close)return
  p.body.userData.styled50=close;p.skin50.visible=close
  for(const part of p.old50)part.visible=!close
@@ -882,30 +962,51 @@ function expression51(mesh,head,seed){
   previous=state
  }
 }
-// The first-person hands keep the existing wrist transform and tool grip.
-function hands51(arm,i){
- const {oval,profile,block,finish}=surface50()
+// Both poses share one mesh with the watch and sleeve. The closed grip
+// wraps around the tool's tilted handle in the same local coordinates.
+function hands51(arm,i,grip){
+ const {oval,profile,block,finish,sweep56}=surface50()
  const skin=skins[game.skin],sleeve=fabricFor(game)
- oval(0,0,.15,.065,.066,.208,sleeve,0,12)
- oval(0,0,-.055,.047,.046,.135,skin,0,12)
- oval(0,0,.005,.062,.06,.032,sleeve,0,12)
- oval(0,0,-.013,.059,.057,.009,0xf4aa39,0,12)
+ sweep56([[0,0,.29,.064],[0,0,.069,.064],[0,0,.004,.061],[0,0,-.012,.06],[0,0,-.019,.046]],sleeve,14)
+ sweep56([[0,0,-.005,.062],[0,0,-.014,.061],[0,0,-.016,.055]],0xfab545,14)
+ sweep56([[0,0,.005,.052],[0,0,-.047,.049,.047],[0,0,-.103,.039,.034],[0,0,-.132,.038,.033],
+  [i*.003,0,-.155,.046,.034],[i*.006,.001,-.181,.05,.031],[i*.007,.004,-.2,.045,.024],
+  [i*.007,.002,-.211,.032,.012],[i*.007,0,-.214,0]],skin,14)
  if(i<0){
-  oval(0,0,-.117,.051,.05,.021,0x036d71,0,12)
-  oval(0,.047,-.117,.024,.006,.022,0xfcbf59)
-  oval(0,.052,-.117,.019,.004,.017,0x173e4c)
-  block(.004,.056,-.121,.003,.002,.012,white,.001,.02,.4)
+  sweep56([[0,0,-.088,.041,.038],[0,0,-.093,.045,.041],[0,0,-.12,.044,.04],[0,0,-.124,.04,.037]],0x04686b,14)
+  profile(0,.038,-.106,[[-.007,.025],[.006,.026],[.01,.023],[.01,0]],0xfcbf59,16)
+  profile(0,.048,-.106,[[0,.021],[.001,.021],[.001,0]],0x132f3a,16)
+  for(let k=0;k<12;k++){
+   const a=pi*k/6
+   block(.017*sin(a),.0495,-.106+.017*cos(a),.0013,.001,.003,0xf7cca2,.0003,0,a)
+  }
+  block(.003,.0505,-.111,.0018,.0015,.014,white,.0002,0,-.55)
+  block(-.004,.0505,-.107,.010,.0015,.002,0xffb64a,.0002,0,-.3)
  }
- oval(0,-.003,-.176,.053,.039,.065,skin,0,14)
  for(let j=0;j<4;j++){
-  const x=(j-1.5)*.022*i,len=[.05,.059,.055,.044][j]
-  oval(x,.001,-.209,.014,.024,len*.58,skin,0,9)
-  oval(x-i*.002,-.018,-.219-len*.29,.014,.031,.016,skin,0,9)
-  oval(x,-.04,-.211,.013,.014,.026,skin)
+  const r=[.013,.0132,.012,.0106][j],len=[.075,.082,.076,.058][j]
+  if(grip){
+   const y=.033-j*.023,x=.23*(y-.065)
+   sweep56([[.02,y*.48,-.17,r*1.25],[x+.042,y,-.196,r*1.18],[x+.031,y,-.224,r],
+    [x+.009,y,-.234,r],[x-.012,y,-.231,r*.96],[x-.024,y,-.217,r*.78],[x-.027,y,-.209,0]],skin,8,true)
+  }else{
+   const x=i*((j-1.5)*.024+.006)
+   sweep56([[x*.83,.004,-.178,r*1.31],[x,.009,-.201,r*1.08,r*1.2,1.09],
+    [x*1.11,.006-j*.002,-.192-len*.54,r,r,.96],
+    [x*1.15,-.008-j*.003,-.192-len*.83,r*.94],
+    [x*1.13,-.023-j*.003,-.191-len*.96,r*.82],
+    [x*1.1,-.032-j*.003,-.19-len,0]],skin)
+  }
  }
- oval(-i*.039,.017,-.182,.024,.023,.04,skin,.23,10,-i*.26)
- oval(-i*.034,.022,-.209,.017,.019,.031,skin,0,10,-i*.78)
+ if(grip){
+  sweep56([[-.015,0,-.141,.022],[-.038,.009,-.17,.021],[-.039,.024,-.198,.018],
+    [-.03,.035,-.22,.016],[-.013,.038,-.235,.014],[-.002,.039,-.24,0]],skin,10,true)
+ }else{
+  sweep56([[-i*.02,-.005,-.135,.018],[-i*.038,-.006,-.158,.022],
+   [-i*.052,-.011,-.181,.017],[-i*.06,-.019,-.202,.015],[-i*.059,-.028,-.215,.012],[-i*.057,-.034,-.223,0]],skin,10,true)
+ }
  const mesh=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}))
+ mesh.userData.grip56=grip
  arm.add(mesh)
 }
 

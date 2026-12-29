@@ -358,6 +358,10 @@ function avatar(style,role=''){
    pack.rotation.z=.025*sin(phase-.68)*mix
   }
   const close=body.userData.styled50
+  if(close){
+   body.userData.swing56=mix*(.12+.075*run)*sin(phase-.38)+.028*idle*sin(clock*2.13+hair)
+   body.userData.run56=run*mix
+  }
   const sway=close?idle*(1-air)*sin(clock*1.17+shirt*2+skin):0
   let rise=sin(phase)**2
   body.position.y=(rise-.68)*(.064+.055*run)*mix+.006*cos(clock*2.8)*(1-mix)
@@ -409,6 +413,12 @@ function avatar(style,role=''){
    arms[i].rotation.x=-.34*land+cos(cycle-.18)*mix*(.39+.34*run)+.13*mix+.08*side*sin(clock*2.1)*(1-mix)
    arms[i].rotation.z=side*(.08+.035*mix+.44*air+.21*land+.025*breath)
    elbows[i].rotation.x=-.17-mix*(.24+.55*run+.14*(1-drive))-.26*air-.22*land
+   if(close){
+    const lag=sin(cycle-.32)
+    arms[i].rotation.x+=.047*mix*lag-.05*mix*run
+    arms[i].rotation.z+=side*(.026*mix*(1-drive)+.025*idle+.018*mix*lag)
+    elbows[i].rotation.x+=.11*mix*lag-.046*idle*(1+sin(clock*1.83+side))
+   }
   }
  }
  if(role){batchLimbs40(body,arms,legs);trim42(root)}
