@@ -136,7 +136,6 @@ body:has(#trailer[open]){overflow:hidden}
 #offline h2{font-size:clamp(30px,7vw,42px);margin:12px 0 0}
 #offline .btn{margin-top:18px;padding:14px 18px 18px;font-size:18px;gap:10px}
 #offline .btn b{margin-left:auto;font-size:13px;font-weight:750}
-#offline49{background:#a9eed6;box-shadow:inset 0 -6px #49aa96;color:var(--ink)}
 #offline p{margin:9px 0 0}
 #offline details{border-color:#ffeac632}
 #offline summary{padding:6px 0;font-size:14px;color:var(--gold)}
@@ -150,3 +149,47 @@ body:has(#trailer[open]){overflow:hidden}
  #offline .kicker{font-size:11px}
 }
 @media(max-width:350px){#offline .btn svg{display:none}}
+
+/* Offline formats and the silent illustrated tutorial */
+#showGuide{display:flex;gap:9px;align-items:center;padding:10px 0;min-height:44px;font-weight:800;color:var(--gold)}
+#offline #offline49{background:none;box-shadow:none;color:var(--cream);clip-path:none;justify-content:flex-start;margin:10px 0 0;min-height:42px;padding:4px 0;font-size:15px}
+#offline #offline49:hover{transform:none;color:var(--gold)}
+#downloadGuide{width:min(94%,660px);max-height:94dvh;overscroll-behavior:contain;padding:26px clamp(16px,4vw,32px) 18px;scrollbar-color:var(--gold) var(--sea)}
+#downloadGuide .kicker{font-size:12px;margin:4px 34px 0 0}
+#downloadGuide h2{letter-spacing:-.035em;font-size:clamp(26px,5.8vw,42px);margin:16px 0 19px}
+#downloadGuide .close{font:30px/1 Arial;width:40px;height:40px}
+#downloadGuide canvas{width:100%;height:auto;display:block;clip-path:var(--cut)}
+.guideControls{display:flex;align-items:center;gap:12px;margin:5px 0 8px}
+.guideControls button{font:800 19px/1 "Segoe UI",sans-serif;color:var(--gold);width:42px;height:42px;background:#135351;clip-path:var(--cut)}
+.guideControls button:focus-visible,#downloadGuide .close:focus-visible{outline-offset:-5px}
+.guideControls .guideReplay{font-size:25px}
+.guideControls input{flex:1;min-width:0;height:34px;cursor:pointer;accent-color:var(--gold)}
+.guideCaption{display:flex;align-items:flex-start;gap:14px;line-height:1.4;font-size:17px;min-height:76px}
+.guideCaption b{flex:none;color:var(--gold);font-size:14px;padding-top:2px;font-variant-numeric:tabular-nums}
+#downloadGuide p{margin:0}
+#downloadGuide .guideWarning{color:#ffd8aa;font-size:14px;line-height:1.4;padding:11px 0;border-top:2px dashed #ffeac640}
+#downloadGuide details{border:none}
+#downloadGuide summary{color:var(--gold);font-size:15px;padding:6px 0}
+#downloadGuide summary:after{color:inherit}
+#downloadGuide ol{font-size:15px;padding-left:23px;margin:7px 0 13px}
+#downloadGuide li{margin-bottom:7px}
+#downloadGuide code{display:block;overflow-wrap:anywhere;background:#022829;color:var(--cream);font-size:14px;padding:12px;user-select:all}
+@media(max-width:500px){
+ #downloadGuide .kicker{font-size:10px;letter-spacing:.12em}
+ .guideCaption{font-size:15px;gap:9px;min-height:94px}
+ .guideCaption b{font-size:12px}
+ #downloadGuide .guideWarning{font-size:13px}
+}
+@media(max-height:510px) and (min-width:620px){
+ #downloadGuide{width:94%;padding:13px 20px}
+ #downloadGuide h2{font-size:25px;margin:8px 0 12px}
+ #downloadGuide .guideScreen{float:left;width:52%;margin-right:18px}
+ #downloadGuide details{clear:both}
+ .guideCaption{display:block;font-size:14px;min-height:115px}
+ #downloadGuide .guideWarning{font-size:12px}
+}
+#downloadGuide label,#downloadGuide output{display:block;margin:12px 0;font-size:14px;color:var(--cream)}
+#downloadGuide input[type=file]{display:block;margin:10px 0;width:100%;font:inherit}
+#downloadGuide input::file-selector-button{background:var(--gold);color:var(--sea);padding:8px 12px;font:inherit;font-weight:bold;cursor:pointer;border:0}
+body:has(#downloadGuide[open]){overflow:hidden}
+@media(max-width:360px){#offline #offline49{font-size:13px}#offline #offline49 b{font-size:11px}}
