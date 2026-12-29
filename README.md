@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.85 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.90 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.90 · Fluidez nas cidades
+
+O motor selecciona as peças visíveis dos conjuntos de edifícios antes do desenho e reutiliza a selecção enquanto a câmara permanecer dentro de uma margem segura. As actualizações do mapa de sombras usam os modelos completos. Os chapas verificam primeiro a distância aos peões e mantêm as regras de travagem e de prioridade.
+
+O modo Médio continua a ser o predefinido. A escolha da placa gráfica fica ao critério do navegador. O jogo distribui os fotogramas pelos ciclos de actualização do ecrã e ajusta a resolução de desenho sob carga persistente. O texto e os controlos mantêm a resolução do ecrã. Activa **Definições → Mostrar FPS** para acompanhar o desempenho.
+
+As partidas anteriores continuam compatíveis. A [galeria](dist/fotos.html#baixa) mantém 16 vistas em Full HD. Após compilar, executa `node tests/fluidez.cjs` para verificar a visibilidade com a câmara em movimento, a reutilização dos dados, a recuperação após interrupção, as sombras, a travagem e a resolução adaptativa.
 
 ## 0.85 · Avenidas do Índico
 

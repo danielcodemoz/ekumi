@@ -406,10 +406,15 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
  note(L('Gráficos interrompidos. A aguardar recuperação.','Graphics interrupted. Waiting for recovery.'))
 })
 renderer.domElement.addEventListener('webglcontextrestored',()=>{viewport44=null;fit();lastTime=0;note(L('Gráficos recuperados','Graphics restored'))})
+let due90=0
 function frame(ms){
  requestAnimationFrame(frame)
- if(!hero||['boot','title','settings','slots','previous44','credits','pause'].includes(mode)||document.hidden){lastTime=ms;return}
- if(ms-lastTime<(quality===0?31:15))return
+ if(!hero||['boot','title','settings','slots','previous44','credits','pause'].includes(mode)||document.hidden){lastTime=ms;due90=0;return}
+ // Carry fractional display intervals forward instead of dropping every
+ // third refresh on fast panels. Never simulate missed frames in a burst.
+ const interval=1000/(quality===0?30:60)
+ if(ms<due90-1&&ms>lastTime&&ms-lastTime<interval-1)return
+ due90=(due90&&Math.abs(ms-due90)<interval*.82?due90:ms)+interval
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
  if(mode==='round42'){beatFrame42(ms);return}

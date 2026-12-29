@@ -245,13 +245,13 @@ function paceLight(ms){
  const average=budgetTime/frameCount
  // React to sustained city load before the next missed 30 Hz deadline.
  // Hysteresis avoids resizing the drawing buffer on occasional long frames.
- const limit=city?(renderBudget>.92?22:renderBudget>.84?27:33):34
+ const limit=city?(renderBudget>.92?22:renderBudget>.84?26:dense?27:33):34
  slowWindows=average>limit?slowWindows+1:0
  fastWindows=average<(city?18:21)?fastWindows+1:0
  frameCount=budgetTime=0
  const step=city&&average>36?.16:.08
- const floor=dense&&average>46?.68:.76
- const next=!dense&&renderBudget<.76?.76:slowWindows>=2?Math.max(Math.min(renderBudget,floor),Math.round((renderBudget-step)*100)/100):fastWindows>=(city?7:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
+ const floor=dense&&average>36?.68:.76
+ const next=!dense&&renderBudget<.76?.76:slowWindows>=2?Math.max(Math.min(renderBudget,floor),Math.round((renderBudget-step)*100)/100):fastWindows>=(city?5:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
  if(next!==renderBudget){
   renderBudget=next;fastWindows=slowWindows=0
   renderer.setPixelRatio(renderBudget*Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(innerWidth*innerHeight))))
