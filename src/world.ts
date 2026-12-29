@@ -1,7 +1,7 @@
 // EKUMI • Island scenery. One instanced batch per area, shared unit cube.
 const T=THREE, scene=new T.Scene(), camera=new T.PerspectiveCamera(55,1,.06,155)
 const pi=Math.PI, sin=Math.sin, cos=Math.cos, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'})
+const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default'})
 document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)

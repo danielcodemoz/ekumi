@@ -119,8 +119,11 @@ function planTraffic(a){
 // Keep vehicles clear of the active player, crossings, parked cars and queues.
 function mustYield(v,x,z,extra=0){
  const dx=x-v.x,dz=z-v.z
- const lead=dx*sin(v.yaw)+dz*cos(v.yaw),side=dx*cos(v.yaw)-dz*sin(v.yaw)
- return lead>0&&lead<(v.small?1.6:2.36)+extra+v.speed*.67&&Math.abs(side)<(v.small?.84:1.12)+extra*.22
+ const reach=(v.small?1.6:2.36)+extra+v.speed*.67,width=(v.small?.84:1.12)+extra*.22
+ // The entire oriented stopping rectangle fits in this circle.
+ if(dx*dx+dz*dz>reach*reach+width*width+.00001)return false
+ const a=sin(v.yaw),b=cos(v.yaw),lead=dx*a+dz*b
+ return lead>0&&lead<reach&&Math.abs(dx*b-dz*a)<width
 }
 function roadOccupied(x,z){
  for(const v of traffic){

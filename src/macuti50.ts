@@ -1668,6 +1668,7 @@ function drawTown65(){
  camera.updateMatrixWorld()
  clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  try{
+  const shadow=renderer.shadowMap.enabled&&(renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate)
   for(const m of scene.children){
    if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||
     (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
@@ -1679,15 +1680,17 @@ function drawTown65(){
    box65.copy(m.boundingBox).applyMatrix4(m.matrix)
    const outside=!m.userData.north&&(box65.max.z<30||box65.max.x< -41||box65.min.x>43)
    // Keep nearby shadow casters even when just behind the camera.
-   if(outside||((!m.castShadow||!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate)&&!clip65.intersectsBox(box65))){
+   if(outside||((!m.castShadow||!shadow)&&!clip65.intersectsBox(box65))){
     hidden65.push(m);m.layers.disable(0)
-   }
+   }else if(!shadow)narrow90(m)
   }
-  if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate){
+  if(!shadow){
    cullWalkers85(cast40);cullWalkers85(cityPeople);cullWalkers85(people)
   }
   renderStreet57()
  }finally{
+  for(const o of drawn90)o.visible=false
+  drawn90.length=0
   for(const o of culled85)o.visible=true
   culled85.length=0
   ocean.geometry=sea

@@ -276,7 +276,7 @@ function mirrorFrame39(dt,t){
 // EKUMI • Island scenery. One instanced batch per area, shared unit cube.
 const T=THREE, scene=new T.Scene(), camera=new T.PerspectiveCamera(55,1,.06,155)
 const pi=Math.PI, sin=Math.sin, cos=Math.cos, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'})
+const renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default'})
 document.body.prepend(renderer.domElement)
 scene.background=new T.Color(0xffe3b2)
 scene.fog=new T.FogExp2(0xffbc91,.0145)
@@ -9472,8 +9472,11 @@ function planTraffic(a){
 // Keep vehicles clear of the active player, crossings, parked cars and queues.
 function mustYield(v,x,z,extra=0){
  const dx=x-v.x,dz=z-v.z
- const lead=dx*sin(v.yaw)+dz*cos(v.yaw),side=dx*cos(v.yaw)-dz*sin(v.yaw)
- return lead>0&&lead<(v.small?1.6:2.36)+extra+v.speed*.67&&Math.abs(side)<(v.small?.84:1.12)+extra*.22
+ const reach=(v.small?1.6:2.36)+extra+v.speed*.67,width=(v.small?.84:1.12)+extra*.22
+ // The entire oriented stopping rectangle fits in this circle.
+ if(dx*dx+dz*dz>reach*reach+width*width+.00001)return false
+ const a=sin(v.yaw),b=cos(v.yaw),lead=dx*a+dz*b
+ return lead>0&&lead<reach&&Math.abs(dx*b-dz*a)<width
 }
 function roadOccupied(x,z){
  for(const v of traffic){
@@ -14575,13 +14578,13 @@ function paceLight(ms){
  const average=budgetTime/frameCount
  // React to sustained city load before the next missed 30 Hz deadline.
  // Hysteresis avoids resizing the drawing buffer on occasional long frames.
- const limit=city?(renderBudget>.92?22:renderBudget>.84?27:33):34
+ const limit=city?(renderBudget>.92?22:renderBudget>.84?26:dense?27:33):34
  slowWindows=average>limit?slowWindows+1:0
  fastWindows=average<(city?18:21)?fastWindows+1:0
  frameCount=budgetTime=0
  const step=city&&average>36?.16:.08
- const floor=dense&&average>46?.68:.76
- const next=!dense&&renderBudget<.76?.76:slowWindows>=2?Math.max(Math.min(renderBudget,floor),Math.round((renderBudget-step)*100)/100):fastWindows>=(city?7:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
+ const floor=dense&&average>36?.68:.76
+ const next=!dense&&renderBudget<.76?.76:slowWindows>=2?Math.max(Math.min(renderBudget,floor),Math.round((renderBudget-step)*100)/100):fastWindows>=(city?5:4)?Math.min(1,Math.round((renderBudget+.04)*100)/100):renderBudget
  if(next!==renderBudget){
   renderBudget=next;fastWindows=slowWindows=0
   renderer.setPixelRatio(renderBudget*Math.min([.8,1,1.5][quality],Math.sqrt([610000,1190000,2100000][quality]/(innerWidth*innerHeight))))
@@ -16258,6 +16261,7 @@ function drawTown65(){
  camera.updateMatrixWorld()
  clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  try{
+  const shadow=renderer.shadowMap.enabled&&(renderer.shadowMap.needsUpdate||renderer.shadowMap.autoUpdate)
   for(const m of scene.children){
    if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||
     (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
@@ -16269,15 +16273,17 @@ function drawTown65(){
    box65.copy(m.boundingBox).applyMatrix4(m.matrix)
    const outside=!m.userData.north&&(box65.max.z<30||box65.max.x< -41||box65.min.x>43)
    // Keep nearby shadow casters even when just behind the camera.
-   if(outside||((!m.castShadow||!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate)&&!clip65.intersectsBox(box65))){
+   if(outside||((!m.castShadow||!shadow)&&!clip65.intersectsBox(box65))){
     hidden65.push(m);m.layers.disable(0)
-   }
+   }else if(!shadow)narrow90(m)
   }
-  if(!renderer.shadowMap.enabled||!renderer.shadowMap.needsUpdate&&!renderer.shadowMap.autoUpdate){
+  if(!shadow){
    cullWalkers85(cast40);cullWalkers85(cityPeople);cullWalkers85(people)
   }
   renderStreet57()
  }finally{
+  for(const o of drawn90)o.visible=false
+  drawn90.length=0
   for(const o of culled85)o.visible=true
   culled85.length=0
   ocean.geometry=sea
@@ -16388,6 +16394,99 @@ function baixa85(trees){
  canopy51(trees,true)
 }
 
+// Keep one draw per block. Cull individual static cubes in world space,
+// preserving instance order, local transforms, colour and all shadow casters.
+const blocks90=new WeakMap(),drawn90=[]
+function block90(m){
+ const n=m.count,part=new T.InstancedMesh(cube,mat,n)
+ part.frustumCulled=false;part.visible=false;part.matrixAutoUpdate=false
+ part.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ part.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage)
+ const cache={part,n,box:new Float32Array(6*n),mask:new Uint8Array(n),matrix:new T.Matrix4(),version:-1,colour:-1,origin:new T.Vector3(),view:new T.Frustum()}
+ blocks90.set(m,cache)
+ // Layers are independent of the parent. Hidden by default in photos, rooms and shadow passes.
+ m.add(part)
+ function release(){
+  m.removeEventListener('dispose',release)
+  m.removeEventListener('removed',release)
+  blocks90.delete(m);part.removeFromParent();part.dispose()
+ }
+ m.addEventListener('dispose',release)
+ m.addEventListener('removed',release)
+ return cache
+}
+function prepare90(m,c){
+ const world=new T.Matrix4(),mats=m.instanceMatrix.array,b=c.box
+ for(let i=0;i<m.count;i++){
+  world.fromArray(mats,16*i).premultiply(m.matrix)
+  const a=world.elements
+  for(let k=0;k<3;k++){
+   b[6*i+k]=a[12+k]
+   b[6*i+3+k]=.5*(Math.abs(a[k])+Math.abs(a[k+4])+Math.abs(a[k+8]))+.02
+  }
+ }
+ c.matrix.copy(m.matrix);c.version=m.instanceMatrix.version;c.n=m.count
+}
+// Reuse a padded frustum for small camera movements. For a point at
+// distance r from the reference camera, a plane can move by at most
+// .35 + .025*r while both tests below hold (including changes in FOV).
+function stable90(c){
+ for(let i=0;i<6;i++){
+  const a=c.view.planes[i],b=clip65.planes[i]
+  if(a.normal.distanceToSquared(b.normal)>.025*.025||
+   Math.abs(a.distanceToPoint(c.origin)-b.distanceToPoint(c.origin))>.35)return false
+ }
+ return true
+}
+function narrow90(m){
+ if(m.geometry!==cube||m.material!==mat||m.count<96||!m.instanceColor||m.instanceColor.usage!==T.StaticDrawUsage)return
+ const c=blocks90.get(m)||block90(m)
+ const {part}=c
+ if(m.count>part.instanceMatrix.count)return
+ const moved=c.version!==m.instanceMatrix.version||c.n!==m.count||!c.matrix.equals(m.matrix)
+ if(moved)prepare90(m,c)
+ if(moved||c.colour!==m.instanceColor.version||!stable90(c))refresh90(m,c,moved)
+ if(part.count===m.count)return
+ hidden65.push(m);m.layers.disable(0)
+ if(!part.count)return
+ part.renderOrder=m.renderOrder;part.receiveShadow=m.receiveShadow
+ drawn90.push(part);part.visible=true
+}
+function refresh90(m,c,moved){
+ const {part,mask,box,origin}=c
+ origin.copy(camera.position);c.view.copy(clip65)
+ let dirty=moved||c.colour!==m.instanceColor.version
+ const planes=clip65.planes
+ for(let i=0,j=0;i<m.count;i++,j+=6){
+  const x=Math.abs(box[j]-origin.x)+box[j+3]
+  const y=Math.abs(box[j+1]-origin.y)+box[j+4]
+  const z=Math.abs(box[j+2]-origin.z)+box[j+5]
+  const margin=.351+.025*Math.sqrt(x*x+y*y+z*z)
+  let keep=1
+  for(let k=0;k<6;k++){
+   const {normal:v,constant:d}=planes[k]
+   if(v.x*box[j]+v.y*box[j+1]+v.z*box[j+2]+d+
+      Math.abs(v.x)*box[j+3]+Math.abs(v.y)*box[j+4]+Math.abs(v.z)*box[j+5]< -margin){
+    keep=0;break
+   }
+  }
+  if(keep!==mask[i]){mask[i]=keep;dirty=true}
+ }
+ if(dirty){
+  c.colour=m.instanceColor.version
+  const a=part.instanceMatrix,b=part.instanceColor
+  let count=0
+  for(let i=0;i<m.count;i++)if(mask[i]){
+   a.copyAt(count,m.instanceMatrix,i);b.copyAt(count,m.instanceColor,i);count++
+  }
+  part.count=count
+  for(const attr of [a,b]){
+   attr.clearUpdateRanges()
+   if(count){attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true}
+  }
+ }
+}
+
 const logo='<svg class="emblem" viewBox="0 -16 241 74" aria-label="EKUMI"><path fill="#ffefcc" d="M0 4H4V0H43V13H16V21H38V34H16V42H43V55H4V51H0Z M49 0H65V19H69V14H74V9H79V4H84V0H99V6H94V12H89V18H84V23H79V30H84V35H89V41H94V46H99V55H82V50H77V45H72V40H67V36H65V55H49Z M104 0H120V38H124V42H134V38H138V0H154V43H150V49H144V55H114V50H108V44H104Z M161 55V0H176V5H181V11H186V17H191V11H196V5H201V0H216V55H200V26H196V32H191V39H186V32H181V26H177V55Z M223 0H239V55H223Z"/><path fill="#ffbf2d" d="M226 -16H236V-13H239V-6H236V-3H226V-6H223V-13H226Z"/></svg>'
 const btn=(id,t,c='')=>'<button data-act="'+id+'" class="'+c+'">'+t+'</button>'
 const weave='<div class="weave"></div>',back=()=>btn('back','‹ '+L('Voltar','Back')),money=()=>'<span class="coin">● '+game.coins+' MT</span>'
@@ -16402,7 +16501,7 @@ function menu(){
  return '<div class="back"></div><main class="start">'+logo+weave+'<p class="tag">'+L('Uma terra. Mil histórias. A tua vida.','One land. A thousand stories. Your life.')+'</p>'+
  (any?btn('continue','<b>▶</b>'+L('Continuar','Continue'),'gold'):'')+
  btn('new','<b>'+(any?'+':'▶')+'</b>'+L('Novo jogo','New game'),any?'':'gold')+
- btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.85 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
+ btn('slots','<b>▤</b>'+L('Partidas','Saved games'))+btn('settings','<b>⚙</b>'+L('Definições','Settings'))+btn('credits','<b>★</b>'+L('Créditos','Credits'))+'</main>'+lang()+'<div class="where">v0.90 &nbsp; ◆ &nbsp; Entreáguas · 05h17</div>'
 }
 function choices(k,a){return a.map((v,i)=>btn(k+i,v,game[k]===i?'on':'')).join('')}
 function colors(k,a){return a.map((v,i)=>'<button aria-label="'+(k==='shirt'?L('Camisola','Shirt'):L('Tom de pele','Skin tone'))+' '+(i+1)+'" class="check '+(game[k]===i?'chosen':'')+'" style="background:#'+v.toString(16).padStart(6,'0')+'" data-act="'+k+i+'"></button>').join('')}
@@ -16518,7 +16617,7 @@ function show(next){
  }else{
   html=['slots','previous44','credits'].includes(next)||next==='settings'&&returnMode==='title'?'<div class="back"></div>':''
   html+=(['sailing','penalties','fishing','arcade','concert','voyage','scope','race','recital','giantView','passage','sixShow','xxDemo','ckDrive','ckFlow','mpBus'].includes(next)?'':'<div class="dim"></div>')+(next==='quick'?quickPage():roomPage(next)||toolPanel(next)||parcelPanel(next)||visitPage(next)||dailyPage(next)||shopPage(next)||workPage(next)||fleetPage(next)||activityPage(next))
-  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.85 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
+  if(next==='credits')html+=panel(L('Créditos','Credits'),'<h2>EKUMI · 0.90 · '+L('Actos I a V','Acts I to V')+'</h2><p>Daniel Marcos · DanielPro</p><p>♫ &nbsp; Maré da Ilha &nbsp; · &nbsp; EKUMI</p><p>'+L('Uma aventura inspirada na Ilha de Moçambique. O mapa é uma interpretação livre.','An adventure inspired by Ilha de Moçambique. The map is an artistic interpretation.')+'</p><p class="mini">Fantozzi · Footsteps · CC0<br>Three.js r160 · MIT · © 2010–2023 Three.js Authors</p>'+back())
   if(next==='slots')html+=listSlots44()
   if(next==='previous44')html+=previousPage44()
   if(next==='settings')html+=panel(L('Definições','Settings'),line(L('Idioma','Language'),btn('pt','Português',!en?'on':'')+btn('en','English',en?'on':''))+line(L('Gráficos','Graphics'),[L('Leves','Low'),L('Médios','Medium'),L('Altos','High')].map((t,i)=>btn('quality'+i,t,i===quality?'on':'')).join(''))+weatherMenu38()+lightMenu43()+options45()+line(L('Fauna','Wildlife'),btn('peace44',peace44?L('Pacífica','Peaceful'):L('Normal','Normal'),peace44?'on':''))+line(L('Mostrar FPS','Show FPS'),btn('meter44',meter44?L('Sim','Yes'):L('Não','No'),meter44?'on':''))+line(L('Som','Sound'),btn('sound',sound?L('Ligado','On'):L('Desligado','Off')))+volumeRow(L('Música','Music'),'music',musicVol)+volumeRow(L('Ambiente','Ambience'),'sea',ambientVol)+volumeRow(L('Efeitos','Effects'),'fx',effectsVol)+'<p class="mini">'+controlHelp()+' '+L('WASD ou setas para andar. Shift corre e Espaço salta. Arrasta para olhar. C mergulha ou sobe. V muda a vista e H oculta o painel. G abre a construção, onde Q mostra as ferramentas.','WASD or arrows to move. Shift runs and Space jumps. Drag to look. C dives or surfaces. V switches views and H hides the HUD. G opens build mode, where Q shows tools.')+'</p>'+back())
@@ -17145,10 +17244,15 @@ renderer.domElement.addEventListener('webglcontextlost',e=>{
  note(L('Gráficos interrompidos. A aguardar recuperação.','Graphics interrupted. Waiting for recovery.'))
 })
 renderer.domElement.addEventListener('webglcontextrestored',()=>{viewport44=null;fit();lastTime=0;note(L('Gráficos recuperados','Graphics restored'))})
+let due90=0
 function frame(ms){
  requestAnimationFrame(frame)
- if(!hero||['boot','title','settings','slots','previous44','credits','pause'].includes(mode)||document.hidden){lastTime=ms;return}
- if(ms-lastTime<(quality===0?31:15))return
+ if(!hero||['boot','title','settings','slots','previous44','credits','pause'].includes(mode)||document.hidden){lastTime=ms;due90=0;return}
+ // Carry fractional display intervals forward instead of dropping every
+ // third refresh on fast panels. Never simulate missed frames in a burst.
+ const interval=1000/(quality===0?30:60)
+ if(ms<due90-1&&ms>lastTime&&ms-lastTime<interval-1)return
+ due90=(due90&&Math.abs(ms-due90)<interval*.82?due90:ms)+interval
  paceLight(ms-lastTime);const dt=Math.min(.08,(ms-lastTime)/1000);lastTime=ms
  if(mode!=='play'&&mode!=='phone')bicycle.visible=scooter.visible=auto.visible=false
  if(mode==='round42'){beatFrame42(ms);return}
