@@ -26,6 +26,6 @@ async function scenarios(){
  await saveQueue
  }
  console.log({n,bad,stuck,rests,resetFail})
- assert.equal(bad,0);assert.equal(resetFail,0)
+ assert.equal(n,24);assert.equal(rests,24);assert.equal(bad,0);assert.equal(resetFail,0)
 }
 eval(head+"\n;eval(code+'\\n;('+scenarios.toString()+')()')").catch(e=>{console.error(e);process.exitCode=1})
