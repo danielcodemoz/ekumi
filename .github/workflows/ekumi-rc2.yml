@@ -23,3 +23,53 @@ jobs:
           grep -q 'src="game.js"' play
           echo '001c63a07864ab2c305ee64ce37ecaf75589d3b425e024efa6b22928e3448ac6  game.js' | sha256sum --check
           echo 'Home, player and RC2 game verified'
+  windows:
+    needs: site
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      ZIP_NAME: EKUMI-1.0-RC2-Windows-x64.zip
+      TAG: v1.0.0-rc2
+    steps:
+      - name: Preserve original source line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the validated game
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((Get-FileHash dist/game.js).Hash -ne '001C63A07864AB2C305EE64CE37ECAF75589D3B425E024EFA6B22928E3448AC6') {throw 'Unexpected game revision'}
+          if ((git hash-object --no-filters desktop/src/main.rs) -ne '3dedf18f4586b848ed8c03e74f9a8c1445615eae') {throw 'Unexpected desktop revision'}
+          cargo build --manifest-path desktop/Cargo.toml --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) {exit 1}
+          New-Item -ItemType Directory -Path package | Out-Null
+          Copy-Item desktop/target/x86_64-pc-windows-msvc/release/ekumi.exe package/EKUMI.exe
+          Copy-Item desktop/portatil.txt,dist/THREE-LICENSE.txt package
+          [IO.Compression.ZipFile]::CreateFromDirectory("$PWD/package","$PWD/$env:ZIP_NAME")
+          Expand-Archive -LiteralPath $env:ZIP_NAME -DestinationPath extracted
+          if ((Get-FileHash extracted/EKUMI.exe).Hash -ne (Get-FileHash package/EKUMI.exe).Hash) {throw 'Invalid ZIP'}
+          if ((Get-ChildItem extracted -File).Count -ne 3) {throw 'Unexpected files'}
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if ($LASTEXITCODE) {exit 1}
+          node tests/windows-rc2.cjs extracted
+      - name: Publish and verify the public archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $hash = (Get-FileHash $env:ZIP_NAME).Hash
+          $notes = "Windows x64 portátil, sem assinatura digital. Requer Microsoft Edge WebView2. Extrai todos os ficheiros para uma pasta com permissão de escrita e abre EKUMI.exe. Preserva a pasta Partidas ao actualizar."
+          $notes += [Environment]::NewLine + [Environment]::NewLine + "SHA-256  $hash"
+          gh release create $env:TAG $env:ZIP_NAME --prerelease --target $env:GITHUB_SHA --title 'EKUMI 1.0 RC2 · Windows x64' --notes "$notes"
+          if ($LASTEXITCODE) {exit 1}
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$env:ZIP_NAME"
+          curl.exe -fsSL --retry 4 --retry-all-errors --output downloaded.zip "$url"
+          if ($LASTEXITCODE -or (Get-FileHash downloaded.zip).Hash -ne $hash) {throw 'Public ZIP mismatch'}
+          Write-Output "PUBLIC SHA256 $hash"
+          Write-Output "PUBLIC BYTES $((Get-Item downloaded.zip).Length)"

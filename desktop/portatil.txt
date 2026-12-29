@@ -1,0 +1,34 @@
+EKUMI   /   A Carruagem Zero                                1.0 RC2
+Daniel Marcos  ·  DanielPro                           Windows x64
+
+COMO COMEÇAR
+
+Extrai todo o ZIP para uma pasta onde tenhas permissão de escrita.
+Abre EKUMI.exe. A aplicação utiliza Microsoft Edge WebView2.
+Podes jogar sem Internet. As definições permitem escolher PT ou EN.
+
+PARTIDAS
+
+Mantém este ficheiro portatil.txt junto de EKUMI.exe para guardar
+na subpasta Partidas. Guarda uma cópia dessa pasta com o jogo fechado.
+A edição instalada e o navegador podem ter partidas noutros locais.
+Para transferir o progresso, usa Partidas → Exportar na versão antiga.
+Depois usa Partidas → Importar num espaço vazio nesta versão.
+
+Em Partidas, usa Cópia anterior para repor a última versão diferente.
+Se outra janela tiver gravado entretanto, exporta a tua partida antes
+de fechar. Reabre o jogo e importa o ficheiro num espaço livre.
+
+TECLAS
+
+W A S D   Andar                  E   Interagir
+Q         Acções                 F   Veículos
+J         Diário                 M   Mapa
+V         Alternar câmara        Esc Pausa e gravação
+
+RENDIMENTO
+
+Começa em Médio. Em Definições podes activar Mostrar FPS e reduzir
+a qualidade se houver quebras. Fecha aplicações pesadas antes de jogar.
+
+https://ekumi.danielpro.dev/
