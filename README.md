@@ -1,6 +1,14 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.56 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.57 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.57 · Conversas de rua
+
+Em Médio e Alto, falar com uma pessoa na rua aproxima a câmara. O diálogo aparece ao lado do rosto em ecrãs largos e por baixo em formato vertical. Ao sair, a câmara de jogo mantém a posição e a orientação anteriores.
+
+Os olhos podem mudar de direcção e piscar enquanto a boca acompanha o texto, com pausas na pontuação. Tocar na fala completa a frase e interrompe o movimento da boca. Com a preferência de movimento reduzido, o texto aparece imediatamente. As falas continuam escritas, sem voz gravada.
+
+Os moradores têm variações de rosto, cabelo, barba e porte. Fora da Beira, os modelos detalhados dos peões próximos só entram em cena durante a conversa. O modo Leve mantém a câmara habitual. Os controlos e o formato das partidas guardadas mantêm-se.
 
 ## 0.56 · Gestos da Beira
 

@@ -17,6 +17,8 @@ function surface50(actor=false,tone55=-1){
    rgb.setHex(c)
    const v=(dy-rings[0][0])/(rings[rings.length-1][0]-rings[0][0])
    const first=positions.length/3
+   const split=print===-1&&k&&dy===rings[k-1][0]
+   if(split)portrait.split=first
    if(shift)rebase56.push([first,n,shift])
    for(let i=0;i<=n;i++){
     const a=i*2*pi/n-(print<0?pi:0)
@@ -43,7 +45,8 @@ function surface50(actor=false,tone55=-1){
     else if(!print&&textile)uv.push(.015+.97*i/n,.21+.035*v)
     else uv.push(print?.012+.976*i/n:.5,print?.2+(print+.012+.976*v)/5:.248)
     joints.push(target,0,0,0);weights.push(1,0,0,0)
-    if(i<n&&k){
+    if(split)seams.push(first+i-n-1,first+i)
+    if(i<n&&k&&!split){
      const j=first+i-n-1
      if(rings[k-1][1]>1e-7)indices.push(j,j+1,j+n+1)
      if(w>1e-7)indices.push(j+1,j+n+2,j+n+1)
@@ -242,7 +245,7 @@ function cloth50(){
   c.restore();c.save()
  }
  c.restore()
- const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=2
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=1
  fabric50=new T.MeshLambertMaterial({map:tex,vertexColors:true})
  fabric50.onBeforeCompile=shader=>{
   shadowFilter55(shader)
@@ -329,8 +332,29 @@ function tailoring55(){
  }
  return garment55
 }
+// Street residents are pooled. Keep the same look when a resident is
+// approached twice, and retire the previous geometry on a change of role.
+const roster57=[1,0,1,0,1,0,1,1,0,1,0,1,0,1,0,1,0,0,1,1,0,1,1,0]
+function look57(p){
+ const original=p.style50
+ if(p.corner40==='stall'||!p.day?.name)return original
+ const index=streetNames18.indexOf(p.day.name)
+ if(index<0)return original
+ const model=roster57[index]
+ return {...original,model,hair:model?1+index%3:0,skin:(index*5+1)%6,variant:index}
+}
+function retire57(p){
+ for(const part of p.old50)part.visible=true
+ const m=p.skin50
+ m.removeFromParent();m.skeleton.dispose();m.geometry.dispose()
+ for(const hand of p.body.userData.hands56){
+  hand.bend.removeFromParent();hand.wrist.removeFromParent()
+ }
+ p.head.userData.speak51=null;p.body.userData.styled50=false
+ p.skin50=p.wave54=null
+}
 function figure50(p){
- const {model,hair,skin,shirt}=p.style50
+ const {model,hair,skin,shirt,variant}=look57(p)
  const seller=p.corner40==='stall',dress=seller||!!model
  const skinTone=seller?0xaa5233:[0x653427,0x81402a,0x9d4b2d,0xae5b38,0xc5784b,0xd98d62][skin]
  const top=seller?0xf47025:!p.role?p.style50.fabric:[0xffb330,0x04969a,0xffecc4,0xce375c][shirt%4]
@@ -339,8 +363,9 @@ function figure50(p){
  const accent=[0x108b87,0xffbb32,0xc33632,0xffb93c][shirt%4]
  const {profile,oval,block,finish,joint}=surface50(true,skinTone)
  // Tailored shoulders, a separate neckline, a curved belt and wrap.
- const waist=dress?.178:.206
- profile(0,0,0,[[.804,.204,.147],[.847,.243,.17],[.942,waist+.021,.145],[1.033,waist,.134],[1.157,waist+.024,.145,.006],[1.262,.242,.166,.012],[1.358,.273,.143],[1.411,.259,.123],[1.447,.181,.105],[1.468,.103,.085]],fabric,16,1,seller?1:0)
+ const build=seller||!p.role?0:((skin+hair*3+shirt*2)%5-2)*.014
+ const waist=(dress?.178:.206)+build
+ profile(0,0,0,[[.804,.204,.147],[.847,.243+.44*build,.17],[.942,waist+.021,.145+build*.37],[1.033,waist,.134+.51*build],[1.157,waist+.024,.145+.32*build,.006],[1.262,.242+build*.83,.166,.012],[1.358,.273+.54*build,.143],[1.411,.259,.123],[1.447,.181,.105],[1.468,.103,.085]],fabric,16,1,seller?1:0)
  profile(0,0,0,[[1.385,.125,.109],[1.478,.087,.085],[1.551,.085,.079],[1.602,.108,.092]],skinTone,12)
  profile(0,0,0,[[1.424,.247,.128],[1.449,.193,.116],[1.471,.109,.094],[1.467,.077,.079]],seller?0x006364:accent,16)
  if(seller){
@@ -366,16 +391,16 @@ function figure50(p){
   oval(.216,.838,.12,.045,.17,.05,0x148085,.16)
  }else{
   oval(0,.847,0,.238,.123,.166,pants)
-  profile(0,0,0,[[.815,.249,.179],[.864,.251,.181],[.916,.237,.166]],0xffffff,16,1,shirt%2+1)
+  profile(0,0,0,[[.815,.249+.45*build,.179],[.864,.251+.5*build,.181],[.916,.237+.66*build,.166+.24*build]],0xffffff,16,1,shirt%2+1)
   if(model){
-   profile(0,.943,0,[[-.062,.239,.169],[.016,.218,.159],[.036,.215,.154]],accent,14)
+   profile(0,.943,0,[[-.062,.239+build*.68,.169],[.016,.218+build,.159+.4*build],[.036,.215+build,.154+.4*build]],accent,14)
    for(const s of [-1,1]){
     block(s*.074,1.371,.153,.183,.038,.026,accent,.006,s*.66)
     oval(s*.109,1.399,.168,.01,.012,.009,trim,0,5)
    }
   }else{
    for(const j of [-1,1])block(j*.082,1.402,.123,.136,.089,.04,0xffdd91,.008,j*.59)
-   for(let i=0;i<4;i++)oval(0,1.07+i*.088,.145+.033*sin(i*.74),.011,.013,.012,trim,0,5)
+   for(let i=0;i<4;i++)oval(0,1.07+i*.088,.145+.033*sin(i*.74)+.4*build,.011,.013,.012,trim,0,5)
    block(-.139,1.23,.143,.099,.111,.021,top,.004,0,-.42)
    block(-.139,1.274,.153,.104,.015,.022,accent,.004,0,-.42)
   }
@@ -391,9 +416,9 @@ function figure50(p){
  }
  // Keep the portrait surface continuous over the bridge of the nose.
  joint(1)
- const face=seller?0:!model?(skin%2?1:3):hair%2?2:3
- const jaw=[.174,.207,.161,.194][face],cheek=face===2?.229:.244
- profile(0,0,0,[[-.009,.04,.078,.06],[.023,jaw*.67,.148,.061],[.073,jaw,.182,.048],[.135,cheek*.9,.221,.024],[.199,cheek,.236,.009],[.253,cheek,.229,.009],[.32,.239,.232],[.416,.214,.203],[.491,.141,.135],[.518,.001,.001]],skinTone,22,1,-1)
+ const face=seller?0:!model?(skin%2?1:3):hair%2?2:0
+ const jaw=[.174,.207,.161,.194][face],cheek=[.244,.251,.229,.238][face]
+ profile(0,0,0,[[-.009,.04,.078,.06],[.023,jaw*.67,.148,.061],[.073,jaw,.182,.048],[.135,cheek*.9,.221,.024],[.135,cheek*.9,.221,.024],[.199,cheek,.236,.009],[.253,cheek,.229,.009],[.32,.239,.232],[.416,.214,.203],[.491,.141,.135],[.518,.001,.001]],skinTone,22,1,-1)
  for(const s of [-1,1]){
   oval(s*cheek,.196,-.003,.044,.069,.039,skinTone,-s*.13)
   oval(s*(cheek+.015),.19,.026,.018,.04,.013,0x873f30)
@@ -418,6 +443,14 @@ function figure50(p){
  oval(0,.38,-.048,.26,.178,.259,hairColor,0,11)
  oval(0,.268,-.135,.249,.225,.153,hairColor,0,10)
  for(const s of [-1,1])oval(s*.219,.295,.025,.039,.081,.098,cacao,-s*.24)
+ if(variant!==undefined&&!model&&variant%3!==1){
+  // Sculpted sideburns and a short beard leave the animated lips clear.
+  for(const side of [-1,1]){
+   oval(side*.207,.15,.081,.027,.092,.037,hairColor,-side*.36,8)
+   oval(side*.143,.056,.141,.066,.034,.041,cacao,side*.42,9,-side*.45)
+  }
+  oval(0,.017,.181,.118,.037,.041,cacao,0,11)
+ }
  if(seller){
   // Crossed folds and two loops in the tied lenço.
   profile(0,.4,-.046,[[-.06,.25,.247],[.025,.304,.295],[.175,.308,.297],[.27,.239,.233],[.303,0,0]],0x087576,18)
@@ -545,6 +578,7 @@ function figure50(p){
  const uv=m.geometry.attributes.uv,{start,count}=m.geometry.userData.portrait
  for(let i=start;i<start+count;i++)uv.setXY(i,uv.getX(i)*.5+(face%2)*.125,uv.getY(i)*.5+(face<2?.1:0))
  m.geometry.userData.face54=face
+ m.geometry.userData.build57=build
  expression51(m,p.head,skin*7+shirt+hair)
  m.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
  m.renderOrder=-3;m.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.58);m.receiveShadow=true
@@ -731,14 +765,50 @@ function gesture56(p,seller){
   }
  }
 }
+// Street chat uses its own lens. Never overwrite the player's camera,
+// heading, collision position or field of view to frame a conversation.
+let guest57=null
+const lens57=new T.PerspectiveCamera(43,1,.34,155)
+function conversation57(){
+ return mode==='streetChat'&&quality>0&&speaker?.root?.visible&&
+  (speaker.corner40||cityPeople.includes(speaker))&&!building&&!submerged?speaker:null
+}
+function renderStreet57(){
+ const p=conversation57()
+ if(guest57&&guest57!==p&&!active50&&!locals57)pedestrian50(guest57,false)
+ guest57=p
+ if(!p){renderer.render(scene,camera);return}
+ if(!active50&&!locals57)pedestrian50(p,true)
+ const scale=p.root.scale.y
+ const eye=p.root.position.y+1.78*scale+(p.skin50?.userData.raise||0)
+ const {x,z}=p.root.position
+ const angle=p.root.rotation.y+.11
+ const aspect=camera.aspect,wide=aspect>=1.16
+ const radius=scale*(wide?2.04:Math.max(1.98,1.21/aspect))
+ lens57.position.set(x+radius*sin(angle),eye-.03,z+radius*cos(angle))
+ lens57.lookAt(x,eye-(wide?.192:.39)*scale,z)
+ lens57.setViewOffset(aspect,1,wide?.225*aspect:0,wide?0:.048,aspect,1)
+ const player=hero.root.visible,arms=sleeves.visible
+ hero.root.visible=false;sleeves.visible=false
+ try{renderer.render(scene,lens57)}
+ finally{hero.root.visible=player;sleeves.visible=arms}
+}
 function pedestrian50(p,on){
  if(!p)return
  const pos=p.root.position
  const distance=(pos.x-game.x)**2+(pos.z-game.z)**2
- const range=quality===2?10:8
- const close=!!(on&&p.root.visible&&distance<(range+(p.body.userData.styled50?1:0))**2)
- contacts55(p,on)
+ const range=quality===2?8:6.5
+ const close=!!(on&&p.root.visible&&(mode==='streetChat'&&speaker===p||distance<(range+(p.body.userData.styled50?1:0))**2))
+ contacts55(p,on&&active50)
  const far=!!(on&&!close&&p.root.visible&&p!==hero&&!p.corner40)
+ if((close||far)&&p.identity57!==p.day?.name){
+  if(p.skin50)retire57(p)
+  if(p.far55){
+   p.far55.removeFromParent();p.far55.skeleton.dispose();p.far55.geometry.dispose()
+   p.far55=null;p.body.visible=true;p.body.userData.far55=false
+  }
+  p.identity57=p.day?.name
+ }
  if(far&&!p.far55)p.far55=walker55(p)
  if(p.far55&&far!==!!p.body.userData.far55){
   p.body.userData.far55=far
@@ -752,7 +822,7 @@ function pedestrian50(p,on){
  if(!p.skin50)return
  const ax=Math.abs(pos.x)
  const walk52=ax>=3.21&&ax<4.74&&(pos.z>84.98&&pos.z<102||pos.z>67.33&&pos.z<81.19)||pos.x>=4.74&&pos.x<12.94&&pos.z>=89&&pos.z<91.34
- if(close&&(ax<3.21||walk52)&&pos.z>65&&pos.z<102&&pos.y<.1){
+ if(active50&&close&&(ax<3.21||walk52)&&pos.z>65&&pos.z<102&&pos.y<.1){
   const y=walk52?.079:ax>2.78?.124:.046
   p.shade.position.y=y+.006
   p.spot.position.y=(y+.004)/p.root.scale.y
@@ -789,13 +859,17 @@ function horizon50(on){
   if(max.z<30||max.x< -35||min.x>40){m.layers.disable(0);remote50.push(m)}
  }
 }
-let active50=false,foliage51=null
+let active50=false,foliage51=null,locals57=false
 function macuti50(reset=false){
  const on=!reset&&quality>0&&game?.area===16&&!building&&!submerged&&mode!=='create'
  if(active50&&!on&&game?.area===16&&beiraWeather)setDistrictLight()
  tideLight53(on)
  if(foliage51)foliage51.visible=on
- if(!on&&!active50)return
+ // Outside Beira, reserve the portrait models for the conversation camera.
+ // The walking view pays no additional skeleton or material cost.
+ const town=!reset&&!on&&!!conversation57()
+ if(!on&&!active50&&!locals57&&!town)return
+ locals57=town
  for(const p of grounded55){
   p.spot.layers.enable(0);p.shade.layers.enable(0)
  }
@@ -804,8 +878,8 @@ function macuti50(reset=false){
  if(active50!==on)horizon50(on)
  active50=on
  if(on)ocean.geometry=shelfMesh55??(shelfMesh55=shelf55())
- for(const p of cast40)pedestrian50(p,on)
- for(const p of cityPeople)pedestrian50(p,on)
+ for(const p of cast40)pedestrian50(p,on||town)
+ for(const p of cityPeople)pedestrian50(p,on||town)
  pedestrian50(hero,on)
  for(const p of people)if(p.skin50||p.far55||p.root.position.z>60)pedestrian50(p,on)
  for(const v of cityFleet){
@@ -904,20 +978,20 @@ function portraits51(c){
    for(let k=0;k<5;k++)dot(34,156,21-k*3,19-k*2,'#ff714207')
    if(smile||id===3)for(const [x,y] of [[26,153],[35,154],[40,150],[30,149]])dot(x,y,.96,1.48,'#60201e90')
    c.save()
-   c.translate(soft?-1:id===3?2:0,id===1?5:0)
+   c.translate(soft?-1:id===3?2:0,(id===1?5:0)+(pose===1?3:pose===2?-5-side*3:pose===3?-3+side*4:0))
    c.beginPath();c.moveTo(7,95);c.quadraticCurveTo(23,smile?70:84,32,82)
    c.quadraticCurveTo(39,84,44,95);c.quadraticCurveTo(34,86,29,88)
    c.quadraticCurveTo(22,88,11,id===1?104:99);c.quadraticCurveTo(7,101,7,95);fill('#321621')
    c.restore()
    c.translate(0,124);c.scale(soft?.92:1,id===1?.72:id===3?.87:1);c.translate(0,-124)
    c.beginPath();c.moveTo(9,113);c.quadraticCurveTo(24,88,39,110);line('#3a132655',2.7)
-   if(pose&1){
+   if(pose===1){
     c.beginPath();c.moveTo(8,125);c.quadraticCurveTo(22,145,42,121);line('#2c1121',4)
    }else{
     c.beginPath();c.moveTo(7,130);c.bezierCurveTo(11,99,31,101,39,118)
     c.bezierCurveTo(36,142,18,149,7,130);fill('#ffefda')
     c.save();c.clip()
-    const pupil=21+side*(soft?2:smile?-1:0)
+    const pupil=21+side*((soft?2:smile?-1:0)+(pose===2?-5:pose===3?5:0))
     dot(pupil,122,11,19,'#220f19');dot(pupil,124,9,16,id===3?'#693a23':'#9a5325')
     dot(pupil,120,7.8,14,'#1e1020')
     dot(pupil-side*3.4,114,2.7,4.4,'#fffbe1');dot(pupil+side*4,130,1.4,2.1,'#ffd18b')
@@ -930,36 +1004,54 @@ function portraits51(c){
    c.restore()
   }
   dot(0,176,8,3,'#52121043')
-  c.save();c.translate(0,203);c.scale(smile?1.08:soft?.96:.85,1)
-  const end=smile?-6:id===1?3:0,depth=open?29:smile?17:11
+  c.save();c.translate(0,203);c.scale((smile?1.08:soft?.96:.85)*(pose===1?.54:pose===3?1.13:1),pose===3?.69:1)
+  const end=pose===1?2:smile?-6:id===1?3:0,depth=pose===1?26:open?29:smile?17:11
   c.beginPath();c.moveTo(-22,end);c.bezierCurveTo(-9,1,-8,-8,0,-3)
   c.bezierCurveTo(8,-8,9,1,22,end);c.bezierCurveTo(12,depth+6,-12,depth+6,-22,end);fill(lip)
   c.beginPath();c.moveTo(-21,end);c.quadraticCurveTo(0,5,21,end)
-  c.quadraticCurveTo(0,open?41:smile?21:7,-21,end);fill('#38131d')
-  if(open||smile){
+  c.quadraticCurveTo(0,pose===1?36:open?41:smile?21:7,-21,end);fill('#38131d')
+  if(open||smile&&pose!==1){
    c.beginPath();c.moveTo(-17,end+2);c.quadraticCurveTo(0,6,17,end+2)
    c.quadraticCurveTo(0,open?16:14,-17,end+2);fill('#fff5de')
   }
-  if(open)dot(0,17,7,3,'#c9464d')
+  if(open||pose===1)dot(0,17,7,3,'#c9464d')
   c.beginPath();c.moveTo(-7,depth*.68);c.quadraticCurveTo(0,depth*.68+4,6,depth*.68);line('#ffad8e9c',2.3)
   c.restore();c.restore()
  }
 }
+// Reuse four atlas columns independently above and below the nose.
+// Moving the eyes never resets a vowel or requires another draw.
+let mouth57=0
+function viseme57(text){
+ if(/[.!?…,:;]$/.test(text))return 0
+ if(/[ouóòôõú]/i.test(text))return 1
+ if(/[aáàãâ]/i.test(text))return 2
+ if(/[eiéêí]/i.test(text))return 3
+ return /[bmp\s]/i.test(text)?0:3
+}
 function expression51(mesh,head,seed){
  const uv=mesh.geometry.attributes.uv
- const {start,count}=mesh.geometry.userData.portrait
+ const {start,count,split}=mesh.geometry.userData.portrait
+ const base=uv.array.slice(start*2,(start+count)*2)
  uv.setUsage(T.DynamicDrawUsage)
- let previous=0
+ let eye=0,lip=0
  head.userData.speak51=(time,talk)=>{
   if(!mesh.visible)return
   const phase=(time+seed*.413)%(3.35+.13*(seed%7))
   const blink=phase<.113||seed%3===1&&phase>.27&&phase<.364
-  const state=Number(blink)+(talk&&sin(17*time)+.34*sin(8*time)>.06?2:0)
-  if(state===previous)return
-  const offset=.25*(state-previous)
-  for(let i=start;i<start+count;i++)uv.setX(i,uv.getX(i)+offset)
-  uv.clearUpdateRanges();uv.addUpdateRange(start*2,count*2);uv.needsUpdate=true
-  previous=state
+  const focus=mode==='streetChat'&&speaker?.head===head
+  const scan=(time+seed*.79)%5.17
+  const gaze=blink?1:scan>.75&&scan<(focus?1.09:1.64)?2:scan>3.19&&scan<(focus?3.48:3.98)?3:0
+  const voice=focus?mouth57:talk?[0,2,3,0,1,3,2,3,0,0,1,2][Math.floor(Math.abs(time)*9)%12]:0
+  if(eye===gaze&&lip===voice)return
+  const from=lip===voice?split:start,to=eye===gaze?split:start+count
+  for(let i=from;i<to;i++)uv.setX(i,base[(i-start)*2]+.25*(i<split?voice:gaze))
+  // Preserve changes from an earlier pose if the mesh was outside the frustum.
+  const pending=uv.updateRanges.length
+  uv.clearUpdateRanges()
+  uv.addUpdateRange(pending?start*2:from*2,pending?count*2:(to-from)*2)
+  uv.needsUpdate=true
+  eye=gaze;lip=voice
  }
 }
 // Both poses share one mesh with the watch and sleeve. The closed grip
@@ -1085,6 +1177,7 @@ function canopy51(trees){
  g.setIndex(indices)
  const material=new T.MeshBasicMaterial({vertexColors:true,map,side:T.DoubleSide,alphaTest:.46})
  material.onBeforeCompile=s=>{
+  shadowFilter55(s)
   s.uniforms.time51=wind38;s.uniforms.dark51=eveningLight;s.uniforms.rain51=storm38
   s.vertexShader='uniform float time51,rain51;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
@@ -1325,6 +1418,7 @@ function varandas52(){
  const map=azulejo52()
  const mat52=new T.MeshLambertMaterial({vertexColors:true,map})
  mat52.onBeforeCompile=s=>{
+  shadowFilter55(s)
   s.uniforms.dark52=eveningLight
   s.fragmentShader='uniform float dark52;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
     if(vMapUv.y>.75){
@@ -1380,7 +1474,7 @@ function relay52(block,profile,panel){
 // The long-distance model uses the same walking joints and the same
 // portrait atlas. Parcels stay on the root and keep their own visibility.
 function walker55(p){
- const {shirt,skin,hair,model}=p.style50
+ const {shirt,skin,hair,model}=look57(p)
  const tone=[0x653427,0x81402a,0x9d4b2d,0xae5b38,0xc5784b,0xd98d62][skin]
  const top=[0xffb330,0x04969a,0xffecc4,0xce375c][shirt%4]
  const pants=[0x213853,0x14485a,0x844937,0x28364c][shirt%4]
@@ -1407,7 +1501,7 @@ function walker55(p){
  }
  const m=new T.SkinnedMesh(finish(true),tailoring55())
  const {uv}=m.geometry.attributes,{start,count}=m.geometry.userData.portrait
- const face=model?(hair%2?2:3):(skin%2?1:3)
+ const face=model?(hair%2?2:0):(skin%2?1:3)
  for(let i=start;i<start+count;i++)uv.setXY(i,uv.getX(i)*.5+(face%2)*.125,uv.getY(i)*.5+(face<2?.1:0))
  m.bind(new T.Skeleton(bones,bones.map(()=>new T.Matrix4())),new T.Matrix4())
  m.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.58)

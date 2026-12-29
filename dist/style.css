@@ -405,3 +405,13 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
  .floor47 kbd{display:none}
 }
 @media(max-height:420px){#ui .cup.roomTitle47,#ui .cup.visit{font-size:12px;top:2%}#ui .walk47~.shopMove{bottom:2%}}
+
+/* Keep a clear view of the speaker and preserve scroll access to choices. */
+#ui.exchange57 .dialog{max-height:48dvh;bottom:3%;border-radius:1em;box-shadow:0 .7em 2.2em #001e2790;background:linear-gradient(145deg,#083f46fa,#092939f5)}
+#ui.exchange57 .dialog h1{line-height:1.22;overflow-wrap:anywhere}
+#ui.exchange57 .dialog .speech{line-height:1.48}
+@media(min-aspect-ratio:29/25){
+ #ui.exchange57 .dialog{left:auto;right:4%;bottom:50%;transform:translateY(50%);width:min(45vw,36em);max-height:90dvh}
+}
+
+#ui.exchange57 .dim{background:linear-gradient(90deg,transparent 35%,#04192e51)}
