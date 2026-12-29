@@ -2,11 +2,18 @@
 
 ## 1.0 RC3 · 29 de Dezembro de 2026
 
-Instala o jogo com [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe) para Windows x64. O instalador usa uma cena da Ilha de Moçambique, o logótipo e as cores do EKUMI. Escolhe se queres o atalho. Para migrar de uma edição portátil, exporta a partida no jogo anterior e importa-a em **Partidas**.
+Instala o jogo com [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3.1/EKUMI-Setup.exe) para Windows x64. O instalador usa uma cena da Ilha de Moçambique, o logótipo e as cores do EKUMI. Escolhe se queres o atalho. Para migrar de uma edição portátil, exporta a partida no jogo anterior e importa-a em **Partidas**.
 
 - O som do martelo distingue o impacto e a ressonância. A entrada na água combina salpicos e bolhas. As conversas de fundo variam e a chuva muda de ciclo sem uma quebra de volume.
 - A narração respeita o volume dos efeitos. Ao perder o foco ou silenciar o jogo, o áudio pára. O fim de uma narração antiga já não desliga a actual.
 - O guia animado em português e inglês inclui a janela real do instalador. A comparação do ficheiro corre no próprio navegador.
+
+### Actualização do ambiente de rua · RC3.1
+
+- As conversas usam trechos da gravação de feira [urbanmarket2](https://freesound.org/people/kayaker25/sounds/849935/), de kayaker25, disponível sob [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Retirámos os pregões que se destacavam, reduzimos o vento e sobrepusemos pequenos fragmentos para tornar as frases difíceis de distinguir.
+- Os grupos de vozes começam em pontos independentes e têm ciclos de 13,7 e 17,3 segundos. Dentro das lojas e à distância, o jogo suaviza as frequências agudas. Os ficheiros incluem a mistura e dispensam acesso à Internet durante o jogo.
+- Repetimos os 22 conjuntos de testes. No mesmo PC, com o processamento de som activo e a saída silenciada, registámos as seguintes médias em FPS, de tarde e à noite com chuva, respectivamente. Maputo marcou 59,2 e 60,0. A Beira marcou 60,0 e 59,5. Pemba marcou 60,0 em ambos os percursos. São medições de uma passagem por cenário.
+- O ensaio prolongado de uma hora descrito abaixo refere-se à RC3 anterior. Para esta revisão, também testámos a interrupção da transferência do áudio, a retoma da partida sem rede e a reprodução das duas camadas em memória.
 
 ### Testes da candidata
 
@@ -35,8 +42,8 @@ Uma média por percurso não garante uma taxa mínima a cada instante. Com outro
 
 ### Ficheiros e limites da verificação
 
-- Instalador de Windows x64, 25 410 146 bytes. SHA-256 `218E1AEAC25B034E86D2ED3FFA483BDE6852A11FD18F81A09EDDE69C88A149B1`
-- Ficheiro autónomo EKUMI-1.0.html, 2 094 936 bytes. SHA-256 `8650E87707C5415E3C6AE642345F99449AFFE39D70012A47F54EAE4D568228F3`
+- Instalador de Windows x64, 25 757 193 bytes. SHA-256 `E0FEA46AC850F83804FCB9DF72752DA96F01B05322D46F7A53C5597F3E832BFC`
+- Ficheiro autónomo EKUMI-1.0.html, 2 317 464 bytes. SHA-256 `076582275F9F388831074609833845947226644728881D48D2036DD11026DAEC`
 - O instalador continua sem assinatura digital. Os testes de desempenho usaram um único PC físico. O segundo ambiente Windows foi virtual e os testes de telemóvel foram simulados.
 - As verificações de som e gestos com Chrome usam `node tests/rc3-browser.cjs` com `playwright-core` instalado. O procedimento dos restantes testes encontra-se no fim deste documento.
 

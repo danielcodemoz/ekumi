@@ -6,12 +6,14 @@ Edição 1.0 · Actos I a V para navegador e Windows. Um jogador, em português 
 
 A campanha abrange 40 missões, 24 zonas, 30 histórias locais e 24 cartas. Depois da última viagem, podes continuar a explorar e a trabalhar. O formato das partidas da 0.95 mantém-se.
 
-- [Conhecer o jogo](https://ekumi.danielpro.dev/). A página inicial apresenta a história, cinco destinos e os comandos. Em **Descarregar**, escolhe Windows x64 para obter [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3/EKUMI-Setup.exe). O guia animado mostra a [janela do instalador](https://ekumi.danielpro.dev/instalar-pt.jpg) e pode ser visto antes da descarga. **Guardar HTML** cria um ficheiro autónomo para navegador.
+- [Conhecer o jogo](https://ekumi.danielpro.dev/). A página inicial apresenta a história, cinco destinos e os comandos. Em **Descarregar**, escolhe Windows x64 para obter [EKUMI-Setup.exe](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc3.1/EKUMI-Setup.exe). O guia animado mostra a [janela do instalador](https://ekumi.danielpro.dev/instalar-pt.jpg) e pode ser visto antes da descarga. **Guardar HTML** cria um ficheiro autónomo para navegador.
 - [Jogar no navegador](https://ekumi.danielpro.dev/jogar.html). Para actualizar, guarda primeiro a partida em curso e volta ao menu.
 - [Galeria e versão sem rede](https://ekumi.danielpro.dev/fotos.html). Selecciona **Guardar o jogo offline**. Exporta a partida e importa o JSON se mudares de navegador, perfil ou ficheiro.
 - O instalador de Windows x64 não tem assinatura digital. Se o WebView2 estiver em falta, o assistente pede autorização para o instalar pela Internet. As partidas ficam em `%APPDATA%\dev.danielpro.ekumi`. Para migrar do ZIP, exporta cada partida na edição portátil e importa-a em **Partidas** na edição instalada.
 - [Pacote portátil anterior · Windows x64 · 1.0 RC2](https://github.com/danielcodemoz/ekumi/releases/download/v1.0.0-rc2/EKUMI-1.0-RC2-Windows-x64.zip). Requer WebView2. O executável ainda não tem assinatura digital. Extrai o ZIP inteiro e abre EKUMI.exe. Mantém o ficheiro portatil.txt ao lado do executável para continuar a usar a pasta Partidas.
 - [Critérios e resultados](METAS-1.0.md). As medições de FPS usam o modo Médio e resolução interna adaptativa.
+
+O ambiente das conversas de rua usa excertos editados de [urbanmarket2](https://freesound.org/people/kayaker25/sounds/849935/), de kayaker25, sob [CC0](https://creativecommons.org/publicdomain/zero/1.0/). A mistura está incluída no jogo e funciona sem Internet.
 
 ## Revisão de lançamento
 

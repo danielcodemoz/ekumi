@@ -43,7 +43,7 @@ function play(stage){
 async function main() {
   assert(!fs.existsSync(directory) && !fs.existsSync(db),'Expected a fresh runner')
   const old=await installer('v1.0.0-rc2-setup','CBBA77B7DE123A320B1429A3FA0C79B80F2968C73D7287AEED6D264F76FBFBE7')
-  const current=await installer('v1.0.0-rc3','218E1AEAC25B034E86D2ED3FFA483BDE6852A11FD18F81A09EDDE69C88A149B1')
+  const current=await installer('v1.0.0-rc3.1','E0FEA46AC850F83804FCB9DF72752DA96F01B05322D46F7A53C5597F3E832BFC')
   setup(old)
   const previousBinary=digest(exe)
   play('create')

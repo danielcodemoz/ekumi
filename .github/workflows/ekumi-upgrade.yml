@@ -2,7 +2,7 @@ name: EKUMI installed RC2 to RC3
 on:
   workflow_dispatch:
   push:
-    branches: [codex/ekumi-preflight]
+    branches: [codex/ekumi-preflight, codex/ekumi-rua-download]
     paths: ['tests/installed-ui.ps1', 'tests/installed-upgrade.cjs', '.github/workflows/ekumi-upgrade.yml']
 permissions:
   contents: read

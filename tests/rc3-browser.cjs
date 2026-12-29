@@ -86,10 +86,13 @@ async function touchControls(page, context) {
    await send('touchMove',{...a,y:a.y-r.height*.41})
    await send('touchStart',{...a,y:a.y-r.height*.41},b)
    await send('touchMove',{...a,y:a.y-r.height*.41},{...b,x:b.x+66})
-   await page.waitForTimeout(360)
+   // A software renderer can deliver the first movement after a slow frame.
+   await page.waitForFunction(start=>stickId!=null && drag?.id!=null &&
+     Math.abs(joyY)>=.3 && game.yaw!==start,yaw,{timeout:6000,polling:32})
    const state=await page.evaluate(()=>[stickId,drag?.id,joyY,game.yaw,valid(game)])
    await send('touchCancel')
-   await page.waitForTimeout(250)
+   await page.waitForFunction(()=>stickId==null && !drag && joyX===0 && joyY===0,
+     null,{timeout:6000,polling:32})
    const clear=await page.evaluate(()=>[stickId,drag?.id??null,joyX,joyY])
    console.log('controls',state,clear)
    assert(state[0]!=null && state[1]!=null && Math.abs(state[2])>=.3 && state[3]!==yaw && state[4], 'controls '+width)
