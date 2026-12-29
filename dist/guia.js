@@ -94,9 +94,12 @@
     }
     function tick(now) {
       if (!dialog.open || document.hidden || !playing) return
-      at = (at + Math.min(0.12,(now-previous)/1000)) % total
-      previous = now
-      render()
+      // The first animation timestamp can predate showModal or a replay click.
+      if (now > previous) {
+        at = (at + Math.min(0.12,(now-previous)/1000)) % total
+        previous = now
+        render()
+      }
       frame = requestAnimationFrame(tick)
     }
     function sync() {
