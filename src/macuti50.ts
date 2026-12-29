@@ -1512,7 +1512,7 @@ function walker55(p){
 
 // Re-distribute the grid around the actual shoreline. The outer limits
 // and the wave function stay identical, including at the seaward horizon.
-function shelf55(){
+function shelf55(focusX=-19){
  const nx=58,nz=52,g=new T.PlaneGeometry(270,270,nx,nz),a=g.attributes.position
  function offset(t,centre,min,max){
   const u=Math.abs(t)
@@ -1520,7 +1520,7 @@ function shelf55(){
  }
  for(let i=0;i<a.count;i++){
   const x=i%(nx+1),z=Math.floor(i/(nx+1))
-  a.setXYZ(i,offset((x-31)/(x<31?31:27),-19,-135,135),-.34,offset((z-34)/(z<34?34:18),82,-145,125))
+  a.setXYZ(i,offset((x-31)/(x<31?31:27),focusX,-135,135),-.34,offset((z-34)/(z<34?34:18),82,-145,125))
  }
  return g
 }
@@ -1608,5 +1608,39 @@ function contacts55(p,on){
  if(!contactBatch55)contactBatch55=footlights55()
  if(p.root.visible&&p.root.position.y<.1&&p.root.position.y>-.09&&grounded55.length<100){
   p.spot.layers.disable(0);p.shade.layers.disable(0);grounded55.push(p)
+ }
+}
+// The northern towns reuse the same stage. Do not submit distant island
+// scenery through a loose bounding sphere while on the northern street grid.
+// Keep the original geometry and layers for travel, photos and interiors.
+const hidden65=[],box65=new T.Box3(),clip65=new T.Frustum(),projection65=new T.Matrix4()
+let harbour65
+function drawTown65(){
+ if(mode!=='play'||game.area<5||game.z<57||building||submerged||swimming())return renderStreet57()
+ const sea=ocean.geometry
+ if(!active50&&quality>0)ocean.geometry=harbour65??(harbour65=shelf55(0))
+ camera.updateMatrixWorld()
+ clip65.setFromProjectionMatrix(projection65.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ try{
+  for(const m of scene.children){
+   if(!m.visible||!m.isInstancedMesh||m.layers.mask!==1||m.userData.north||
+    (m.material!==mat&&m.material!==leaf38)||m.instanceMatrix.usage!==T.StaticDrawUsage||
+    m.count<6||!m.frustumCulled)continue
+   if(m.matrixAutoUpdate)m.updateMatrix()
+   if(!m.boundingBox||m.userData.revision65!==m.instanceMatrix.version){
+    m.computeBoundingBox();m.userData.revision65=m.instanceMatrix.version
+   }
+   box65.copy(m.boundingBox).applyMatrix4(m.matrix)
+   const outside=box65.max.z<30||box65.max.x< -41||box65.min.x>43
+   // Keep nearby shadow casters even when just behind the camera.
+   if(outside||(!m.castShadow&&!clip65.intersectsBox(box65))){
+    hidden65.push(m);m.layers.disable(0)
+   }
+  }
+  renderStreet57()
+ }finally{
+  ocean.geometry=sea
+  for(const m of hidden65)m.layers.enable(0)
+  hidden65.length=0
  }
 }

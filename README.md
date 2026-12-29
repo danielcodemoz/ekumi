@@ -1,6 +1,19 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.60 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.65 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.65 · Negócios de bairro
+
+Em terra, abre **O → Meus negócios** ou **Lojas → Meus negócios** no ecrã táctil. A banca **Manga & Lima** custa 120 MT da partida e a casa de costura **Fio de Ouro** custa 240 MT. Explora os interiores antes de comprar. Usa **Gerir** ou **E** para voltar ao balcão.
+
+- Confirma a compra, escolhe a equipa e inicia os turnos. Cada turno dura 45 segundos de jogo durante a exploração exterior ou dentro destas lojas. A pausa, o separador oculto e o jogo fechado suspendem a actividade.
+- A procura alterna entre normal, alta e baixa. Compara o aumento das vendas com os materiais e o salário de Celeste ou Tomás. Uma alteração de equipa durante o turno só afecta o seguinte.
+- **Contas** apresenta vendas e despesas acumuladas e o resultado após o investimento. Cada loja tem caixa própria. Usa **Recolher** para transferir o lucro disponível para a carteira. A mochila mostra a soma das duas caixas.
+- As partidas anteriores começam com os dois negócios disponíveis para compra. A [galeria](dist/fotos.html#sumos) tem nove vistas a 1920 × 1080 e usa uma sessão temporária.
+
+Nas cidades, o jogo ajusta a resolução interna à duração dos quadros e volta a subir a qualidade quando há margem. O texto e os botões mantêm a resolução do ecrã. As ruas do norte usam uma malha costeira mais leve e excluem lotes distantes durante o desenho. A navegação mantém a geometria original.
+
+Após compilar, executa `node tests/negocios.cjs` e `node tests/galeria.cjs` para verificar as novas interacções, a compatibilidade, as contas, a resolução adaptativa e as capturas.
 
 ## 0.60 · Maré Viva
 
