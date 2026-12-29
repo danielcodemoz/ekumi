@@ -481,3 +481,25 @@ body:has(#prompt:not([hidden])) #note{bottom:calc(max(15%,68px) + 75px)}
  .trade70{font-size:12px;gap:.46em;padding:.54em .94em;bottom:4%}
  .trade70.walking70{top:3%;right:3%;bottom:auto;left:auto}
 }
+
+.flat75{position:absolute;right:3%;top:50%;transform:translateY(-50%);padding:1.14em;width:clamp(326px,30vw,500px);max-width:94vw;max-height:94dvh;overflow:auto;touch-action:pan-y;background:linear-gradient(145deg,#083e40fc,#06242fff);font-size:clamp(14px,min(1.1vw,2vh),20px);border-radius:1.18em;color:#fff6e3;box-shadow:0 1em 2em #17111c52,inset 0 0 0 1px #fff2;border-bottom:4px solid var(--pop);--pop:#ffca64;--shade:#165454;scrollbar-width:thin;scrollbar-color:var(--pop) transparent}
+.beira75{--pop:#ffb28d;--shade:#33496a;background:linear-gradient(130deg,#203751fc,#101c31)}
+.flat75 h2{font:700 1.91em Georgia,serif;margin:.16em 0 .54em;line-height:1.05}
+.flat75 p{font-size:.95em;line-height:1.4;margin:.85em 0}
+.flat75 .sub75,.flat75 .pair75{display:flex;align-items:center;justify-content:space-between;gap:.46em;margin-top:.5em}
+.flat75 .sub75{margin-top:1em;letter-spacing:.1em;color:var(--pop);text-transform:uppercase;font-size:.85em;font-weight:850}
+.flat75 .state75{padding:.68em .78em;border-radius:.58em;background:#00152362;color:var(--pop);font-weight:bold;margin-bottom:.86em}
+.flat75 button{border:0;clip-path:none;min-height:2.95em;border-radius:.68em;background:var(--shade);color:#fff7e9;font-size:.94em;padding:.66em;box-shadow:none;line-height:1.18;flex:1}
+.flat75 button:hover{filter:brightness(1.18)}
+.flat75 button.prime{background:var(--pop);color:#122a30}
+.flat75 .move75,.flat75 .list75{display:grid;grid-template-columns:repeat(3,1fr);gap:.38em;margin:.7em 0}
+.flat75 .move75 button{background:#001a2a77}
+.flat75 .bad75{color:#ffaf94}
+.flat75 .homeStats{font-size:.86em}
+@media(max-aspect-ratio:29/25){
+ .flat75{right:50%;top:auto;bottom:1.6%;transform:translateX(50%);font-size:14px;max-height:53dvh;width:min(94vw,490px);padding:.85em}
+ .flat75 h2{font-size:1.62em;margin:.1em 0 .37em}.flat75 .sub75{margin-top:.52em}.flat75 .pair75{margin-top:.31em}.flat75 button{min-height:39px}
+ .flat75 .move75{margin:.38em 0}.flat75 p{margin:.45em 0}.edit75 .sub75,.edit75 h2{display:none}
+}
+
+@media(max-aspect-ratio:29/25){body:has(.flat75) #note{top:3dvh;bottom:auto;z-index:150;width:max-content;max-width:90vw}}

@@ -9,13 +9,14 @@ const retail=[85,105,90,115,60,65,70]
 let streetRoom=null,shopId=0,shopX=0,shopZ=4,shopWalk=0
 function shopPage(n){
  const g=game
+ if(n==='arcade'&&shopId>=17)return hud75()
  if(n==='arcade'&&shopId>=15)return desk65()
  if(n==='arcade'&&shopId>=13)return dockHud60()
  if(n==='arcade'&&shopId===12)return hallHud()
  if(n==='arcade')return shopHud47()
  if(n==='board47')return boardPage47()
  if(n==='radio47')return radioPage47()
- if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+deskEntry65()+entry60()+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
+ if(n==='business')return panel(region()+'  ·  '+money(),'<p class="mini">'+shiftText()+' · '+L('Escolhe uma porta ou vai a pé.','Choose a door or walk there.')+'</p>'+btn('flat-view0',L('Habitação · Maputo e Beira','Homes · Maputo and Beira'),'full gold')+deskEntry65()+entry60()+btn('hall-go',hallName()+' · '+L('Visitar','Visit'),'full')+(town()?btn('streetRoute',L('Ir a pé · ','Walk to ')+districtName(),'full gold'):'')+'<div class="routes">'+businessNames().map((t,i)=>btn('shop-enter'+i,t,'ticket')).join('')+'</div>'+row(closeCard(),btn('shop-closet',L('Guarda-roupa','Wardrobe'))))
  if(n!=='retail'&&n!=='closet')return ''
  const closet=n==='closet',id=closet?0:shopId
  let body=''
@@ -129,7 +130,7 @@ function fittings47(c){
  }
 }
 function openStreet(id){
- if(!Number.isInteger(id)||id<0||id>16)return
+ if(!Number.isInteger(id)||id<0||id>18)return
  tuned47=0
  if(sound&&effectsVol){tone(659,.35,.034);tone(988,.48,.025,.06)}
  if(streetRoom){
@@ -137,6 +138,7 @@ function openStreet(id){
   streetRoom.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();else if(o.isSkinnedMesh){o.skeleton.dispose();o.geometry.dispose()}else if(o.isMesh){o.geometry.dispose();if(o.material!==shadeMat&&o.material!==contact38&&o.material!==print39)o.material.dispose()}})
  }
  shopId=id;shopZ=4;shopX=shopWalk=0
+ if(id>=17)return enterFlat75(id-17)
  if(id>=15)return enter65(id-15)
  if(id>=13)return enter60(id===14)
  if(id===12)return enterHall()
@@ -226,6 +228,7 @@ function shopStride47(x,z){
  return dist
 }
 function arcadeKey(e){
+ if(shopId>=17)return key75(e)
  if(shopId>=15)return firmKey65(e)
  if(shopId>=13)return dockKey60(e)
  if(['Escape','KeyE','Enter'].includes(e.code)){
@@ -241,6 +244,7 @@ function arcadeKey(e){
 }
 function arcadeFrame(dt){
  if(!streetRoom)return
+ if(shopId>=17)return frameFlat75(dt)
  if(shopId>=15)return frameFirm65(dt)
  if(shopId>=13)return frame60(dt)
  if(shopId===12)return hallFrame(dt)

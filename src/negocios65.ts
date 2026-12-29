@@ -42,7 +42,7 @@ function booksValid65(g){
 }
 function withdrawn65(g){return g.stalls65[0].taken+g.stalls65[1].taken}
 function till65(g,i){return totals65(g.stalls65[i],i).net-g.stalls65[i].taken}
-function managing65(){return mode==='arcade'&&shopId>=15&&!!streetRoom}
+function managing65(){return mode==='arcade'&&shopId>=15&&shopId<=16&&!!streetRoom}
 function shifts65(dt){
  if(album49||document.hidden||dt<=0||!Number.isFinite(dt)||mode!=='play'&&!managing65())return
  const list=game.stalls65

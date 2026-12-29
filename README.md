@@ -1,6 +1,24 @@
 # EKUMI · A Carruagem Zero
 
-Edição 0.70 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+Edição 0.75 · Actos I a V para navegador e Windows. Um jogador, em português e inglês. Sem conta, compras reais, telemetria ou servidor de partidas.
+
+## 0.75 · Casas com vista
+
+Abre **Lojas** com **O** e escolhe **Habitação · Maputo e Beira**. Alterna entre cidades para conhecer as casas mobiladas. Ao sair, regressas ao local onde estavas. A construção por blocos continua disponível.
+
+| Casa | Arrendamento | Compra |
+| --- | ---: | ---: |
+| Varanda da Baía, Maputo | 45 MT | 360 MT |
+| Casa do Farol, Beira | 35 MT | 280 MT |
+
+A renda cobre dez minutos de exploração no exterior e não se renova automaticamente. Compra e arrendamento usam o saldo da partida. A renda anterior não desconta no preço de compra. A decoração e as reservas da geleira ficam guardadas quando o contrato termina.
+
+- Em **Explorar**, anda com WASD, setas ou o comando táctil. **E** abre o painel da casa. **Esc** recua um ecrã.
+- Em **Decorar**, escolhe uma das seis peças. Move-a com as setas e roda com **R** ou com os botões no ecrã. Experimenta Maré, Barro e Índigo. Para guardar, mantém todas as peças dentro da sala e sem sobreposições. **Voltar** cancela as mudanças.
+- Em **Vida em casa**, transfere refeições entre a mochila e a geleira ou abastece por 10 MT a unidade. Podes cozinhar, descansar até às 06h00, controlar a iluminação e ligar a ventoinha.
+- Cumprimenta alguém na rua e abre **Visitas** para convidar essa pessoa. Podes partilhar uma refeição por visita. Despede-te para receber outra pessoa.
+
+As partidas anteriores começam com as duas casas disponíveis. Em Maputo, a resolução interna pode descer a 68% por dimensão quando há lentidão persistente. Recupera gradualmente com a melhoria do tempo por fotograma. O modo de fotografia inclui as duas casas na galeria de onze vistas Full HD.
 
 ## 0.70 · Comércio de bairro
 

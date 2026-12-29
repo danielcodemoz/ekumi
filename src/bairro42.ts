@@ -329,6 +329,8 @@ function action48(a){
  const p=speaker,v=p.root.position
  if(!p.root.visible||Math.hypot(game.x-v.x,game.z-v.z)>2.18)return
  if(a==='hello48'&&cityPeople.includes(p)&&!p.day.met48){
+  const friend=streetNames18.indexOf(p.day.name)
+  if(friend>=0&&!(game.friends75&(1<<friend))){game.friends75|=1<<friend;save()}
   p.day.met48=true;p.day.rest=Math.max(p.day.rest,1.65)
   p.day.next48=game.seconds+10
   show('play');react40(p,6);return

@@ -396,7 +396,7 @@ function suspend44(){
  if(streetRoom&&mode==='arcade')streetRoom.seek=-1
  cancelMotion();since44=0
  if(mode==='play'&&!building)act('pause')
- else if(mode==='build'||mode==='play'||managing65())save()
+ else if(mode==='build'||mode==='play'||managing65()||atHome75())save()
 }
 addEventListener('beforeunload',e=>{
  if(importing44||pending44||records44.some(r=>r.dirty)){e.preventDefault();e.returnValue=''}
@@ -532,7 +532,7 @@ function dockPhoto60(id){
  // Gallery sessions use temporary state and never access the player's slots.
  camera.aspect=16/9;renderer.setPixelRatio(1);renderer.setSize(1920,1080,false)
  openStreet(id)
- if(id>=15){
+ if(id>=17){frameFlat75(.016)}else if(id>=15){
   const f=game.stalls65[id-15],copy={...f}
   try{
    f.owned=f.live=f.staff=f.next=true;f.age=18.8;f.turns=1
@@ -546,20 +546,20 @@ function dockPhoto60(id){
 function gallery49(){
  const status=by('status49')
  const shots=[
-  [15],[16],[13],[14],
+  [17],[18],[15],[16],[13],[14],
   [16,1,-1,-16.47,5.67,4.72,60,1041,0,-21.31,4.12,75.32],
   [16,1,-1.15,2.35,5.15,1.45,55,1030,2,1.08,1.374,90],
   [23,0,-1.36,2.27,6.41,1.24,37,1150,1],
   [4,1,1.14,5.87,3.69,2.14,38,600,0],
   [6,1,1.07,2.97,4.61,1.37,46,1066,0]
  ]
- const first=Math.max(0,['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
+ const first=Math.max(0,['baia','farol','sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'].indexOf(location.hash.slice(1)))
  function render(i){
   if(i===shots.length){status.textContent=shots.length+' imagens · 1920 × 1080';return}
   const j=(first+i)%shots.length
-  const link=by(['sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
+  const link=by(['baia','farol','sumos','costura','estaleiro','lota','macuti','beira','maputo','nampula','pemba'][j])
   try{
-   const canvas=j<4?dockPhoto60(shots[j][0]):photograph49(shots[j])
+   const canvas=j<6?dockPhoto60(shots[j][0]):photograph49(shots[j])
    const ready=src=>{
     if(!src){status.textContent='Não foi possível guardar a imagem.';return}
     link.querySelector('img').src=src;link.href=src
