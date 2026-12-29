@@ -13,6 +13,8 @@ try {
     if ($game.MainWindowHandle -ne [IntPtr]::Zero) {break}
     Start-Sleep -Milliseconds 300
   }
+  $shell=New-Object -ComObject WScript.Shell
+  $null=$shell.AppActivate($game.Id)
   $root=[Windows.Automation.AutomationElement]::FromHandle($game.MainWindowHandle)
   $button=[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Button)
   function Invoke-GameButton([string]$Label,[switch]$CheckOnly) {
@@ -22,8 +24,15 @@ try {
       foreach ($control in $controls) {
         if ($control.Current.Name -match $Label) {
           if (!$CheckOnly) {
-            $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-            Start-Sleep -Milliseconds 600
+            $control.SetFocus()
+            Start-Sleep -Milliseconds 450
+            $focused=[Windows.Automation.AutomationElement]::FocusedElement
+            if ($focused.Current.Name -match $Label) {
+              [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            } else {
+              $control.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }
+            Start-Sleep -Milliseconds 1600
           }
           Write-Output "PASS game button $Label"
           return
@@ -31,7 +40,7 @@ try {
       }
       Start-Sleep -Milliseconds 350
     } while ([DateTime]::UtcNow -lt $deadline)
-    Write-Output ('Game controls '+(($controls | ForEach-Object {$_.Current.Name} | Select-Object -First 16) -join ', '))
+    Write-Output ('Game controls '+(($controls | ForEach-Object {$_.Current.Name} | Select-Object -First 40) -join ', '))
     throw "Missing $Label"
   }
   if ($Stage -eq 'create') {
@@ -44,7 +53,7 @@ try {
   }
   Start-Sleep -Seconds 2
   if ($Stage -eq 'resume') {
-    $root.SetFocus()
+    $null=$shell.AppActivate($game.Id)
     [System.Windows.Forms.SendKeys]::SendWait('v')
     Start-Sleep -Milliseconds 800
   }
