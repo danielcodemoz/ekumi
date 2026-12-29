@@ -1,0 +1,25 @@
+name: EKUMI RC2
+on:
+  push:
+    branches: [codex/ekumi-rc2-windows-release, main]
+    paths: ['.github/workflows/ekumi-rc2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the public game over HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=https://ekumi.danielpro.dev
+          curl --fail --silent --show-error --location --retry 3 "$root/" -o home
+          curl --fail --silent --show-error --location --retry 3 "$root/jogar.html" -o play
+          curl --fail --silent --show-error --location --retry 3 "$root/game.js" -o game.js
+          grep -q 'jogar.html' home
+          grep -q 'src="game.js"' play
+          echo '001c63a07864ab2c305ee64ce37ecaf75589d3b425e024efa6b22928e3448ac6  game.js' | sha256sum --check
+          echo 'Home, player and RC2 game verified'
