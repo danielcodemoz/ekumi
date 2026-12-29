@@ -10,6 +10,7 @@ let field,fieldKey='',gridBase44='',prev44,queue44
 const wallZ44=[]
 const guided44=()=>waypoint>=0||!game.roam&&!!(game.tracking||game.reports<32||game.order41)
 function findRoute(id){
+ if(fleetArea!==game.area)layoutFleet()
  const {x,z}=game,[tx,tz]=locations()[id]
  const [cx,cz]=centre(game.area),w=town()?125:inland()?79:44,h=town()?152:inland()?78:156,n=w*h,x0=town()?cx-24:inland()?-72:-7.5,z0=town()?cz-50:inland()?-9:-50.5
  const X=k=>k%w*.5+x0,Z=k=>Math.floor(k/w)*.5+z0
@@ -35,18 +36,20 @@ function findRoute(id){
    if(field[k]!==v){field[k]=v;lastPath=''}
   }
  }
+ const epoch=Math.floor(game.seconds*2)
  const start=Math.round((z-z0)*2)*w+Math.round((x-x0)*2)
  let first=start
- if(!field[first]){
+ const navKey=fieldKey+'|'+start+'|'+id+'|'+tx+'|'+tz+'|'+epoch+'|'+routeEpoch101
+ if(lastPath===navKey)return route
+ const mask=overlay101(w,h,x0,z0)
+ if(!field[first]||mask[first]){
   let d=Infinity
-  for(let i=0;i<n;i++)if(field[i]){
+  for(let i=0;i<n;i++)if(field[i]&&!mask[i]){
    let m=(X(i)-x)**2+(Z(i)-z)**2
    if(m<d){d=m;first=i}
   }
  }
- const key=fieldKey+'|'+first+'|'+id+'|'+tx+'|'+tz
- if(lastPath===key)return route
- lastPath=key
+ lastPath=navKey
  const prev=prev44.fill(-1),queue=queue44
  let a=0,b=1,best=first,min=Infinity
  queue[0]=first;prev[first]=first
@@ -55,7 +58,7 @@ function findRoute(id){
   if(dd<min){min=dd;best=cur}
   if(dd<.5)break
   for(const j of [cur-w,cur+w,cur+1,cur-1]){
-   if(!field[j]||prev[j]!==-1||Math.abs(X(j)-X(cur))>1)continue
+   if(!field[j]||mask[j]||prev[j]!==-1||Math.abs(X(j)-X(cur))>1)continue
    prev[j]=cur;queue[b++]=j
   }
  }
@@ -68,7 +71,7 @@ function findRoute(id){
   let j=path.length-1
   for(;j>i+1;j--){
    let [u,v]=path[i],dx=path[j][0]-u,dz=path[j][1]-v,steps=Math.ceil(Math.hypot(dx,dz)*7),ok=true
-   for(let t=1;t<steps;t++)if(!free(u+dx*t/steps,v+dz*t/steps)){ok=false;break}
+   for(let t=1;t<steps;t++)if(!free(u+dx*t/steps,v+dz*t/steps)||pedestrianHit101(u+dx*t/steps,v+dz*t/steps)||riding&&!clearRide(u+dx*t/steps,v+dz*t/steps,Math.atan2(dx,-dz),motor||1,true)){ok=false;break}
    if(ok)break
   }
   route.push(path[j]);i=j

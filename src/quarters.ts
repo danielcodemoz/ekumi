@@ -221,7 +221,7 @@ const ways=[],cityPeople=[]
 function layWalks(a){
  const [cx,cz]=centre(a)
  ways.length=0;placeCorners40(a)
- for(const p of cityPeople)p.root.visible=p.shade.visible=false
+ for(const p of cityPeople){p.wait101=false;p.root.visible=p.shade.visible=false}
  if(mode==='create')return
  const prior=riding;riding=false
  const clear=(x,z)=>free(x,z)&&!seaAt(a,x,z)&&!([14,15].includes(a)&&isRoom(x,z))&&!entrances.some(p=>Math.hypot(x-p[0],z-p[1])<1.08)
@@ -282,11 +282,14 @@ function footTraffic(dt){
  const g=game,active=['play','phone','quick','conduct','streetChat','ferry','map','book'].includes(mode)
  for(let i=0;i<cityPeople.length;i++){
   const p=cityPeople[i],w=ways[i]
+  if(mode==="quick"&&!p.root.visible)continue
   p.root.visible=p.shade.visible=false
   if(!active||!w||submerged||quality===0&&i%3===1)continue
   const [x,z,dx,dz,k]=w,len=Math.hypot(dx,dz)
   const oldDay=p.day,oldD=oldDay?.d
-  const routine=localRoutine(p,i,len,dt),{d,dir,rest,job}=routine,t=g.seconds+i
+  const routine=localRoutine(p,i,len,dt)
+  if(!lane101(p,routine,len,routine===oldDay?oldD:null,dt))continue
+  const {d,dir,rest,job}=routine,t=g.seconds+i
   if(routine!==oldDay){routine.step46=i*1.73;routine.mix46=0;routine.at46=-1}
   if(mode==='play'&&dt>0){
    const delta=routine===oldDay?Math.abs(d-oldD):0
@@ -295,7 +298,7 @@ function footTraffic(dt){
   }
   const px=x+d*dx/len,pz=z+d*dz/len,dist=Math.hypot(g.x-px,g.z-pz)
   p.walkX43=px;p.walkZ43=pz
-  if(dist>(quality===0?14:26)||dist<.86||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz)||riding&&dist<2||roadside.some(o=>o?.visible&&Math.hypot(o.position.x-px,o.position.z-pz)<1.32))continue
+  if(dist>(quality===0?14:26)||dist<.52||mode==='play'&&dist>5&&!inView42(px,pz)||coversPlayer(px,pz))continue
   if(queue49(px,pz)||corners40.some(q=>Math.abs(q.x-px)<.63&&Math.abs(q.z-pz)<.64))continue
   p.root.visible=true;p.root.position.set(px,0,pz)
   if(routine.met48)returnHello48(p,routine,dist,g.seconds)

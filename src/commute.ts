@@ -86,7 +86,7 @@ function planTraffic(a){
    if(!clear)start=i+1
    else if(i-start>best){best=i-start;first=start*.5}
   }
-  const margin=small?1.6:2.97,len=best*.5-2*margin
+  const margin=small?1.6:a===15?3.85:2.97,len=best*.5-2*margin
   if(len<3.4)return
   const path={x:x+(first+margin)*dx,z:z+(first+margin)*dz,len,dx,dz,radius}
   const span=2*(len+pi*radius)
@@ -125,14 +125,7 @@ function mustYield(v,x,z,extra=0){
  const a=sin(v.yaw),b=cos(v.yaw),lead=dx*a+dz*b
  return lead>0&&lead<reach&&Math.abs(dx*b-dz*a)<width
 }
-function roadOccupied(x,z){
- for(const v of traffic){
-  const dx=x-v.x,dz=z-v.z
-  if(!v.model.visible||Math.hypot(dx,dz)>=Math.hypot(game.x-v.x,game.z-v.z))continue
-  if(Math.abs(dx*sin(v.yaw)+dz*cos(v.yaw))<(v.small?1.1:1.7)+(motor===3?1.15:.56)&&Math.abs(dx*cos(v.yaw)-dz*sin(v.yaw))<(v.small?.5:.84)+(motor===3?.7:.31))return true
- }
- return false
-}
+
 let roadAudio=null
 function muteStreet(){if(roadAudio&&ctx)gain47(roadAudio.bus,0,.065)}
 function passingSound(v,range){
@@ -178,6 +171,10 @@ function streetCycle(dt){
   if(bus&&!bus.boarding&&dt>0&&left<=dt*v.speed+.002){
    v.s=bus.next.s;v.speed=0;bus.boarding=.001
   }else v.s=(v.s+dt*v.speed)%span
+  if(v.s!==prev&&movingHit101(v,...roadPose(path,v.s))){
+   v.s=prev;v.speed=0
+   if(bus&&bus.boarding===.001)bus.boarding=0
+  }
   if(prev<half&&v.s>=half||prev>v.s){v.stops++;v.pause=1.4+(v.stops%3)*.45}
   ;[v.x,v.z,v.yaw]=roadPose(path,v.s)
   const ease=-Math.expm1(-dt*7)

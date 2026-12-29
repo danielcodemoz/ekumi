@@ -464,7 +464,9 @@ function frame(ms){
    if(mode==='play'&&dist>2.25)p.pace+=dt
    const phase=p.pace*(p.route?.rate||.63)
    const z=p.anchor+clamp(1.21*sin(phase),-1,1)*(p.route?.radius||(i===3?1.94:2.49))
-   if(Math.hypot(hero.root.position.x-p.root.position.x,hero.root.position.z-z)>.84)p.wall.z=p.root.position.z=z
+   const x=p.root.position.x
+   if(!playerHit101(x,z)&&!pedestrianHit101(x,z,null,null,p)&&!walls101(body101(x,z,0,.31,.31),p))p.wall.z=p.root.position.z=z
+   else if(mode==='play'&&dist>2.25)p.pace-=dt
    const dz=p.root.position.z-old
    p.stride+=Math.abs(dz)*3.5
    p.blend+=(Math.min(1,Math.abs(dz)/Math.max(.001,dt*1.42))-p.blend)*(1-Math.exp(-9*dt))

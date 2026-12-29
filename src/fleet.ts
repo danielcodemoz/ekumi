@@ -11,8 +11,8 @@ function dismount(){
  const c=cos(g.yaw),s=sin(g.yaw)
  for(const [u,v] of [[1.3,0],[-1.3,0],[1.2,.8],[-1.2,.8],[1.2,-.8],[-1.2,-.8],[0,-1.98],[0,1.98]]){
   const x=g.x+u*c+v*s,z=g.z+u*s-v*c
-  if(!free(x,z)||seaAt(g.area,x,z)||traffic.some(t=>t.model.visible&&Math.hypot(x-t.x,z-t.z)<1.95))continue
-  if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
+  if(!free(x,z)||seaAt(g.area,x,z)||pedestrianHit101(x,z)||playerHit101(x,z))continue
+  if([.25,.5,.75].some(f=>!free(g.x+(x-g.x)*f,g.z+(z-g.z)*f)||pedestrianHit101(g.x+(x-g.x)*f,g.z+(z-g.z)*f)))continue
   exit=[x,z];break
  }
  if(!exit)return note(L('Não há espaço para sair. Desloca o veículo.','No room to exit. Move the vehicle.'))
@@ -21,17 +21,24 @@ function dismount(){
  noiseHit(.18,.07,500)
 }
 function layoutFleet(){
- const g=game,[tx,tz]=locations()[5],spots=[]
- fleetArea=g.area
+ const g=game,targets=locations(),[tx,tz]=targets[5],spots=[]
+ for(let k=1;k<=3;k++)roadside[k].visible=false
+ fleetArea=g.area;routeEpoch101++
  for(const i of [3,2,1]){
   const obj=roadside[i],p=g.parked.find(p=>p[0]===i&&p[1]===g.area)
   obj.visible=false
-  function place(x,z,yaw){
-   if(!clearRide(x,z,yaw,i)||spots.some(q=>Math.hypot(x-q[0],z-q[1])<2.23))return false
+  if(riding&&(motor||1)===i)continue
+  function place(x,z,yaw,saved=false){
+   const b=rideBody101(x,z,yaw,i)
+   if(!clearRide(x,z,yaw,i,true))return false
+   if(riding?boxes101(b,rideBody101(g.x,g.z,g.yaw,motor||1)):point101(b,g.x,g.z))return false
+   if(!saved&&kerb101(x,z))return false
+   if(!saved&&targets.some(([u,w])=>point101(b,u,w,1.45)))return false
+   if(!saved&&traffic.some(v=>routeGap43(v.path,x,z)<(v.small?.53:.83)+b.w))return false
    obj.position.set(x,0,z);obj.rotation.y=pi-yaw;obj.visible=true;spots.push([x,z]);return true
   }
-  if(p&&place(...p.slice(2)))continue
-  outer:for(let d=0;d<14;d++)for(const side of [-3.4,3.4,6,-6,8.6,-8.6]){
+  if(p&&place(...p.slice(2),true))continue
+  outer:for(let d=0;d<14;d++)for(const side of [-3.4,3.4,6,-6,8.6,-8.6,10.5,-10.5,12,-12]){
    const inlandBay=g.area===1
    if(place(tx+(inlandBay?-7-d:side),tz+(inlandBay?side:-(g.area===0?9:3)-d),inlandBay?-pi/2:0))break outer
   }
@@ -42,7 +49,12 @@ function nearestRide(){
  let best=2.85,found=0
  for(const [i,obj] of roadside.entries())if(obj?.visible){
   const d=Math.hypot(obj.position.x-game.x,obj.position.z-game.z)
-  if(d<best){found=i;best=d}
+  if(d<best){
+   const dx=obj.position.x-game.x,dz=obj.position.z-game.z
+   let clear=true
+   for(let k=1;k<=8;k++)if(!free(game.x+dx*k/9,game.z+dz*k/9)){clear=false;break}
+   if(clear){found=i;best=d}
+  }
  }
  return found
 }
@@ -64,7 +76,7 @@ function fleetAct(a){
  if((mode!=='roadside'&&!direct)||!i||i!==nearestRide())return
  if(a==='drive'&&!owns(i)&&!hired(i))return
  const {position:p,rotation:r}=roadside[i],y=pi-r.y
- if(!clearRide(p.x,p.z,y,i))return
+ if(!clearRide(p.x,p.z,y,i,true))return
  if(a==='rent'&&!owns(i)&&!hired(i)){if(!charge(hireFees[i]))return;g.rental=i;g.leaseArea=g.area}
  if(!owns(i)&&!hired(i)&&g.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
  g.x=p.x;g.z=p.z;g.yaw=y;rideSelect(i)

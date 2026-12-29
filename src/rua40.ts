@@ -26,6 +26,10 @@ function placeCorners40(a){
    if(score(q)>15||used.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<3.4)||corners40.some(p=>Math.hypot(p.x-q.x,p.z-q.z)<2.7))continue
    const seller=used.length===1
    if(cornerOnRoad43(q,seller))continue
+   if((seller?[0]:[-1,1]).some(side=>{
+    const px=q.x+side*.81*q.dx/q.length,pz=q.z+side*.81*q.dz/q.length
+    return sweep101(px,pz,seller?.5:.4)||playerHit101(px,pz,.5)||!free(px,pz)||people.some(p=>Math.hypot(p.root.position.x-px,p.root.position.z-pz)<.81)
+   }))continue
    // Keep the whole conversation clear of parked cars, including the second speaker.
    if(fleetArea===a&&roadside.some(v=>v?.visible&&Math.hypot(q.x-v.position.x,q.z-v.position.z)<(seller?2.06:2.88)))continue
    for(const side of seller?[0]:[-1,1]){
@@ -162,7 +166,7 @@ function streetLife40(dt){
  const score=trustScore()
  for(const q of corners40){
   const {x,z,p,side,seller,yaw,offset}=q,d=Math.hypot(g.x-x,g.z-z)
-  p.root.visible=p.shade.visible=d<(quality?12:9)&&d>(riding?1.55:.7)&&!coversPlayer(x,z)&&!roadside.some(v=>v?.visible&&Math.hypot(x-v.position.x,z-v.position.z)<1.44)
+  p.root.visible=p.shade.visible=d<(quality?12:9)&&d>.52&&!coversPlayer(x,z)&&!roadside.some(v=>v?.visible&&Math.hypot(x-v.position.x,z-v.position.z)<1.44)
   if(!p.root.visible)continue
   const phase=(t+offset)%14
   const talking=seller?phase>=7&&phase<10.5:side<0?phase<3.2:phase>=3.45&&phase<6.65
@@ -286,6 +290,7 @@ function busRoute40(v,van,id,a){
  }
  const p=van.passenger,out=van.exit49
  p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ p.contact101=out.contact101=null
  const stops=[]
  const shared=traffic.find(u=>u!==v&&u.path===path&&u.bus40)?.bus40
  for(const leg of [0,1]){
@@ -339,14 +344,11 @@ function queue49(x,z,dx=0,dz=0){
  return false
 }
 function person49(p,x,y,z,yaw,step,mix,pose){
+ if(playerHit101(x,z))return false
+ p.contact101={x,z}
  if(submerged||coversPlayer(x,z))return false
  const dx=game.x-x,dz=game.z-z,d=dx*dx+dz*dz
  if(d<.63||d>(quality?361:144))return false
- for(const walker of cityPeople){
-  if(!walker.root.visible)continue
-  const a=walker.root.position.x-x,b=walker.root.position.z-z
-  if(a*a+b*b<.49)walker.root.visible=walker.shade.visible=false
- }
  p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.root.visible=true
  p.pose(step,mix,0,0,game.seconds,pose)
  groundShadow(p)
@@ -376,6 +378,7 @@ function service40(v,dt){
  if(!b)return
  const {p,out,door,opening,next:q}=b
  p.shade.visible=p.root.visible=out.shade.visible=out.root.visible=false
+ p.contact101=out.contact101=null
  for(const stop of b.stops)if(stop.pole){
   const pos=stop.pole.position
   stop.pole.visible=!submerged&&(game.x-pos.x)**2+(game.z-pos.z)**2<(quality?1225:441)&&!coversPlayer(pos.x,pos.z)

@@ -50,10 +50,12 @@ function park(){
  travelPace=lookAside=reverseDelay=turnInput=0;riding=false;motor=throttle=banking=chase=0
  bicycle.visible=scooter.visible=auto.visible=false;cockpit.visible=false
 }
-function clearRide(x,z,yaw,id){
+function clearRide(x,z,yaw,id,live=false){
+ const shape=rideBody101(x,z,yaw,id)
+ if(walls101(shape)||live&&actors101(shape,id))return false
  if(!free(x,z)||seaAt(game.area,x,z))return false
  for(let u of [-1,0,1])for(let v of [-1,0,1]){
-  const a=u*(id===3?.62:.18),b=v*(id===3?1.32:.6)
+  const a=u*(id===3?.61:id===2?.22:.15),b=v*(id===3?1.43:id===2?.8:.73)
   const px=x+a*cos(yaw)+b*sin(yaw),pz=z+a*sin(yaw)-b*cos(yaw)
   if(!free(px,pz)||seaAt(game.area,px,pz))return false
  }
@@ -61,12 +63,12 @@ function clearRide(x,z,yaw,id){
 }
 function rideSelect(i){
  if(!i){dismount();if(riding)return;return keep('play')}
- if(building||swimming()||i!==1&&!clearRide(game.x,game.z,game.yaw,i))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
+ if(building||swimming()||(i===1?!mount101():!clearRide(game.x,game.z,game.yaw,i,true)))return note(L('Procura um espaço livre em terra.','Find a clear space on land.'))
  if(!owns(i)&&!hired(i)){
   if(game.coins<price[i])return note(L('Saldo insuficiente.','Not enough money.'))
   game.garage|=1<<(i-2);game.coins-=price[i]
  }
- park();fleetArea=-1;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
+ park();roadside[i].visible=false;routeEpoch101++;game.usedRide=i;game.parked=game.parked.filter(p=>p[0]!==i);riding=true;motor=i===1?0:i;jump=lift=0;hero.root.rotation.y=pi-game.yaw
  return keep('play',vehicleName(i))
 }
 // Motion is transient, never restored with a save. Speeds are in world units/s.
@@ -133,9 +135,9 @@ function drive(dt,f,r){
   turnInput+=(clamp(r,-1,1)-turnInput)*(1-Math.exp(-h*(r?12:20)))
   const rate=(car?2.3:bike?3.55:2.95)*Math.min(1,speed/(car?1.65:2.1))/(1+.68*(speed/max)**2)
   const angle=g.yaw+Math.sign(throttle)*turnInput*rate*h
-  if(bike||clearRide(g.x,g.z,angle,id))g.yaw=angle
+  if(angle!==g.yaw&&clearRide(g.x,g.z,angle,id,true))g.yaw=angle
   const x=g.x+h*throttle*sin(g.yaw),z=g.z-h*throttle*cos(g.yaw)
-  if(roadOccupied(x,z)||!(bike?stepAllowed(x,z):clearRide(x,z,g.yaw,id))){throttle=0;break}
+  if(!clearRide(x,z,g.yaw,id,true)){throttle=0;break}
   g.x=x;g.z=z
  }
  banking+=(-turnInput*throttle*(car?.006:.025)-banking)*(1-Math.exp(-dt*8))
