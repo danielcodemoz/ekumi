@@ -29,6 +29,7 @@ jobs:
                curl -fsSL --max-time 15 "$root/guardar.js" -o save && cmp -s dist/guardar.js save &&
                curl -fsSL --max-time 15 "$root/fotos.html" -o gallery && cmp -s dist/fotos.html gallery &&
                curl -fsSL --max-time 15 "$root/sw.js" -o worker && cmp -s dist/sw.js worker &&
+               curl -fsSL --max-time 15 "$root/steps.js" -o sounds && cmp -s dist/steps.js sounds &&
                curl -fsSL --max-time 15 "$root/game.js" -o game && cmp -s dist/game.js game; then
               echo "PASS deployed site, cache and game"
               exit 0

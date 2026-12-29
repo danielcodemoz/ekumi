@@ -61,7 +61,7 @@
           const file = picker.files[0]
           if (!file) {output.textContent='';return}
           const bad = t('O ficheiro não coincide. Não o abras.','File mismatch. Do not open it.')
-          if (file.size !== 25410146) {output.textContent=bad;return}
+          if (file.size !== 25757193) {output.textContent=bad;return}
           output.textContent = t('A verificar…','Checking…')
           try {
             const bytes = await crypto.subtle.digest('SHA-256',await file.arrayBuffer())
