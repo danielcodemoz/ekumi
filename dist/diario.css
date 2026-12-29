@@ -1,0 +1,107 @@
+/* The illustration and overlay share the cover crop of the 1672 × 941 island. */
+.hero{--x:50%;--y:55%;background-position:var(--x) var(--y)}
+.island{position:absolute;inset:0;overflow:hidden;container-type:size;pointer-events:none;z-index:-2}
+.seaLife{position:absolute;left:var(--x);top:var(--y);translate:calc(-1 * var(--x)) calc(-1 * var(--y));width:max(100cqw,177.6833cqh);height:auto}
+@media(max-width:970px){.hero{--x:58%;--y:50%}}
+@media(max-width:740px){.hero{--x:75%}}
+@media(max-height:560px) and (orientation:landscape){.hero{--x:52%;--y:46%}}
+.flock{animation:flight 24s -8s linear infinite;opacity:0}
+.flock use{transform-box:fill-box;transform-origin:center;animation:wings 2.4s ease-in-out infinite}
+.flock use+use{animation-delay:-.84s}
+@keyframes wings{50%{scale:1 .48}}
+@keyframes flight{
+ 0%{transform:translate(-100px,-24px);opacity:0}
+ 15%{opacity:.75}
+ 48%{transform:translate(113px,-45px);opacity:.82}
+ 75%{opacity:.66}
+ 92%,100%{transform:translate(290px,-10px);opacity:0}
+}
+.palmWind{transform-origin:1480px 45px;animation:breeze 6.8s ease-in-out infinite}
+@keyframes breeze{35%{transform:rotate(-2.3deg)}70%{transform:rotate(.8deg)}}
+.distant,.sailing{animation:crossing 24s ease-in-out alternate infinite}
+.distant{animation-direction:alternate-reverse;animation-duration:30s}
+@keyframes crossing{to{transform:translate(72px,2px)}}
+.glow{animation:glint 3.7s ease-in-out infinite alternate;opacity:.28}
+.glow.late{animation-delay:-2s;animation-duration:2.9s}
+@keyframes glint{0%{opacity:.14;transform:translateX(-12px)}55%{opacity:.94}100%{opacity:.33;transform:translate(11px,3px)}}
+
+/* Clues on the reporter's desk */
+.thread,.tag,.radio,.compass,.sloop{position:absolute;pointer-events:none}
+.thread{inset:0;width:100%;overflow:visible}
+.tag{width:50%;left:11%;top:-6.5%;rotate:-8deg;overflow:visible;filter:drop-shadow(2px 5px 5px #622c1133)}
+.radio{z-index:3;bottom:0;right:1%;width:27%;rotate:6deg;filter:drop-shadow(3px 9px 6px #55220e50)}
+.dial{animation:tune 10s ease-in-out infinite alternate}
+@keyframes tune{0%,15%{transform:translateX(12px)}26%,58%{transform:translateX(53px)}65%,77%{transform:translateX(45px)}89%,100%{transform:translateX(78px)}}
+.journalIcon{width:clamp(48px,4.6vw,78px);margin:0 0 8px}
+.stats{gap:clamp(25px,4vw,74px)}
+.stamp{top:11%}
+@media(max-width:740px){.collage{margin-top:42px}.stats{gap:12px}.journalIcon{width:45px}}
+/* Five stops, one moving marker */
+.route{display:flex;align-items:center;gap:clamp(18px,3vw,52px);margin-top:25px}
+.chart{width:clamp(102px,10vw,154px)}
+#pin{transition:transform .68s cubic-bezier(.35,0,.2,1)}
+.rail{position:relative;flex:1;min-width:0}
+.stops{margin-top:0}
+.stops button{min-height:48px}
+.bus{width:50px;position:absolute;bottom:100%;left:0;translate:-50% -6px;transition:transform .75s cubic-bezier(.42,0,.18,1);pointer-events:none}
+.seal{color:#ffc464;width:clamp(95px,9vw,138px);transform:rotate(12deg);flex-shrink:0}
+.seal .mark{transform-box:fill-box;transform-origin:center;animation:press .32s ease-out}
+@keyframes press{from{transform:scale(1.25);opacity:.25}}
+@media(max-width:970px) and (min-width:741px){
+ .stops button{font-size:13px}.route{gap:14px}.chart{width:90px}.seal{width:82px}
+ .scene .where{bottom:6%}.scene h3{font-size:36px;margin:3px 0}.scene .where p{font-size:14px}
+}
+@media(max-width:740px){
+ .route{margin-top:6px;display:block;position:relative}
+ .rail{padding-top:38px}
+ .bus{width:37px;bottom:auto;top:11px}
+ .chart,.seal{position:absolute;right:0;bottom:calc(100% + 32px);width:78px}
+ .seal{width:65px;right:92px}
+ .scene .where{padding-right:170px;min-height:155px}
+ .scene .where h3{font-size:clamp(29px,6vw,38px)}
+ .scene .van{display:none}
+ .stops button{font-size:clamp(11px,2.9vw,15px)}
+ .scene .arrows button{width:40px;height:40px}
+}
+@media(max-width:560px){
+ .scene .where{padding-right:89px;min-height:158px}
+ .scene .where h3{font-size:clamp(28px,7.8vw,36px)}
+ .chart{bottom:calc(100% + 86px);width:68px;right:4px}
+ .seal{bottom:calc(100% + 11px);right:4px;width:68px}
+}
+@media(max-width:360px){
+ .scene .where{padding-right:72px;min-height:174px}
+ .chart,.seal{right:0;width:60px}
+ .chart{bottom:calc(100% + 94px)}.seal{bottom:calc(100% + 23px)}
+ .stops button{font-size:10.5px}
+}
+
+/* Guide and sailing boat */
+.faq kbd{display:inline-block;background:#fff8de;border-radius:5px;box-shadow:0 3px #0b524f,0 5px 4px #94401424;border:1.5px solid #074743;min-width:1.72em;padding:.1em .32em;text-align:center;line-height:1.27;font:800 .85em/1.33 'Segoe UI',sans-serif;margin:2px 0 5px}
+.compass{width:23%;top:-4%;left:-8%;rotate:-8deg;z-index:2;filter:drop-shadow(1px 6px 4px #51291544)}
+.needle{transform-origin:60px 60px;transform:rotate(30deg);animation:north 8s infinite ease-in-out}
+@keyframes north{34%{transform:rotate(-14deg)}46%{transform:rotate(2deg)}72%{transform:rotate(-3deg)}}
+.sloop{width:clamp(82px,8vw,150px);bottom:2%;left:46%;opacity:.81;animation:bay 32s ease-in-out infinite alternate;z-index:-1}
+@keyframes bay{from{transform:translateX(-45%) rotate(-3deg)}to{transform:translateX(156%) rotate(3deg)}}
+@media(max-width:740px){#ajuda{padding-bottom:99px}.sloop{bottom:1%;left:30%}.compass{left:-4%;top:-7%}}
+
+/* Perforated railway ticket */
+#offline{width:min(94%,530px);padding-top:0;border:0;border-radius:12px;--edge:clamp(18px,5vw,36px);background:#07383a}
+#offline .close{background:#07383a;top:14px;right:14px;z-index:1}
+.ticket{background:radial-gradient(#c2823029 1px,transparent 1.5px) 0 0/6px 6px,#ffedbf;color:#07383a;position:relative;display:flex;gap:18px;align-items:center;margin:0 calc(-1 * var(--edge)) 23px;padding:22px 68px 24px var(--edge);border-top:7px solid var(--gold)}
+.ticket:after{content:"";position:absolute;inset:auto 0 -6px;height:12px;background:radial-gradient(circle,#07383a 4px,transparent 4.5px) 0 0/17px 12px}
+.train{width:26%}.stub{display:grid;gap:3px;font-size:15px;line-height:1.2;white-space:nowrap}
+.stub span{font:700 12px monospace;letter-spacing:.12em}
+.punch{width:18px;align-self:stretch;flex-shrink:0;background:repeating-linear-gradient(#07383a 0 2px,transparent 2px 5px,#07383a 5px 6px,transparent 6px 8px);mask:radial-gradient(circle,transparent 2px,black 2.3px) center/100% 9px}
+.ink{border:2px solid;border-radius:50%;outline:1px dashed;outline-offset:3px;color:#ae4228;font-size:12px;font-weight:900;text-align:center;line-height:1.05;padding:10px 5px;rotate:-13deg}
+#offline .kicker{font-size:12px}
+#offline h2{margin-top:7px;font-size:clamp(29px,7vw,38px)}
+#offline #win64{margin-top:16px}
+@media(max-width:485px){
+ .ticket{gap:12px;padding:19px 63px 20px var(--edge);margin-bottom:18px}.stub{font-size:13px}.stub span{font-size:10px}.punch{display:none}
+ .ink{font-size:10px;padding:8px 4px}.train{width:25%}#offline .close{width:40px;height:40px;top:17px;right:10px}
+}
+@media(max-width:365px){.ticket{gap:8px;padding-right:61px}.ink{font-size:8px}.stub{font-size:10.5px}.train{width:21%}}
+@media(max-height:520px){.ticket{padding-block:10px}#offline .close{top:9px}}
+:is(.hero,main section):not(.inView) *,body:has(dialog[open]) :is(.hero,main section) *{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.flock{opacity:.6}#pin,.bus{transition:none}}
