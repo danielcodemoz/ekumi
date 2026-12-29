@@ -79,6 +79,11 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           if ($LASTEXITCODE) {exit 1}
           node tests/windows-rc2.cjs extracted
+          if ($LASTEXITCODE) {
+            Get-Process -Name msedgewebview2 -ErrorAction SilentlyContinue | Select-Object ProcessName,Responding,CPU
+            Get-ChildItem "$env:RUNNER_TEMP/tauri-test-*/EBWebView" -ErrorAction SilentlyContinue | Select-Object Name
+            exit 1
+          }
       - name: Publish and verify the public archive
         if: github.ref == 'refs/heads/main'
         shell: pwsh
