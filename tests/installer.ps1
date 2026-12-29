@@ -43,7 +43,7 @@ public class EkumiWindow {
 '@
 function Find-Wizard {
   for($j=0;$j -lt 120;$j++){
-    $wizard = Get-Process -Name 'EKUMI-Setup.tmp' -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle -eq 'EKUMI 1.0   /   DanielPro'} | Select-Object -First 1
+    $wizard = Get-Process -Name 'EKUMI-Setup.tmp' -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowTitle -eq 'EKUMI 1.0.1   /   DanielPro'} | Select-Object -First 1
     $h = $wizard.MainWindowHandle
     if($h -and [EkumiWindow]::IsWindowVisible($h)){
       $title=[Text.StringBuilder]::new(160)

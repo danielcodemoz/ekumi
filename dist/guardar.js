@@ -11,9 +11,12 @@ document.getElementById('offline49').onclick=async function(){
    const blob=await r.blob()
    return new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)})
   }
-  const [page,css,icon,bg,three,steps,gameCode]=await Promise.all([asset('jogar.html'),asset('style.css'),asset('icon.png',true),asset('ilha.webp',true),asset('three.min.js'),asset('steps.js'),asset('game.js')])
-  if(!gameCode.includes('v1.0')||!page.includes('src="game.js"'))throw Error('version')
-  let html=page.replace(/<link rel="manifest"[^>]*>/,'').replace('href="icon.png"',()=> 'href="'+icon+'"').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.replace('url(ilha.webp)',()=> 'url('+bg+')')+'</style>')
+  const [page,style,icon,three,steps,gameCode]=await Promise.all([asset('jogar.html'),asset('style.css'),asset('icon.png',true),asset('three.min.js'),asset('steps.js'),asset('game.js')])
+  const paths=[...new Set(Array.from(style.matchAll(/url\(([\w-]+\.webp)\)/g),m=>m[1]))]
+  const images=await Promise.all(paths.map(path=>asset(path,true)))
+  const css=style.replace(/url\(([\w-]+\.webp)\)/g,(_,path)=>'url('+images[paths.indexOf(path)]+')')
+  if(!gameCode.includes('v1.0.1')||!page.includes('src="game.js"'))throw Error('version')
+  let html=page.replace(/<link rel="manifest"[^>]*>/,'').replace('href="icon.png"',()=> 'href="'+icon+'"').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>')
   for(const [file,source] of [['three.min.js',three],['steps.js',steps],['game.js',gameCode]]){
    html=html.replace('<script src="'+file+'"><'+'/script>',()=>'<script>'+source+'<'+'/script>')
   }
