@@ -1,12 +1,12 @@
 [Setup]
 AppId=dev.danielpro.ekumi
 AppName=EKUMI
-AppVersion=1.0 RC3
-AppVerName=EKUMI 1.0 RC3
+AppVersion=1.0
+AppVerName=EKUMI 1.0
 AppPublisher=DanielPro
 AppPublisherURL=https://ekumi.danielpro.dev/
 AppSupportURL=https://ekumi.danielpro.dev/
-VersionInfoVersion=1.0.0.4
+VersionInfoVersion=1.0.0.5
 DefaultDirName={localappdata}\Programs\EKUMI
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -207,7 +207,7 @@ begin
   WizardForm.OuterNotebook.Visible := False;
   WizardForm.Bevel.Visible := False;
   WizardForm.BeveledLabel.Visible := False;
-  WizardForm.Caption := 'EKUMI 1.0 RC3   /   DanielPro';
+  WizardForm.Caption := 'EKUMI 1.0   /   DanielPro';
   Cover := TBitmapImage.Create(WizardForm);
   Cover.Parent := WizardForm;
   Cover.Stretch := True;
