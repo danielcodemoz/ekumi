@@ -14,7 +14,7 @@ jobs:
           set -eu
           # kayaker25 · urbanmarket2 · CC0 · https://freesound.org/people/kayaker25/sounds/849935/
           src='https://cdn.freesound.org/previews/849/849935_18576651-hq.mp3'
-          curl -fsS --retry 2 --max-time 165 -r 0-1739999 "$src" -o crowd.mp3
+          curl -fsS --retry 2 --max-time 165 -r 2350000-5150000 "$src" -o crowd.mp3
           npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund @ffmpeg-installer/linux-x64@4.1.0
-          node_modules/@ffmpeg-installer/linux-x64/ffmpeg -v error -i crowd.mp3 -ss 23 -t 36 -ac 1 -ar 16000 -b:a 48k -map_metadata -1 excerpt.mp3
+          node_modules/@ffmpeg-installer/linux-x64/ffmpeg -v error -i crowd.mp3 -ss 1 -t 105 -ac 1 -ar 16000 -b:a 40k -af highpass=f=135,highpass=f=115,lowpass=f=4100 -map_metadata -1 excerpt.mp3
           base64 -w 3000 excerpt.mp3 | sed 's/^/AMBIENCE /'
